@@ -209,8 +209,25 @@
     grid-row: 2;
     min-height: 0;
     display: grid;
-    grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr);
-    gap: clamp(2px, 0.5dvh, 5px);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1.08fr);
+    gap: clamp(3px, 0.6dvh, 6px);
+  }
+  .hs-hand-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(6px, 1vw, 12px);
+    min-height: 0;
+  }
+  .hs-hand-row .action-bar {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    height: 100%;
+    max-height: var(--hand-card-h);
+    padding: clamp(4px, 0.7dvh, 7px) clamp(6px, 0.9vw, 10px);
+    gap: 4px;
+    overflow-y: auto;
   }
 
   /* Focus Mode: enlarge player's board & hand while keeping NPC bar visible */
@@ -631,13 +648,8 @@
       </section>
     </div>
 
-    <!-- ROW 2: ACTION BAR + YOUR BATTLEFIELD + FANNED HAND -->
+    <!-- ROW 2: YOUR BATTLEFIELD + HAND & ACTION BUTTONS ROW -->
     <section class="hs-player-dock" id="youZone">
-      <div class="action-bar" id="actionBar">
-        <div class="action-prompt" id="actionPrompt">Draw 2 cards to begin Turn 1.</div>
-        <div class="action-buttons" id="actionButtons"></div>
-      </div>
-
       <div class="hs-board-lane you-lane">
         <div class="board-group" id="youLockedWrap">
           <div class="group-label">Your Sets</div>
@@ -653,12 +665,19 @@
         </div>
       </div>
 
-      <div class="board-group">
-        <div class="zone-header hs-hand-tray-header" style="margin-bottom:0;">
-          <span class="group-label">Your Hand (Hover to inspect · Click to play)</span>
-          <span class="hint-chip" id="youHandMeta">Hand: 3 / 3</span>
+      <div class="hs-hand-row">
+        <div class="board-group">
+          <div class="zone-header hs-hand-tray-header" style="margin-bottom:0;">
+            <span class="group-label">Your Hand</span>
+            <span class="hint-chip" id="youHandMeta">Hand: 3 / 3</span>
+          </div>
+          <div class="hs-hand-tray" id="youHand"></div>
         </div>
-        <div class="hs-hand-tray" id="youHand"></div>
+
+        <div class="action-bar" id="actionBar">
+          <div class="action-prompt" id="actionPrompt">Draw 2 cards to begin Turn 1.</div>
+          <div class="action-buttons" id="actionButtons"></div>
+        </div>
       </div>
     </section>
   </main>
