@@ -346,7 +346,7 @@
         <button id="btnPlayPause" class="pill-btn">▶ Play</button>
         <button id="btnRestart" class="pill-btn">↺ Replay</button>
         <button id="btnMute" class="pill-btn">🔊 Sound On</button>
-        <button id="btnVoice" class="pill-btn">🎙️ Voice On</button>
+        <button id="btnVoice" class="pill-btn">🎙️ Voice Off</button>
       </div>
       <div class="act-chips" id="actChips"></div>
     </div>
@@ -1535,25 +1535,19 @@ const audio = new WildlandsAudio();
 // 4B. PROCEDURAL VOICEOVER NARRATOR (WEB SPEECH API + AUTO MUSIC DUCKING)
 // ============================================================================
 const VOICE_CUES = [
-  { id: "v1",  t: 0.6,  text: "Tonto Basin Ranger District, Arizona. Where desert scrub, canyons, and river corridors collide." },
-  { id: "v2",  t: 4.8,  text: "Before it was a card game, it was a living Sonoran Desert ecosystem." },
-  { id: "v3",  t: 11.7, text: "Four suits, fifty-two cards. Spades are Foundations: the habitats and biomes of Tonto Basin." },
-  { id: "v4",  t: 14.9, text: "Clubs are Resources: forage plants and prey families sustaining the food web." },
-  { id: "v5",  t: 18.2, text: "Hearts are Consumers: real wildlife species observed across the basin." },
-  { id: "v6",  t: 21.5, text: "Diamonds are Dynamics: weather, wildfire, and cross-landscape disturbances." },
-  { id: "v7",  t: 24.8, text: "Card values form a real ecological track. Match Foundations, Resources, and Consumers within plus or minus one rank." },
-  { id: "v8",  t: 31.2, text: "Individual consumers at low ranks become prey families for apex predators." },
-  { id: "v9",  t: 38.2, text: "Play a Diamond disturbance to discard an opponent's card on the board, and gain an extra play." },
-  { id: "v10", t: 44.2, text: "Or discard a Diamond to refresh and draw two, and play straight from Discard A or B." },
-  { id: "v11", t: 49.8, text: "Two Wildlands Wild cards can stand in for any card in the deck, or pull them out for pure fifty-two." },
-  { id: "v12", t: 60.2, text: "Two players. First to two complete ecosystem sets wins. Every hand tells a story." },
-  { id: "v13", t: 70.8, text: "Wildlands. Collect the world's wildlands. Discover nature's connections." }
+  { id: "v1",  t: 1.0,  text: "Tonto Basin, Arizona. A living Sonoran Desert ecosystem." },
+  { id: "v2",  t: 12.0, text: "Four suits. Fifty-two real species, habitats, and disturbances." },
+  { id: "v3",  t: 25.0, text: "Match Foundations, Resources, and Consumers within plus or minus one rank." },
+  { id: "v4",  t: 38.5, text: "Strike a rival's card with a Diamond disturbance, or refresh to draw two." },
+  { id: "v5",  t: 50.2, text: "Two Wildlands Wilds can stand in for any card, or play pure fifty-two." },
+  { id: "v6",  t: 60.8, text: "First to two complete ecosystem sets wins." },
+  { id: "v7",  t: 71.0, text: "Wildlands. Discover nature's connections." }
 ];
 
 class WildlandsNarrator {
   constructor() {
     this.supported = typeof window !== "undefined" && "speechSynthesis" in window;
-    this.enabled = true;
+    this.enabled = false;
     this.voice = null;
     this.fired = new Set();
     this.speaking = false;
@@ -1609,8 +1603,8 @@ class WildlandsNarrator {
         const utt = new SpeechSynthesisUtterance(cue.text);
         if (this.voice) utt.voice = this.voice;
         utt.lang = "en-US";
-        utt.rate = 0.96;
-        utt.pitch = 0.95;
+        utt.rate = 0.86;
+        utt.pitch = 0.94;
         utt.volume = 1.0;
         utt.onstart = () => this._duckMusic(true);
         utt.onend = () => this._duckMusic(false);
