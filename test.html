@@ -2,10 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#141815">
 <title>Wildlands — Experimental Landscape &amp; Balance Test</title>
 <style>
   :root {
+    color-scheme: dark;
     --bg: #141815;
     --bg-panel: #1c221e;
     --bg-card: #f6efe2;
@@ -30,9 +33,11 @@
     --suit-J: #7a3fb5;
 
     /* Fluid single-screen 3-column landscape card scale */
-    --card-h: clamp(54px, 16.5dvh, 114px);
+    --card-h: clamp(54px, 16dvh, 112px);
     --card-w: calc(var(--card-h) * 0.72);
-    --card-sm-h: clamp(50px, 15dvh, 98px);
+    --hand-card-h: clamp(64px, 20.5dvh, 132px);
+    --hand-card-w: calc(var(--hand-card-h) * 0.72);
+    --card-sm-h: clamp(48px, 14.5dvh, 96px);
     --card-sm-w: calc(var(--card-sm-h) * 0.72);
     --card-mini-h: clamp(40px, 10.5dvh, 72px);
     --card-mini-w: calc(var(--card-mini-h) * 0.72);
@@ -210,6 +215,7 @@
   /* Focus Mode: enlarge player's board & hand while keeping NPC bar visible */
   .tabletop.focus-you {
     --card-h: clamp(64px, 21dvh, 128px);
+    --hand-card-h: clamp(74px, 24.5dvh, 148px);
     --card-sm-h: clamp(58px, 19dvh, 112px);
     grid-template-rows: auto minmax(0, 1fr);
   }
@@ -270,6 +276,8 @@
     min-height: 0;
   }
   .hs-hand-tray .card {
+    width: var(--hand-card-w);
+    height: var(--hand-card-h);
     margin-left: -6px;
     transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease, z-index 0s;
     position: relative;
@@ -318,13 +326,13 @@
     letter-spacing: 0.03em; color: var(--muted); text-transform: uppercase; line-height: 1;
   }
 
-  /* FLUID CARDS */
+  /* PRINT-MEDIA INSPIRED FLUID CARDS (matches card_template.svg) */
   .card {
-    width: var(--card-w); height: var(--card-h); border-radius: 8px;
-    background: var(--bg-card); color: #1f2420;
-    border: 2px solid #d5cab5; box-shadow: 0 3px 8px rgba(0,0,0,0.38);
+    width: var(--card-w); height: var(--card-h); border-radius: 7px;
+    background: #ffffff; color: #1f2420;
+    border: 2px solid #0d0f0d; box-shadow: 0 3px 8px rgba(0,0,0,0.45);
     display: flex; flex-direction: column; position: relative;
-    overflow: hidden; user-select: none;
+    overflow: hidden; user-select: none; padding: 2px;
     transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
     flex-shrink: 0;
   }
@@ -356,31 +364,49 @@
   }
 
   .card-top {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 2px 5px; color: #fff; font-weight: 800;
-    font-size: clamp(0.58rem, 1.45dvh, 0.8rem); line-height: 1.05; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: space-between; gap: 3px;
+    padding: 0; background: #2d3a2e; color: #fff;
+    border: 1px solid #1b221c; border-radius: 3px 3px 0 0;
+    flex-shrink: 0; overflow: hidden;
   }
-  .card.small .card-top { padding: 2px 4px; font-size: clamp(0.54rem, 1.3dvh, 0.72rem); }
-  .card.mini .card-top { padding: 1px 3px; font-size: clamp(0.48rem, 1.05dvh, 0.62rem); }
+  .card-rank-corner {
+    display: inline-flex; align-items: center; gap: 2px;
+    background: #ffffff; color: #1a1f1b; font-weight: 900;
+    padding: 2px 4px; border-right: 1px solid #1b221c;
+    font-size: clamp(0.56rem, 1.4dvh, 0.78rem); line-height: 1; flex-shrink: 0;
+  }
+  .card.small .card-rank-corner { padding: 1px 3px; font-size: clamp(0.5rem, 1.25dvh, 0.68rem); }
+  .card.mini .card-rank-corner { padding: 1px 2px; font-size: clamp(0.46rem, 1.05dvh, 0.6rem); }
+  .suit-svg { width: 0.95em; height: 0.95em; display: inline-block; vertical-align: middle; flex-shrink: 0; }
 
-  .suit-S .card-top { background: var(--suit-S); }
-  .suit-C .card-top { background: var(--suit-C); }
-  .suit-H .card-top { background: var(--suit-H); }
-  .suit-D .card-top { background: var(--suit-D); }
-  .suit-J .card-top { background: linear-gradient(135deg, #6b2fa0, #b85d19); }
+  .suit-S .card-rank-corner { color: var(--suit-S); }
+  .suit-C .card-rank-corner { color: var(--suit-C); }
+  .suit-H .card-rank-corner { color: var(--suit-H); }
+  .suit-D .card-rank-corner { color: var(--suit-D); }
+  .suit-J .card-rank-corner { color: var(--suit-J); }
 
-  .suit-tag { font-size: 0.54rem; font-weight: 700; opacity: 0.9; letter-spacing: 0.02em; }
+  .suit-S .card-top { border-bottom: 2px solid var(--suit-S); }
+  .suit-C .card-top { border-bottom: 2px solid var(--suit-C); }
+  .suit-H .card-top { border-bottom: 2px solid var(--suit-H); }
+  .suit-D .card-top { border-bottom: 2px solid var(--suit-D); }
+  .suit-J .card-top { background: linear-gradient(135deg, #4b2370, #7a3e14); border-bottom: 2px solid var(--suit-J); }
+
+  .suit-tag {
+    font-size: clamp(0.44rem, 1dvh, 0.56rem); font-weight: 700; opacity: 0.92;
+    letter-spacing: 0.03em; padding-right: 4px; color: #e9e4d8;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
   .card.small .suit-tag, .card.mini .suit-tag { display: none; }
   @media (max-height: 560px) { .suit-tag { display: none; } }
 
   .card-art {
     flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center;
-    padding: 2px; overflow: hidden; background: #fbf7ee; position: relative;
+    padding: 2px; margin: 2px 0; overflow: hidden;
+    background: #d0c9bc; border: 1px solid #8c7a6b; position: relative;
   }
   .card-art img { max-width: 100%; max-height: 100%; object-fit: contain; pointer-events: none; }
-  .card-art .poker-pip { font-size: clamp(1.2rem, 3.8dvh, 2.4rem); line-height: 1; }
-  .card.small .card-art .poker-pip { font-size: clamp(1rem, 3.1dvh, 1.9rem); }
-  .card.mini .card-art .poker-pip { font-size: clamp(0.85rem, 2.4dvh, 1.4rem); }
+  .card-art .poker-pip { width: 52%; height: 52%; display: flex; align-items: center; justify-content: center; }
+  .card-art .poker-pip svg { width: 100%; height: 100%; }
   .suit-S .poker-pip { color: var(--suit-S); }
   .suit-C .poker-pip { color: var(--suit-C); }
   .suit-H .poker-pip { color: var(--suit-H); }
@@ -388,9 +414,9 @@
   .suit-J .poker-pip { color: var(--suit-J); }
 
   .card-name {
-    padding: 2px 3px; font-size: clamp(0.45rem, 1.1dvh, 0.64rem); font-weight: 700; text-align: center;
-    line-height: 1.1; background: #efe6d4; border-top: 1px solid #dfd2ba; color: #242924;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0;
+    padding: 2px 4px; font-size: clamp(0.45rem, 1.1dvh, 0.64rem); font-weight: 700; text-align: center;
+    line-height: 1.1; background: #2d3a2e; border: 1px solid #1b221c; border-radius: 0 0 3px 3px;
+    color: #f4efe4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0;
   }
   .card.small .card-name { font-size: clamp(0.43rem, 1dvh, 0.56rem); padding: 1px 2px; }
   .card.mini .card-name { font-size: 0.42rem; padding: 1px 2px; }
@@ -464,36 +490,25 @@
     .round-pill { display: none; }
   }
 
-  /* COL 3: GUIDE & LOG */
+  /* COL 3: STRICTLY FIELD GUIDE */
   .inspector {
     background: var(--bg-panel); border: 1px solid var(--border);
-    border-radius: 12px; padding: clamp(6px, 1dvh, 11px) clamp(8px, 1vw, 12px);
-    flex-shrink: 0; max-height: 56%; overflow-y: auto;
+    border-radius: 12px; padding: clamp(7px, 1.2dvh, 12px) clamp(8px, 1vw, 12px);
+    flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column;
   }
   .inspector-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 4px; }
-  .inspector-title { font-weight: 800; font-size: clamp(0.76rem, 1.5dvh, 0.94rem); color: #fff; }
-  .inspector-rank { font-weight: 800; font-size: clamp(0.66rem, 1.25dvh, 0.8rem); padding: 2px 7px; border-radius: 5px; color: #fff; white-space: nowrap; }
-  .inspector-sub { font-size: clamp(0.62rem, 1.2dvh, 0.72rem); color: var(--accent); margin-bottom: 4px; font-weight: 600; }
+  .inspector-title { font-weight: 800; font-size: clamp(0.78rem, 1.6dvh, 0.98rem); color: #fff; }
+  .inspector-rank { font-weight: 800; font-size: clamp(0.66rem, 1.25dvh, 0.8rem); padding: 2px 7px; border-radius: 5px; color: #fff; white-space: nowrap; display: inline-flex; align-items: center; gap: 3px; }
+  .inspector-sub { font-size: clamp(0.64rem, 1.25dvh, 0.74rem); color: var(--accent); margin-bottom: 5px; font-weight: 600; }
   .inspector-art {
-    width: 100%; height: clamp(44px, 11dvh, 84px); background: #fbf7ee; border-radius: 7px;
-    display: flex; align-items: center; justify-content: center; padding: 3px; margin-bottom: 5px;
+    width: 100%; height: clamp(56px, 16dvh, 118px); background: #d0c9bc; border: 1px solid #8c7a6b;
+    border-radius: 7px; display: flex; align-items: center; justify-content: center; padding: 4px; margin-bottom: 7px; flex-shrink: 0;
   }
   .inspector-art img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .inspector-block { font-size: clamp(0.68rem, 1.35dvh, 0.8rem); line-height: 1.42; color: #cfd9d1; margin-bottom: 7px; }
+  .inspector-block strong { color: #fff; display: block; margin-bottom: 2px; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em; }
 
-  .log-panel {
-    background: var(--bg-panel); border: 1px solid var(--border);
-    border-radius: 12px; padding: clamp(6px, 1dvh, 10px) clamp(8px, 1vw, 12px);
-    flex: 1; display: flex; flex-direction: column; min-height: 0;
-  }
-  .inspector-block { font-size: 0.78rem; line-height: 1.42; color: #cfd9d1; margin-bottom: 8px; }
-  .inspector-block strong { color: #fff; display: block; margin-bottom: 2px; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; }
-
-  .log-panel {
-    background: var(--bg-panel); border: 1px solid var(--border);
-    border-radius: 14px; padding: 12px 14px; flex: 1;
-    display: flex; flex-direction: column; min-height: 220px; max-height: 360px;
-  }
-  .log-list { overflow-y: auto; display: flex; flex-direction: column; gap: 5px; margin-top: 8px; font-size: 0.76rem; line-height: 1.35; }
+  .log-list { overflow-y: auto; display: flex; flex-direction: column; gap: 5px; margin-top: 8px; font-size: 0.78rem; line-height: 1.38; max-height: 55vh; }
   .log-item { padding: 5px 8px; border-radius: 6px; background: rgba(255,255,255,0.035); border-left: 3px solid #526458; }
   .log-item.you { border-left-color: var(--green); }
   .log-item.npc { border-left-color: var(--red); }
@@ -550,8 +565,10 @@
   </div>
   <div class="phase-banner phase-DRAW" id="phaseBanner">DRAW PHASE</div>
   <div class="header-actions">
-    <button id="btnDrawer" class="btn-blue" title="Hide or Show Field Guide & Log">📖 Hide Guide</button>
+    <button id="btnDrawer" class="btn-blue" title="Hide or Show Field Guide">📖 Hide Guide</button>
+    <button id="btnLog" title="Open Table Activity Log Overlay">📜 Log</button>
     <button id="btnFocus" title="Toggle Focus on Your Hand & Board">🎯 Focus: All</button>
+    <button id="btnFullscreen" title="Toggle Fullscreen">⛶ Full</button>
     <div class="menu-wrap">
       <button id="btnMenu" aria-expanded="false" aria-controls="menuDropdown">☰ Menu</button>
       <div class="menu-dropdown" id="menuDropdown">
@@ -645,7 +662,7 @@
     </section>
   </main>
 
-  <!-- COL 3 (ROWS 1-2): ALWAYS-VISIBLE GUIDE & LOG COLUMN (HIDEABLE) -->
+  <!-- COL 3 (ROWS 1-2): ALWAYS-VISIBLE FIELD GUIDE COLUMN (HIDEABLE) -->
   <aside class="sidebar" id="sidebarDrawer">
     <section class="inspector" id="inspector">
       <div class="zone-title" style="margin-bottom:4px;">Field Guide Inspector</div>
@@ -653,12 +670,18 @@
         Hover or tap any card to inspect its Tonto Basin scientific facts, ecological role, and rank range.
       </div>
     </section>
-
-    <section class="log-panel">
-      <div class="zone-title">Table Activity Log</div>
-      <div class="log-list" id="logList"></div>
-    </section>
   </aside>
+</div>
+
+<!-- ACTIVITY LOG OVERLAY -->
+<div class="modal-backdrop" id="logModal">
+  <div class="modal">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+      <h2 style="margin:0;">Table Activity Log</h2>
+      <button id="btnCloseLog" class="btn-primary">Close</button>
+    </div>
+    <div class="log-list" id="logList"></div>
+  </div>
 </div>
 
 <!-- SETTINGS MODAL -->
@@ -821,11 +844,26 @@ const JOKER_DEFS = {
 };
 
 const SUIT_META = {
-  S: { sym: "♠", label: "Foundation", color: "#2f5d62" },
-  C: { sym: "♣", label: "Resource",   color: "#3b7a47" },
-  H: { sym: "♥", label: "Consumer",   color: "#b54534" },
-  D: { sym: "♦", label: "Disturbance",color: "#c46b1a" },
-  J: { sym: "★", label: "True Wild",  color: "#7a3fb5" }
+  S: {
+    sym: "♠", label: "Foundation", color: "#2f5d62",
+    svg: `<svg class="suit-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2L4.5 11.2c-2.2 2.7-.4 6.6 3.1 6.6 1.5 0 2.7-.7 3.4-1.7-.2 2.2-1 4.1-2.5 5.4h7c-1.5-1.3-2.3-3.2-2.5-5.4.7 1 1.9 1.7 3.4 1.7 3.5 0 5.3-3.9 3.1-6.6L12 2zm0 4.6l4.1 5.1c.9 1.1.1 2.7-1.3 2.7-1.1 0-2-.8-2.3-1.8h-1c-.3 1-1.2 1.8-2.3 1.8-1.4 0-2.2-1.6-1.3-2.7L12 6.6z"/></svg>`
+  },
+  C: {
+    sym: "♣", label: "Resource", color: "#3b7a47",
+    svg: `<svg class="suit-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.5a4.2 4.2 0 0 0-4.2 4.2c0 1.4.7 2.6 1.7 3.4a4.2 4.2 0 0 0-6.5 3.5 4.2 4.2 0 0 0 4.2 4.2c1.4 0 2.6-.7 3.4-1.7-.3 2.1-1.1 4-2.5 5.4h7.8c-1.4-1.4-2.2-3.3-2.5-5.4.8 1 2 1.7 3.4 1.7a4.2 4.2 0 0 0 4.2-4.2 4.2 4.2 0 0 0-6.5-3.5c1-.8 1.7-2 1.7-3.4A4.2 4.2 0 0 0 12 2.5z"/></svg>`
+  },
+  H: {
+    sym: "♥", label: "Consumer", color: "#b54534",
+    svg: `<svg class="suit-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21.3l-1.4-1.3C5.4 15.4 2 12.3 2 8.4 2 5.3 4.4 3 7.4 3c1.8 0 3.5.9 4.6 2.3C13.1 3.9 14.8 3 16.6 3 19.6 3 22 5.3 22 8.4c0 3.9-3.4 7-8.6 11.6L12 21.3z"/></svg>`
+  },
+  D: {
+    sym: "♦", label: "Disturbance", color: "#c46b1a",
+    svg: `<svg class="suit-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.5L21 12l-9 10.5L3 12 12 1.5zm0 4.4L6.8 12 12 18.1 17.2 12 12 5.9zm-1.1 2.6h2.8l-1.6 3h2.2l-3.4 4.5.9-3.2H9.6l1.3-4.3z"/></svg>`
+  },
+  J: {
+    sym: "★", label: "True Wild", color: "#7a3fb5",
+    svg: `<svg class="suit-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 17l-6 3.4 1.3-6.7-5-4.7 6.8-.8L12 2z"/></svg>`
+  }
 };
 const RANK_LABELS = {2:"2",3:"3",4:"4",5:"5",6:"6",7:"7",8:"8",9:"9",10:"10",11:"J",12:"Q",13:"K",14:"A"};
 const SLOT_KEYS = ["S", "C", "H"];
@@ -1706,13 +1744,13 @@ function inspectCard(card) {
   el.innerHTML = `
     <div class="inspector-head">
       <div class="inspector-title">${card.name}</div>
-      <div class="inspector-rank" style="background:${sm.color}">${card.rankLabel}${sm.sym} ${sm.label}</div>
+      <div class="inspector-rank" style="background:${sm.color}">${card.rankLabel}${sm.svg} ${sm.label}</div>
     </div>
     ${card.sub ? `<div class="inspector-sub">${card.sub}</div>` : ""}
     <div class="inspector-art">
       ${cfg.cardStyle === "art"
         ? `<img src="${card.img}" alt="${card.name}" onerror="this.style.display='none'">`
-        : `<span class="poker-pip" style="font-size:3.2rem;color:${sm.color}">${card.rankLabel}${sm.sym}</span>`}
+        : `<span class="poker-pip" style="display:inline-flex;align-items:center;gap:4px;font-size:2.4rem;color:${sm.color}">${card.rankLabel}<span style="width:2.2rem;height:2.2rem;display:inline-flex;">${sm.svg}</span></span>`}
     </div>
     <div class="inspector-block"><strong>Scientific Natural History</strong>${card.fact}</div>
     <div class="inspector-block"><strong>Ecological Role / Card Effect</strong>${card.ability}</div>
@@ -1725,10 +1763,10 @@ function createCardEl(card, opts = {}) {
   div.className = `card suit-${card.suit}` + (opts.size ? ` ${opts.size}` : "") + (opts.extraClass ? ` ${opts.extraClass}` : "");
   const artHtml = (cfg.cardStyle === "art" && card.img)
     ? `<img src="${card.img}" alt="${card.name}" loading="lazy">`
-    : `<div class="poker-pip">${sm.sym}</div>`;
+    : `<div class="poker-pip">${sm.svg}</div>`;
   div.innerHTML = `
     <div class="card-top">
-      <span>${card.rankLabel}${sm.sym}</span>
+      <span class="card-rank-corner"><span>${card.rankLabel}</span>${sm.svg}</span>
       <span class="suit-tag">${sm.label}</span>
     </div>
     <div class="card-art">${artHtml}</div>
@@ -2267,9 +2305,25 @@ document.getElementById("btnRematch").addEventListener("click", () => {
   cfg.firstPlayer = 1 - cfg.firstPlayer;
   startNewGame();
 });
+document.getElementById("btnLog").addEventListener("click", () => document.getElementById("logModal").classList.add("open"));
+document.getElementById("btnCloseLog").addEventListener("click", () => document.getElementById("logModal").classList.remove("open"));
+
+const btnFullscreen = document.getElementById("btnFullscreen");
+function syncFullscreenBtn() {
+  btnFullscreen.textContent = document.fullscreenElement ? "⛶ Exit" : "⛶ Full";
+}
+btnFullscreen.addEventListener("click", async () => {
+  try {
+    if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+    else await document.exitFullscreen();
+  } catch (err) { /* ignore if browser blocks fullscreen */ }
+  syncFullscreenBtn();
+});
+document.addEventListener("fullscreenchange", syncFullscreenBtn);
+
 document.getElementById("btnRules").addEventListener("click", () => document.getElementById("rulesModal").classList.add("open"));
 document.getElementById("btnCloseRules").addEventListener("click", () => document.getElementById("rulesModal").classList.remove("open"));
-["settingsModal", "rulesModal"].forEach(id => {
+["settingsModal", "rulesModal", "logModal"].forEach(id => {
   document.getElementById(id).addEventListener("click", e => {
     if (e.target.id === id) e.target.classList.remove("open");
   });
