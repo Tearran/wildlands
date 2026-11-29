@@ -1587,39 +1587,9 @@ const fadeWindow = (t, t0, t1, fin = 0.65, fout = 0.65) => {
 };
 
 // ============================================================================
-// 6. OLD WEST PARCHMENT & PEN-AND-INK LINE ART WILDLIFE (100% CODE!)
+// 6. ARTICULATED PROCEDURAL WILDLIFE & LIVING ENVIRONMENT ANIMATIONS (100% CODE!)
 // ============================================================================
-function drawParchmentBackdrop(ctx, t, storm = false) {
-  const bg = ctx.createRadialGradient(W * 0.5, H * 0.45, 80, W * 0.5, H * 0.5, W * 0.78);
-  if (storm) {
-    bg.addColorStop(0, "#766756");
-    bg.addColorStop(0.55, "#4c4036");
-    bg.addColorStop(1, "#261e18");
-  } else {
-    bg.addColorStop(0, "#f7eedb");
-    bg.addColorStop(0.58, "#ecdcbe");
-    bg.addColorStop(1, "#d5be96");
-  }
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, W, H);
-
-  // Subtle archival parchment grain & faint Old West field-journal ruling
-  ctx.save();
-  ctx.strokeStyle = storm ? "rgba(255,235,205,0.04)" : "rgba(105,74,40,0.055)";
-  ctx.lineWidth = 1;
-  for (let y = 84; y < H - 70; y += 36) {
-    ctx.beginPath(); ctx.moveTo(40, y); ctx.lineTo(W - 40, y); ctx.stroke();
-  }
-  // Ornate double-line Western field-plate border inside letterbox
-  ctx.strokeStyle = storm ? "rgba(232,190,120,0.22)" : "rgba(72,48,26,0.28)";
-  ctx.lineWidth = 1.6;
-  ctx.strokeRect(24, BAR_H + 14, W - 48, H - BAR_H * 2 - 28);
-  ctx.lineWidth = 0.8;
-  ctx.strokeRect(30, BAR_H + 20, W - 60, H - BAR_H * 2 - 40);
-  ctx.restore();
-}
-
-function drawAnimatedEagle(ctx, x, y, sc, t, ink = "#221811", fill = "#efe2c8") {
+function drawAnimatedEagle(ctx, x, y, sc, t, color = "#100c0d", rimColor = "rgba(255,214,132,0.55)") {
   ctx.save();
   const flap = Math.sin(t * 4.4);
   const tipLag = Math.sin(t * 4.4 - 0.65);
@@ -1628,13 +1598,12 @@ function drawAnimatedEagle(ctx, x, y, sc, t, ink = "#221811", fill = "#efe2c8") 
   ctx.rotate(bank);
   ctx.scale(sc, sc);
 
-  ctx.strokeStyle = ink;
-  ctx.fillStyle = fill;
-  ctx.lineWidth = 2.2;
-  ctx.lineJoin = "round";
-  ctx.lineCap = "round";
+  // Subtle sunlit golden rim glow
+  ctx.shadowColor = rimColor;
+  ctx.shadowBlur = 14;
+  ctx.fillStyle = color;
 
-  // Tail fan with feather ink lines
+  // Tail fan (spreads slightly on downstroke)
   const tailSpread = 16 + Math.max(0, -flap) * 7;
   ctx.beginPath();
   ctx.moveTo(-10, 4);
@@ -1642,27 +1611,23 @@ function drawAnimatedEagle(ctx, x, y, sc, t, ink = "#221811", fill = "#efe2c8") 
   ctx.quadraticCurveTo(-52, 4, -44, tailSpread);
   ctx.closePath();
   ctx.fill();
-  ctx.stroke();
-  for (let i = -2; i <= 2; i++) {
-    ctx.beginPath(); ctx.moveTo(-14, 3); ctx.lineTo(-44, i * 4.5); ctx.stroke();
-  }
 
-  // Left Wing (line-art with primary feather strokes)
+  // Left Wing (inner arm + outer primary feathers with phase lag!)
   const lwY1 = -24 * flap - 10;
   const lwY2 = -42 * tipLag - 16;
   ctx.beginPath();
   ctx.moveTo(-6, -2);
   ctx.quadraticCurveTo(-18, lwY1 - 12, -38, lwY1);
   ctx.quadraticCurveTo(-68, lwY2 - 8, -94, lwY2 + 6);
+  // Wingtip feather notches
   ctx.lineTo(-86, lwY2 + 16);
   ctx.lineTo(-76, lwY2 + 12);
   ctx.lineTo(-68, lwY2 + 21);
   ctx.quadraticCurveTo(-36, lwY1 + 18, -8, 9);
   ctx.closePath();
   ctx.fill();
-  ctx.stroke();
 
-  // Right Wing
+  // Right Wing (mirrored forward sweep)
   const rwY1 = -24 * flap - 10;
   const rwY2 = -42 * tipLag - 16;
   ctx.beginPath();
@@ -1675,37 +1640,24 @@ function drawAnimatedEagle(ctx, x, y, sc, t, ink = "#221811", fill = "#efe2c8") 
   ctx.quadraticCurveTo(38, rwY1 + 18, 10, 8);
   ctx.closePath();
   ctx.fill();
-  ctx.stroke();
 
-  // Feather hatch lines on wings
-  ctx.lineWidth = 1.2;
-  for (let i = 1; i <= 4; i++) {
-    ctx.beginPath();
-    ctx.moveTo(-20 * i, lerp(-2, lwY2 + 8, i / 5));
-    ctx.lineTo(-20 * i - 10, lerp(4, lwY2 + 17, i / 5));
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(20 * i, lerp(-2, rwY2 + 8, i / 5));
-    ctx.lineTo(20 * i + 10, lerp(4, rwY2 + 16, i / 5));
-    ctx.stroke();
-  }
-
-  // Body + white Bald Eagle head & hooked beak in ink line art
-  ctx.lineWidth = 2.2;
-  ctx.fillStyle = "#c8b28e";
-  ctx.beginPath(); ctx.ellipse(2, 3, 24, 9.5, -0.05, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = "#fff9ec";
-  ctx.beginPath(); ctx.ellipse(25, -2, 10.5, 7.2, -0.1, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = "#e3a83b";
+  // Sleek eagle body + bright white Bald Eagle head & hooked golden beak!
+  ctx.beginPath();
+  ctx.ellipse(2, 3, 24, 9.5, -0.05, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#f7f3e8"; // Iconic white Bald Eagle head!
+  ctx.beginPath();
+  ctx.ellipse(25, -2, 10.5, 7.2, -0.1, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#f2b844"; // Hooked golden beak
   ctx.beginPath();
   ctx.moveTo(33, -4); ctx.quadraticCurveTo(43, -3, 41, 4); ctx.lineTo(33, 1); ctx.closePath();
-  ctx.fill(); ctx.stroke();
-  ctx.fillStyle = ink;
-  ctx.beginPath(); ctx.arc(28, -3.5, 1.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fill();
   ctx.restore();
 }
 
-function drawAnimatedKangarooRat(ctx, baseX, baseY, sc, t, ink = "#221811") {
+function drawAnimatedKangarooRat(ctx, baseX, baseY, sc, t, color = "#140e0e") {
+  // Energetic bipedal desert hop cycle!
   const cycle = (t * 2.4) % 1;
   const hopArc = Math.sin(cycle * Math.PI);
   const yOff = -Math.pow(hopArc, 0.85) * 34 * sc;
@@ -1714,76 +1666,67 @@ function drawAnimatedKangarooRat(ctx, baseX, baseY, sc, t, ink = "#221811") {
   ctx.translate(baseX, baseY + yOff);
   ctx.scale(sc, sc);
   ctx.rotate(pitch);
-  ctx.fillStyle = "#e6d4b2";
-  ctx.strokeStyle = ink;
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
+  ctx.fillStyle = color;
+  ctx.strokeStyle = color;
 
-  // Long counter-balancing tail with tufted tip
-  ctx.lineWidth = 2.6;
+  // Long counter-balancing whip tail with tufted tip
+  ctx.lineWidth = 3.2;
+  ctx.lineCap = "round";
   ctx.beginPath();
   ctx.moveTo(-12, 2);
   ctx.quadraticCurveTo(-42, -10 + Math.sin(t * 11) * 8, -74, -4 + Math.cos(t * 11) * 10);
   ctx.stroke();
-  ctx.fillStyle = ink;
   ctx.beginPath(); ctx.ellipse(-76, -4 + Math.cos(t * 11) * 10, 7, 3.8, -0.2, 0, Math.PI * 2); ctx.fill();
 
   // Springy hind leg
   const legExt = hopArc * 14;
-  ctx.lineWidth = 3.2;
+  ctx.lineWidth = 4.5;
   ctx.beginPath();
   ctx.moveTo(-4, 6); ctx.lineTo(-12, 16 + legExt * 0.4); ctx.lineTo(2, 24 + legExt * 0.6);
   ctx.stroke();
-
-  // Compact body + large ear + ink outline
-  ctx.fillStyle = "#e6d4b2";
-  ctx.lineWidth = 2.2;
-  ctx.beginPath(); ctx.ellipse(0, 0, 15, 11, -0.15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.beginPath(); ctx.ellipse(14, -6, 9, 7, 0.1, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.beginPath(); ctx.ellipse(11, -15, 4.5, 6.5, -0.25, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = ink;
-  ctx.beginPath(); ctx.arc(17, -7, 1.8, 0, Math.PI * 2); ctx.fill();
+  // Round compact body + large ears + bright eye glint
+  ctx.beginPath(); ctx.ellipse(0, 0, 15, 11, -0.15, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(14, -6, 9, 7, 0.1, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(11, -15, 4.5, 6.5, -0.25, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "rgba(255,220,145,0.85)";
+  ctx.beginPath(); ctx.arc(17, -7, 1.5, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
 
+  // Tiny kicking dust puff on landing!
   if (cycle < 0.25) {
     const p = cycle / 0.25;
     ctx.save();
-    ctx.strokeStyle = `rgba(60,42,24,${(1 - p) * 0.45})`;
-    ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.arc(baseX - 8 * sc - p * 18, baseY + 18 * sc - p * 10, (4 + p * 10) * sc, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = `rgba(245,198,130,${(1 - p) * 0.42})`;
+    ctx.beginPath(); ctx.arc(baseX - 8 * sc - p * 18, baseY + 18 * sc - p * 10, (4 + p * 11) * sc, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
 }
 
-function drawAnimatedRoadrunner(ctx, x, y, sc, t, ink = "#221811") {
+function drawAnimatedRoadrunner(ctx, x, y, sc, t, color = "#e8b35a") {
   ctx.save();
   const stride = t * 18;
   ctx.translate(x, y + Math.abs(Math.sin(stride)) * -5 * sc);
   ctx.scale(sc, sc);
-  ctx.fillStyle = "#dfcca6";
-  ctx.strokeStyle = ink;
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
+  ctx.fillStyle = color;
+  ctx.strokeStyle = color;
+  ctx.shadowColor = "rgba(232,179,90,0.45)";
+  ctx.shadowBlur = 10;
 
-  // Long counter-balance tail
-  ctx.lineWidth = 3.6;
+  // Long expressive counter-balance tail bobbing up & down
+  ctx.lineWidth = 5;
+  ctx.lineCap = "round";
   ctx.beginPath();
   ctx.moveTo(-16, -2);
   ctx.lineTo(-68, -16 + Math.sin(t * 9) * 8);
   ctx.stroke();
 
-  // Body + neck + head + crest
-  ctx.lineWidth = 2.2;
-  ctx.beginPath(); ctx.ellipse(0, -4, 24, 11, -0.1, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  // Ink feather streaks on body
-  ctx.lineWidth = 1.2;
-  ctx.beginPath(); ctx.moveTo(-10, -6); ctx.lineTo(10, -4); ctx.moveTo(-6, -1); ctx.lineTo(12, 0); ctx.stroke();
-  ctx.lineWidth = 4.2;
+  // Streaking body + neck + iconic spiky crest + sharp beak
+  ctx.beginPath(); ctx.ellipse(0, -4, 24, 11, -0.1, 0, Math.PI * 2); ctx.fill();
+  ctx.lineWidth = 7;
   ctx.beginPath(); ctx.moveTo(18, -8); ctx.quadraticCurveTo(30, -24, 36, -24); ctx.stroke();
-  ctx.lineWidth = 2.2;
-  ctx.beginPath(); ctx.ellipse(38, -24, 9, 6.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(38, -24, 9, 6.5, 0, 0, Math.PI * 2); ctx.fill();
   // Shaggy crest feathers
-  ctx.lineWidth = 2.0;
+  ctx.lineWidth = 2.4;
   for (let i = 0; i < 4; i++) {
     ctx.beginPath();
     ctx.moveTo(34 - i * 2, -29);
@@ -1791,11 +1734,10 @@ function drawAnimatedRoadrunner(ctx, x, y, sc, t, ink = "#221811") {
     ctx.stroke();
   }
   // Sharp forward beak
-  ctx.fillStyle = ink;
   ctx.beginPath(); ctx.moveTo(45, -26); ctx.lineTo(62, -22); ctx.lineTo(45, -20); ctx.closePath(); ctx.fill();
 
-  // Sprinting legs
-  ctx.lineWidth = 2.8;
+  // Fast articulated sprinting legs!
+  ctx.lineWidth = 3.2;
   [0, Math.PI].forEach(ph => {
     const a = Math.sin(stride + ph);
     const b = Math.cos(stride + ph);
@@ -1805,20 +1747,19 @@ function drawAnimatedRoadrunner(ctx, x, y, sc, t, ink = "#221811") {
   });
   ctx.restore();
 
-  // Ink speed-line arcs behind roadrunner
+  // Speed dust trail puffs behind roadrunner!
   ctx.save();
   for (let i = 0; i < 4; i++) {
     const ph = ((t * 4.5 + i * 0.25) % 1);
-    ctx.strokeStyle = `rgba(48,34,20,${(1 - ph) * 0.35})`;
-    ctx.lineWidth = 1.4;
+    ctx.fillStyle = `rgba(245,204,132,${(1 - ph) * 0.35})`;
     ctx.beginPath();
-    ctx.arc(x - (24 + ph * 68) * sc, y + (22 - ph * 14) * sc, (4 + ph * 9) * sc, 0, Math.PI * 2);
-    ctx.stroke();
+    ctx.arc(x - (24 + ph * 68) * sc, y + (22 - ph * 14) * sc, (4 + ph * 10) * sc, 0, Math.PI * 2);
+    ctx.fill();
   }
   ctx.restore();
 }
 
-function drawAnimatedRabbit(ctx, x, y, sc, t, isJackrabbit = true, ink = "#221811") {
+function drawAnimatedRabbit(ctx, x, y, sc, t, isJackrabbit = true, color = "#ffd9a8") {
   const cyc = (t * 2.1) % 1;
   const leap = Math.sin(cyc * Math.PI);
   const stretch = 0.85 + leap * 0.32;
@@ -1826,47 +1767,51 @@ function drawAnimatedRabbit(ctx, x, y, sc, t, isJackrabbit = true, ink = "#22181
   ctx.translate(x, y - leap * 28 * sc);
   ctx.rotate((0.5 - cyc) * 0.48);
   ctx.scale(sc, sc);
-  ctx.fillStyle = "#ebdcc0";
-  ctx.strokeStyle = ink;
-  ctx.lineWidth = 2.2;
-  ctx.lineJoin = "round";
+  ctx.fillStyle = color;
+  ctx.strokeStyle = color;
+  ctx.shadowColor = "rgba(255,195,120,0.45)";
+  ctx.shadowBlur = 10;
 
-  ctx.beginPath(); ctx.ellipse(0, 0, 20 * stretch, 10, -0.08, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.beginPath(); ctx.ellipse(19 * stretch, -7, 9, 7, 0.1, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  // Elongated leaping torso
+  ctx.beginPath(); ctx.ellipse(0, 0, 20 * stretch, 10, -0.08, 0, Math.PI * 2); ctx.fill();
+  // Head + signature long Jackrabbit (or shorter Cottontail) ears!
+  ctx.beginPath(); ctx.ellipse(19 * stretch, -7, 9, 7, 0.1, 0, Math.PI * 2); ctx.fill();
   const earLen = isJackrabbit ? 22 : 12;
-  ctx.beginPath(); ctx.ellipse(14 * stretch, -13 - earLen * 0.45, 3.6, earLen * 0.55, -0.28, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.beginPath(); ctx.ellipse(18 * stretch, -13 - earLen * 0.42, 3.2, earLen * 0.52, -0.10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = "#fff9ef";
-  ctx.beginPath(); ctx.arc(-20 * stretch, -2, isJackrabbit ? 4.5 : 6.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = ink;
-  ctx.beginPath(); ctx.arc(22 * stretch, -8, 1.6, 0, Math.PI * 2); ctx.fill();
-  ctx.lineWidth = 3.2; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.ellipse(14 * stretch, -13 - earLen * 0.45, 3.6, earLen * 0.55, -0.28, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(18 * stretch, -13 - earLen * 0.42, 3.2, earLen * 0.52, -0.10, 0, Math.PI * 2); ctx.fill();
+  // Cotton tail puff
+  ctx.fillStyle = "#fff8ee";
+  ctx.beginPath(); ctx.arc(-20 * stretch, -2, isJackrabbit ? 4.5 : 6.2, 0, Math.PI * 2); ctx.fill();
+  // Front & hind bounding legs
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 4; ctx.lineCap = "round";
   ctx.beginPath(); ctx.moveTo(14 * stretch, 3); ctx.lineTo(28 * stretch, 14 - leap * 6); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(-14 * stretch, 3); ctx.lineTo(-30 * stretch, 15 - leap * 4); ctx.stroke();
   ctx.restore();
 }
 
-function drawAnimatedCoyote(ctx, x, y, sc, t, ink = "#221811", fill = "#d8c39b") {
+function drawAnimatedCoyote(ctx, x, y, sc, t, color = "#130e10", rim = "rgba(240,180,100,0.35)") {
   const cyc = t * 6.5;
   ctx.save();
   ctx.translate(x, y + Math.sin(cyc) * -4 * sc);
   ctx.scale(sc, sc);
-  ctx.fillStyle = fill;
-  ctx.strokeStyle = ink;
-  ctx.lineWidth = 2.3;
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
+  ctx.fillStyle = color;
+  ctx.strokeStyle = color;
+  ctx.shadowColor = rim;
+  ctx.shadowBlur = 12;
 
-  ctx.beginPath(); ctx.ellipse(0, 0, 28, 11, Math.sin(cyc) * 0.06, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.lineWidth = 4.5;
+  // Sleek loping canine body + bushy tail
+  ctx.beginPath(); ctx.ellipse(0, 0, 28, 11, Math.sin(cyc) * 0.06, 0, Math.PI * 2); ctx.fill();
+  ctx.lineWidth = 7; ctx.lineCap = "round";
   ctx.beginPath(); ctx.moveTo(-24, -1); ctx.quadraticCurveTo(-42, 6 + Math.sin(cyc) * 6, -54, 14 + Math.cos(cyc) * 5); ctx.stroke();
-  ctx.lineWidth = 2.2;
-  ctx.beginPath(); ctx.moveTo(20, -4); ctx.lineTo(34, -18); ctx.lineTo(48, -14); ctx.lineTo(34, -6); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.beginPath(); ctx.ellipse(32, -16, 9, 7, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(27, -21); ctx.lineTo(24, -35); ctx.lineTo(32, -23); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(32, -21); ctx.lineTo(33, -34); ctx.lineTo(38, -22); ctx.closePath(); ctx.fill(); ctx.stroke();
+  // Neck + pointed snout + alert upright coyote ears
+  ctx.beginPath(); ctx.moveTo(20, -4); ctx.lineTo(34, -18); ctx.lineTo(48, -14); ctx.lineTo(34, -6); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(32, -16, 9, 7, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(27, -21); ctx.lineTo(24, -35); ctx.lineTo(32, -23); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(32, -21); ctx.lineTo(33, -34); ctx.lineTo(38, -22); ctx.closePath(); ctx.fill();
 
-  ctx.lineWidth = 3.2;
+  // Articulated 4-leg gallop
+  ctx.lineWidth = 4.2;
   const f1 = Math.sin(cyc), f2 = Math.sin(cyc + 0.8), b1 = Math.sin(cyc + Math.PI), b2 = Math.sin(cyc + Math.PI + 0.8);
   [[18, f1], [13, f2], [-17, b1], [-22, b2]].forEach(([hx, s]) => {
     ctx.beginPath();
@@ -1878,7 +1823,7 @@ function drawAnimatedCoyote(ctx, x, y, sc, t, ink = "#221811", fill = "#d8c39b")
   ctx.restore();
 }
 
-function drawSwayingGrasses(ctx, t, baseY, alpha = 1, tint = "#2a2018", stormWind = 0) {
+function drawSwayingGrasses(ctx, t, baseY, alpha = 1, tint = "#120d0e", stormWind = 0) {
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.strokeStyle = tint;
@@ -1887,7 +1832,7 @@ function drawSwayingGrasses(ctx, t, baseY, alpha = 1, tint = "#2a2018", stormWin
     const gx = (i * 33.7) % W;
     const h = 24 + (i % 5) * 14;
     const sway = Math.sin(t * (2.1 + stormWind * 4.2) + i * 0.7) * (8 + stormWind * 22) + stormWind * 18;
-    ctx.lineWidth = 1.4 + (i % 3) * 0.6;
+    ctx.lineWidth = 2 + (i % 3) * 0.9;
     ctx.beginPath();
     ctx.moveTo(gx, baseY + 12);
     ctx.quadraticCurveTo(gx + sway * 0.45, baseY - h * 0.5, gx + sway, baseY - h);
@@ -1903,16 +1848,18 @@ function drawAnimatedStormClouds(ctx, t, alpha = 1) {
     const cx = ((i * 195 + t * (28 + (i % 3) * 12)) % (W + 340)) - 170;
     const cy = 96 + (i % 3) * 34;
     const rx = 140 + (i % 4) * 38;
-    const ry = 44 + (i % 3) * 14;
-    ctx.fillStyle = "rgba(34,28,24,0.45)";
-    ctx.strokeStyle = "rgba(24,18,14,0.65)";
-    ctx.lineWidth = 1.8;
-    ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    const ry = 46 + (i % 3) * 14;
+    const g = ctx.createRadialGradient(cx, cy, 10, cx, cy, rx);
+    g.addColorStop(0, "rgba(38,34,54,0.85)");
+    g.addColorStop(0.6, "rgba(20,18,30,0.65)");
+    g.addColorStop(1, "rgba(10,10,18,0)");
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
   }
   ctx.restore();
 }
 
-function drawAnimatedDustDevil(ctx, x, baseY, height, t, alpha = 1, ink = "rgba(56,38,22,") {
+function drawAnimatedDustDevil(ctx, x, baseY, height, t, alpha = 1) {
   ctx.save();
   ctx.globalAlpha = alpha;
   const layers = 26;
@@ -1922,8 +1869,8 @@ function drawAnimatedDustDevil(ctx, x, baseY, height, t, alpha = 1, ink = "rgba(
     const wobble = Math.sin(t * 5.2 - p * 6.5) * (10 + p * 26);
     const rx = 14 + Math.pow(p, 1.35) * 72;
     const ry = 5 + p * 12;
-    ctx.strokeStyle = `${ink}${(0.18 + (1 - p) * 0.28).toFixed(3)})`;
-    ctx.lineWidth = 1.6 + p * 1.4;
+    ctx.strokeStyle = `rgba(225,168,108,${(0.14 + (1 - p) * 0.22).toFixed(3)})`;
+    ctx.lineWidth = 2.4 + p * 2.2;
     ctx.beginPath();
     ctx.ellipse(x + wobble, y, rx, ry, 0, 0, Math.PI * 2);
     ctx.stroke();
@@ -1939,19 +1886,16 @@ function drawWildfireFlames(ctx, t, baseY, alpha = 1) {
     const flicker = Math.sin(t * 9.5 + i * 2.1) * 18 + Math.cos(t * 14.3 + i * 1.3) * 10;
     const fh = 55 + (i % 4) * 28 + flicker;
     const fg = ctx.createLinearGradient(fx, baseY + 20, fx, baseY - fh);
-    fg.addColorStop(0, "rgba(196,64,22,0.78)");
-    fg.addColorStop(0.55, "rgba(235,142,44,0.52)");
-    fg.addColorStop(1, "rgba(255,220,120,0)");
+    fg.addColorStop(0, "rgba(255,72,18,0.82)");
+    fg.addColorStop(0.5, "rgba(255,156,38,0.58)");
+    fg.addColorStop(1, "rgba(255,235,120,0)");
     ctx.fillStyle = fg;
-    ctx.strokeStyle = "rgba(42,20,10,0.45)";
-    ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(fx - 38, baseY + 24);
     ctx.quadraticCurveTo(fx - 12 + Math.sin(t * 11 + i) * 14, baseY - fh * 0.6, fx + Math.cos(t * 8 + i) * 16, baseY - fh);
     ctx.quadraticCurveTo(fx + 18, baseY - fh * 0.5, fx + 38, baseY + 24);
     ctx.closePath();
     ctx.fill();
-    ctx.stroke();
   }
   ctx.restore();
 }
@@ -2005,112 +1949,110 @@ function drawCard3D(ctx, cardId, x, y, scale, rotZ = 0, flipY = 0, alpha = 1, gl
 }
 
 function drawDesertSkyline(ctx, t, dawnProg, stormMix = 0) {
-  // Old West parchment desert sky wash
+  // Multi-stop Arizona desert sky gradient
   const sky = ctx.createLinearGradient(0, 0, 0, H);
   if (stormMix > 0.01) {
-    sky.addColorStop(0, "#756554");
-    sky.addColorStop(0.5, "#594b3e");
-    sky.addColorStop(0.86, "#42342a");
-    sky.addColorStop(1, "#261c15");
+    sky.addColorStop(0, "#0b0e18");
+    sky.addColorStop(0.45, "#1d1a2c");
+    sky.addColorStop(0.82, "#4a241b");
+    sky.addColorStop(1, "#140c0a");
   } else {
     const p = clamp(dawnProg);
-    const r1 = Math.round(lerp(222, 246, p)), g1 = Math.round(lerp(205, 234, p)), b1 = Math.round(lerp(174, 206, p));
-    const r2 = Math.round(lerp(208, 236, p)), g2 = Math.round(lerp(182, 204, p)), b2 = Math.round(lerp(144, 152, p));
-    const r3 = Math.round(lerp(188, 224, p)), g3 = Math.round(lerp(154, 174, p)), b3 = Math.round(lerp(116, 118, p));
+    const r1 = Math.round(lerp(8, 28, p)), g1 = Math.round(lerp(13, 38, p)), b1 = Math.round(lerp(24, 62, p));
+    const r2 = Math.round(lerp(18, 178, p)), g2 = Math.round(lerp(24, 86, p)), b2 = Math.round(lerp(42, 48, p));
+    const r3 = Math.round(lerp(26, 245, p)), g3 = Math.round(lerp(30, 174, p)), b3 = Math.round(lerp(44, 86, p));
     sky.addColorStop(0, `rgb(${r1},${g1},${b1})`);
-    sky.addColorStop(0.58, `rgb(${r2},${g2},${b2})`);
-    sky.addColorStop(0.88, `rgb(${r3},${g3},${b3})`);
-    sky.addColorStop(1, "#c29c6d");
+    sky.addColorStop(0.55, `rgb(${r2},${g2},${b2})`);
+    sky.addColorStop(0.86, `rgb(${r3},${g3},${b3})`);
+    sky.addColorStop(1, "#2a1711");
   }
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, W, H);
 
-  // Subtle woodcut / engraved stars in early dawn
-  const starA = clamp(1 - dawnProg * 1.45) * (1 - stormMix) * 0.45;
+  // Twinkling desert night stars (fade out as dawn rises)
+  const starA = clamp(1 - dawnProg * 1.35) * (1 - stormMix);
   if (starA > 0.02) {
     for (const s of STARS) {
       const a = starA * (0.45 + 0.55 * Math.sin(t * s.tw + s.ph));
-      ctx.fillStyle = `rgba(64,44,24,${a.toFixed(3)})`;
+      ctx.fillStyle = `rgba(255,248,230,${a.toFixed(3)})`;
       ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
     }
   }
 
-  // Rising Tonto Basin sun rendered as an engraved woodcut sunburst on parchment
-  if (dawnProg > 0.12 && stormMix < 0.7) {
+  // Rising Tonto Basin sun + volumetric god rays
+  if (dawnProg > 0.15 && stormMix < 0.7) {
     const sunX = W * 0.5;
-    const sunY = lerp(H * 0.84, H * 0.52, easeOutCubic((dawnProg - 0.12) / 0.88));
-    const sunA = clamp((dawnProg - 0.12) * 1.4) * (1 - stormMix);
-    const rg = ctx.createRadialGradient(sunX, sunY, 12, sunX, sunY, 340);
-    rg.addColorStop(0, `rgba(255,244,208,${0.85 * sunA})`);
-    rg.addColorStop(0.3, `rgba(236,184,104,${0.42 * sunA})`);
-    rg.addColorStop(1, "rgba(236,184,104,0)");
+    const sunY = lerp(H * 0.86, H * 0.52, easeOutCubic((dawnProg - 0.15) / 0.85));
+    const sunA = clamp((dawnProg - 0.15) * 1.4) * (1 - stormMix);
+    const rg = ctx.createRadialGradient(sunX, sunY, 12, sunX, sunY, 390);
+    rg.addColorStop(0, `rgba(255,244,205,${0.95 * sunA})`);
+    rg.addColorStop(0.24, `rgba(248,176,84,${0.55 * sunA})`);
+    rg.addColorStop(0.6, `rgba(218,96,42,${0.18 * sunA})`);
+    rg.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = rg;
     ctx.fillRect(0, 0, W, H);
 
+    // Subtle rotating sunbeams
     ctx.save();
     ctx.translate(sunX, sunY);
-    ctx.strokeStyle = `rgba(122,72,28,${0.32 * sunA})`;
-    ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.arc(0, 0, 56, 0, Math.PI * 2); ctx.stroke();
-    for (let i = 0; i < 16; i++) {
-      const ang = (i / 16) * Math.PI * 2 + t * 0.05;
+    for (let i = 0; i < 9; i++) {
+      const ang = -Math.PI + (i / 8) * Math.PI + Math.sin(t * 0.25 + i) * 0.04;
+      ctx.save();
+      ctx.rotate(ang);
+      const beam = ctx.createLinearGradient(0, 0, 520, 0);
+      beam.addColorStop(0, `rgba(255,222,150,${0.10 * sunA})`);
+      beam.addColorStop(1, "rgba(255,222,150,0)");
+      ctx.fillStyle = beam;
       ctx.beginPath();
-      ctx.moveTo(Math.cos(ang) * 66, Math.sin(ang) * 66);
-      ctx.lineTo(Math.cos(ang) * (i % 2 === 0 ? 155 : 108), Math.sin(ang) * (i % 2 === 0 ? 155 : 108));
-      ctx.stroke();
+      ctx.moveTo(0, -8); ctx.lineTo(520, -48); ctx.lineTo(520, 48); ctx.lineTo(0, 8);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
     }
     ctx.restore();
   }
 
-  // Parallax Line-Art Mountain Ridges (Four Peaks / Mazatzal ink contours + shading)
+  // Parallax Mountain Ridges (Four Peaks / Mazatzal silhouettes!)
   const pan = t * 10;
-  const drawRidge = (baseY, amp, freq, shift, fillCol, inkCol) => {
-    ctx.fillStyle = fillCol;
-    ctx.strokeStyle = inkCol;
-    ctx.lineWidth = 2.0;
+  const drawRidge = (baseY, amp, freq, shift, col) => {
+    ctx.fillStyle = col;
     ctx.beginPath();
     ctx.moveTo(0, H);
     for (let x = 0; x <= W; x += 16) {
       const n = Math.sin((x + shift) * freq) * amp
               + Math.sin((x + shift) * freq * 2.3 + 1.4) * (amp * 0.42)
               + Math.cos((x + shift) * freq * 0.45) * (amp * 0.55);
+      // Four Peaks jagged crest near center-left
       const peak = Math.exp(-Math.pow((x - W * 0.34) / 95, 2)) * amp * 1.15;
       ctx.lineTo(x, baseY - Math.abs(n) - peak);
     }
     ctx.lineTo(W, H);
     ctx.closePath();
     ctx.fill();
-    ctx.stroke();
   };
 
-  drawRidge(H * 0.72, 54, 0.0055, pan * 0.35, stormMix > 0.3 ? "#5a4b3d" : "#d8c3a0", stormMix > 0.3 ? "#231a13" : "#6d5238");
-  drawRidge(H * 0.79, 44, 0.0078, pan * 0.75 + 220, stormMix > 0.3 ? "#44372c" : "#c7ae86", stormMix > 0.3 ? "#1b140e" : "#4e3925");
-  drawRidge(H * 0.87, 30, 0.011, pan * 1.3 + 510, stormMix > 0.3 ? "#2e241c" : "#b3956a", "#261b12");
+  drawRidge(H * 0.72, 54, 0.0055, pan * 0.35, stormMix > 0.3 ? "#1b141e" : "#3a2528");
+  drawRidge(H * 0.79, 44, 0.0078, pan * 0.75 + 220, stormMix > 0.3 ? "#130e15" : "#24171a");
+  drawRidge(H * 0.87, 30, 0.011, pan * 1.3 + 510, "#100c0d");
 
-  // Line-Art Saguaro Cacti with vertical ink rib lines
+  // Iconic Foreground Saguaro Silhouettes
   const drawSaguaro = (sx, baseY, sc) => {
     ctx.save();
     ctx.translate(sx, baseY);
     ctx.scale(sc, sc);
-    ctx.fillStyle = stormMix > 0.3 ? "#3a2e22" : "#8b7956";
-    ctx.strokeStyle = "#1c140e";
-    ctx.lineWidth = 2.2;
-    roundRect(ctx, -9, -110, 18, 118, 9); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#0b090a";
+    roundRect(ctx, -9, -110, 18, 118, 9); ctx.fill();
     // Left arm
     ctx.beginPath();
     ctx.moveTo(-8, -54); ctx.quadraticCurveTo(-34, -54, -34, -76);
     ctx.lineTo(-34, -92); ctx.arc(-27, -92, 7, Math.PI, 0);
     ctx.lineTo(-20, -76); ctx.quadraticCurveTo(-20, -66, -8, -66);
-    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.closePath(); ctx.fill();
     // Right arm
     ctx.beginPath();
     ctx.moveTo(8, -40); ctx.quadraticCurveTo(32, -40, 32, -62);
     ctx.lineTo(32, -82); ctx.arc(25, -82, 7, 0, Math.PI, true);
     ctx.lineTo(18, -62); ctx.quadraticCurveTo(18, -52, 8, -52);
-    ctx.closePath(); ctx.fill(); ctx.stroke();
-    // Vertical ink rib lines
-    ctx.lineWidth = 1.0;
-    ctx.beginPath(); ctx.moveTo(-3, -102); ctx.lineTo(-3, 2); ctx.moveTo(3, -102); ctx.lineTo(3, 2); ctx.stroke();
+    ctx.closePath(); ctx.fill();
     ctx.restore();
   };
   drawSaguaro(148 - pan * 0.3, H * 0.91, 1.15);
@@ -2119,12 +2061,12 @@ function drawDesertSkyline(ctx, t, dawnProg, stormMix = 0) {
   drawSaguaro(295 - pan * 0.2, H * 0.87, 0.65);
 }
 
-function drawDustMotes(ctx, t, alpha = 1, tint = "95,66,34") {
+function drawDustMotes(ctx, t, alpha = 1, tint = "255,220,150") {
   ctx.save();
   for (const d of DUST) {
     const x = (d.x + t * d.vx) % W;
     const y = ((d.y + t * d.vy) % H + H) % H;
-    ctx.fillStyle = `rgba(${tint},${(d.a * alpha * 0.7).toFixed(3)})`;
+    ctx.fillStyle = `rgba(${tint},${(d.a * alpha).toFixed(3)})`;
     ctx.beginPath(); ctx.arc(x, y, d.r, 0, Math.PI * 2); ctx.fill();
   }
   ctx.restore();
@@ -2172,32 +2114,30 @@ function drawGlowBeam(ctx, x1, y1, x2, y2, prog, color, label = "") {
   const ex = lerp(x1, x2, easeOutCubic(prog));
   const ey = lerp(y1, y2, easeOutCubic(prog));
   ctx.save();
-  ctx.strokeStyle = "#2b2018";
-  ctx.lineWidth = 4.5;
-  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(ex, ey); ctx.stroke();
   ctx.strokeStyle = color;
-  ctx.lineWidth = 2.5;
+  ctx.lineWidth = 4;
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 18;
   ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(ex, ey); ctx.stroke();
 
-  // Ink-ringed pulse head
-  ctx.fillStyle = "#fff8ea";
-  ctx.strokeStyle = "#2b2018";
-  ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.arc(ex, ey, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  // Luminous pulse head
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath(); ctx.arc(ex, ey, 6.5, 0, Math.PI * 2); ctx.fill();
 
   if (label && prog > 0.55) {
     const la = clamp((prog - 0.55) / 0.35);
     const mx = (x1 + x2) / 2, my = (y1 + y2) / 2 - 18;
+    ctx.shadowBlur = 0;
     ctx.globalAlpha = la;
-    ctx.font = `800 12.5px ui-monospace, Consolas, monospace`;
+    ctx.font = `800 13px ui-monospace, Consolas, monospace`;
     const tw = ctx.measureText(label).width + 20;
-    roundRect(ctx, mx - tw / 2, my - 13, tw, 26, 13);
-    ctx.fillStyle = "#f7eedb";
+    roundRect(ctx, mx - tw / 2, my - 13, tw, 26, 99);
+    ctx.fillStyle = "rgba(12,18,16,0.88)";
     ctx.fill();
-    ctx.strokeStyle = "#2b2018";
-    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.6;
     ctx.stroke();
-    ctx.fillStyle = "#1c140e";
+    ctx.fillStyle = "#fff8e8";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(label, mx, my);
@@ -2205,21 +2145,21 @@ function drawGlowBeam(ctx, x1, y1, x2, y2, prog, color, label = "") {
   ctx.restore();
 }
 
-function drawCinemaCaption(ctx, eyebrow, title, sub, alpha, yCenter = H * 0.5, lightBg = true) {
+function drawCinemaCaption(ctx, eyebrow, title, sub, alpha, yCenter = H * 0.5) {
   if (alpha <= 0.01) return;
   ctx.save();
   ctx.globalAlpha = clamp(alpha);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   if (eyebrow) {
-    ctx.fillStyle = lightBg ? "#7a3b14" : "#f0c26c";
-    ctx.font = `800 14.5px ui-monospace, Consolas, monospace`;
-    ctx.fillText(eyebrow.toUpperCase(), W / 2, yCenter - 44);
+    ctx.fillStyle = "#e8b35a";
+    ctx.font = `700 15px ui-monospace, Consolas, monospace`;
+    ctx.fillText(eyebrow.toUpperCase(), W / 2, yCenter - 46);
   }
   if (title) {
-    ctx.shadowColor = lightBg ? "rgba(247,238,219,0.85)" : "rgba(0,0,0,0.85)";
-    ctx.shadowBlur = lightBg ? 10 : 20;
-    ctx.fillStyle = lightBg ? "#1b130d" : "#fff7e6";
+    ctx.shadowColor = "rgba(0,0,0,0.85)";
+    ctx.shadowBlur = 22;
+    ctx.fillStyle = "#fff8ea";
     let fs = 46;
     ctx.font = `700 ${fs}px Georgia, "Times New Roman", serif`;
     while (ctx.measureText(title).width > W - 120 && fs > 24) {
@@ -2229,15 +2169,15 @@ function drawCinemaCaption(ctx, eyebrow, title, sub, alpha, yCenter = H * 0.5, l
     ctx.fillText(title, W / 2, yCenter);
   }
   if (sub) {
-    ctx.shadowBlur = lightBg ? 6 : 12;
-    ctx.fillStyle = lightBg ? "#3b2c20" : "#e5d7c3";
-    let sfs = 18.5;
-    ctx.font = `600 ${sfs}px "Segoe UI", system-ui, sans-serif`;
+    ctx.shadowBlur = 12;
+    ctx.fillStyle = "#cfd9de";
+    let sfs = 19;
+    ctx.font = `500 ${sfs}px "Segoe UI", system-ui, sans-serif`;
     while (ctx.measureText(sub).width > W - 110 && sfs > 13) {
       sfs -= 1;
-      ctx.font = `600 ${sfs}px "Segoe UI", system-ui, sans-serif`;
+      ctx.font = `500 ${sfs}px "Segoe UI", system-ui, sans-serif`;
     }
-    ctx.fillText(sub, W / 2, yCenter + 40);
+    ctx.fillText(sub, W / 2, yCenter + 42);
   }
   ctx.restore();
 }
@@ -2262,24 +2202,24 @@ function renderFrame(ctx, t) {
   ctx.translate(shakeX, shakeY);
 
   // --------------------------------------------------------------------------
-  // ACT I: DAWN OVER TONTO BASIN (0.0s - 11.5s) — OLD WEST PARCHMENT SUNRISE!
+  // ACT I: DAWN OVER TONTO BASIN (0.0s - 11.5s) — LIVING DESERT SUNRISE!
   // --------------------------------------------------------------------------
   if (t < 11.5) {
     const dawn = easeInOutCubic(t / 9.8);
     drawDesertSkyline(ctx, t, dawn, 0);
-    drawDustMotes(ctx, t, 0.35 + dawn * 0.55);
+    drawDustMotes(ctx, t, 0.35 + dawn * 0.65);
 
-    // Line-art Bald Eagle soaring across the Tonto Basin parchment sunrise
+    // Animated soaring Bald Eagle gliding across the Tonto Basin sunrise!
     const eagleX = lerp(-120, W + 140, clamp((t - 0.6) / 9.2));
     const eagleY = H * 0.25 + Math.sin(t * 0.85) * 28 - clamp((t - 0.6) / 9.2) * 32;
-    drawAnimatedEagle(ctx, eagleX, eagleY, 0.92, t);
+    drawAnimatedEagle(ctx, eagleX, eagleY, 0.92, t, "#120d0e", "rgba(255,210,120,0.65)");
 
-    // Line-art Kangaroo Rat hopping across the desert floor
+    // Animated Kangaroo Rat hopping briskly across the desert floor with dust puffs!
     const kratX = lerp(W * 0.16, W * 0.84, clamp((t - 1.4) / 8.5));
-    drawAnimatedKangarooRat(ctx, kratX, H * 0.84, 1.08, t);
+    drawAnimatedKangarooRat(ctx, kratX, H * 0.84, 1.08, t, "#0e0a0b");
 
-    // Ink-line swaying desert grasses
-    drawSwayingGrasses(ctx, t, H * 0.90, 0.92, "#241911", 0.1);
+    // Gently swaying desert grasses along the canyon floor
+    drawSwayingGrasses(ctx, t, H * 0.90, 0.92, "#0b0809", 0.1);
 
     // Coordinates & opening story beats
     drawCinemaCaption(
@@ -2288,8 +2228,7 @@ function renderFrame(ctx, t) {
       "TONTO BASIN RANGER DISTRICT",
       "Where desert scrub, canyons, and river corridors collide.",
       fadeWindow(t, 0.7, 4.4, 0.9, 0.7),
-      H * 0.38,
-      true
+      H * 0.38
     );
     drawCinemaCaption(
       ctx,
@@ -2297,8 +2236,7 @@ function renderFrame(ctx, t) {
       "BEFORE IT WAS A CARD GAME...",
       "...it was a living Sonoran Desert ecosystem.",
       fadeWindow(t, 4.5, 8.6, 0.8, 0.7),
-      H * 0.39,
-      true
+      H * 0.39
     );
 
     // Three golden cards materialize from the sunrise at 8.0s -> 11.5s
@@ -2310,25 +2248,31 @@ function renderFrame(ctx, t) {
         const cy = lerp(H + 140, H * 0.49, p) + Math.abs(i - 1) * 18;
         const rot = (i - 1) * 0.14 * p;
         const flip = lerp(Math.PI, 0, clamp((t - 8.5 - i * 0.28) / 1.1));
-        drawCard3D(ctx, id, cx, cy, 0.56, rot, flip, p, "rgba(45,32,18,0.45)", t * 0.6 + i);
+        drawCard3D(ctx, id, cx, cy, 0.56, rot, flip, p, SUIT_META[HERO_CARDS[id].suit].glow, t * 0.6 + i);
       });
     }
   }
 
   // --------------------------------------------------------------------------
-  // ACT II: THE 52-CARD ARCHITECTURE (11.5s - 24.5s) — PARCHMENT FIELD PLATES!
+  // ACT II: THE 52-CARD ARCHITECTURE (11.5s - 24.5s) — ANIMATED SUIT WORLDS!
   // --------------------------------------------------------------------------
   else if (t < 24.5) {
     const lt = t - 11.5;
-    drawParchmentBackdrop(ctx, t, false);
-    drawDustMotes(ctx, t, 0.45);
+    // Deep emerald-slate studio tabletop lighting
+    const bg = ctx.createRadialGradient(W * 0.5, H * 0.44, 60, W * 0.5, H * 0.5, W * 0.72);
+    bg.addColorStop(0, "#1d2b27");
+    bg.addColorStop(0.55, "#101718");
+    bg.addColorStop(1, "#06090b");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+    drawDustMotes(ctx, t, 0.45, "232,190,120");
 
-    // 4 Suit Showcases (3.25s each) — aligned with alpha.html rules
+    // 4 Suit Showcases (3.25s each)
     const suits = [
       { sym: "♠", code: "S", title: "FOUNDATIONS", sub: "Habitats & biomes forming the ecological base of Tonto Basin", cards: ["2S", "QS"] },
       { sym: "♣", code: "C", title: "RESOURCES",   sub: "Forage plants & prey families sustaining the food web", cards: ["2C", "5C", "KC"] },
       { sym: "♥", code: "H", title: "CONSUMERS",   sub: "Individual wildlife species observed across the basin", cards: ["2H", "5H", "8H", "10H"] },
-      { sym: "♦", code: "D", title: "DYNAMICS",    sub: "Disturbances that break a rival's card (+1 Extra Play) — or Refresh to Draw 2", cards: ["4D", "6D", "KD"] },
+      { sym: "♦", code: "D", title: "DYNAMICS",    sub: "Weather, wildfire & cross-landscape disturbances", cards: ["4D", "6D", "KD"] },
     ];
     const segLen = 13.0 / 4;
     const idx = Math.min(3, Math.floor(lt / segLen));
@@ -2337,52 +2281,56 @@ function renderFrame(ctx, t) {
     const sm = SUIT_META[cur.code];
     const segAlpha = fadeWindow(st, 0, segLen, 0.35, 0.35);
 
-    // Line-art wildlife & flora animations for EACH of the 4 suits on parchment
+    // Living suit-themed foreground animations for EACH of the 4 suits!
     if (idx === 0) {
-      drawSwayingGrasses(ctx, t, H * 0.90, 0.55 * segAlpha, "#2d3a2e", 0.2);
-      drawAnimatedEagle(ctx, lerp(120, 620, st / segLen), H * 0.21, 0.55, t);
+      // ♠ Foundations: Swaying sage desert grasses & distant soaring eagle
+      drawSwayingGrasses(ctx, t, H * 0.90, 0.45 * segAlpha, "#428f84", 0.2);
+      drawAnimatedEagle(ctx, lerp(120, 620, st / segLen), H * 0.21, 0.55, t, "#428f84", "#58c4b8");
     } else if (idx === 1) {
-      drawSwayingGrasses(ctx, t, H * 0.90, 0.55 * segAlpha, "#2f6e3f", 0.15);
-      drawAnimatedRabbit(ctx, lerp(80, 560, st / segLen), H * 0.81, 0.95, t, false);
+      // ♣ Resources: Leaping Cottontail & swaying emerald grasses!
+      drawSwayingGrasses(ctx, t, H * 0.90, 0.5 * segAlpha, "#4da65e", 0.15);
+      drawAnimatedRabbit(ctx, lerp(80, 560, st / segLen), H * 0.81, 0.95, t, false, "#8ae89c");
     } else if (idx === 2) {
-      drawAnimatedRoadrunner(ctx, lerp(-60, W + 80, st / segLen), H * 0.81, 1.05, t);
+      // ♥ Consumers: Sprinting Roadrunner tearing across the canyon floor!
+      drawAnimatedRoadrunner(ctx, lerp(-60, W + 80, st / segLen), H * 0.81, 1.05, t, "#f28e79");
     } else {
-      drawAnimatedDustDevil(ctx, lerp(160, 480, st / segLen), H * 0.89, 240, t, 0.6 * segAlpha);
-      drawWildfireFlames(ctx, t, H * 0.92, 0.35 * segAlpha);
+      // ♦ Dynamics: Swirling animated Dust Devil + flickering amber embers!
+      drawAnimatedDustDevil(ctx, lerp(160, 480, st / segLen), H * 0.89, 240, t, 0.55 * segAlpha);
+      drawWildfireFlames(ctx, t, H * 0.92, 0.32 * segAlpha);
     }
 
-    // Subtle ink-stamped suit watermark on parchment
+    // Big translucent pulsing suit watermark
     ctx.save();
-    ctx.globalAlpha = (0.08 + Math.sin(t * 3) * 0.015) * segAlpha;
-    ctx.fillStyle = sm.color;
+    ctx.globalAlpha = (0.075 + Math.sin(t * 3) * 0.015) * segAlpha;
+    ctx.fillStyle = sm.glow;
     ctx.font = `700 440px "Segoe UI Symbol", Georgia, serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(cur.sym, W * 0.25, H * 0.54);
     ctx.restore();
 
-    // Left editorial text block in crisp sepia/forest ink
+    // Left editorial text block
     ctx.save();
     ctx.globalAlpha = segAlpha;
     const slideX = lerp(-40, 0, easeOutCubic(st / 0.65));
     ctx.translate(slideX, 0);
     ctx.textAlign = "left";
-    ctx.fillStyle = sm.color;
+    ctx.fillStyle = sm.glow;
     ctx.font = `800 15px ui-monospace, Consolas, monospace`;
     ctx.fillText(`SUIT ${idx + 1} OF 4 · 52-CARD POKER DECK`, 96, H * 0.34);
-    ctx.fillStyle = "#1c140e";
+    ctx.fillStyle = "#fff8eb";
     ctx.font = `700 54px Georgia, "Times New Roman", serif`;
     ctx.fillText(`${cur.sym} ${cur.title}`, 92, H * 0.44);
-    ctx.fillStyle = "#3a2c20";
-    ctx.font = `600 20px "Segoe UI", sans-serif`;
+    ctx.fillStyle = "#c9d4d9";
+    ctx.font = `500 20px "Segoe UI", sans-serif`;
     const subLines = wrapText(ctx, cur.sub, 430, 3);
     subLines.forEach((ln, li) => ctx.fillText(ln, 96, H * 0.54 + li * 28));
-    ctx.fillStyle = "#7a3b14";
-    ctx.font = `800 13px ui-monospace, monospace`;
+    ctx.fillStyle = "rgba(232,179,90,0.85)";
+    ctx.font = `700 13px ui-monospace, monospace`;
     ctx.fillText("13 CARDS PER SUIT · PLAY CLASSIC POKER OR WILDLANDS", 96, H * 0.69);
     ctx.restore();
 
-    // Right 3D Hero Card Fan showcasing real Wildlands SVG artwork
+    // Right 3D Hero Card Fan showcasing real Wildlands SVG artwork!
     const n = cur.cards.length;
     cur.cards.forEach((cid, ci) => {
       const enter = easeOutBack((st - ci * 0.14) / 0.65);
@@ -2391,7 +2339,7 @@ function renderFrame(ctx, t) {
       const cy = H * 0.51 + Math.abs(spread) * 20 + (1 - clamp(enter)) * 120 + Math.sin(t * 2.2 + ci) * 5;
       const rot = spread * 0.085 + Math.sin(t * 1.4 + ci) * 0.018;
       const sc = (n > 3 ? 0.56 : 0.64) - Math.abs(spread) * 0.03;
-      drawCard3D(ctx, cid, cx, cy, sc, rot, (1 - clamp(enter)) * 0.65, segAlpha, "rgba(35,24,14,0.42)", t * 0.8 + ci * 0.5);
+      drawCard3D(ctx, cid, cx, cy, sc, rot, (1 - clamp(enter)) * 0.65, segAlpha, sm.glow, t * 0.8 + ci * 0.5);
     });
   }
 
@@ -2400,29 +2348,35 @@ function renderFrame(ctx, t) {
   // --------------------------------------------------------------------------
   else if (t < 37.5) {
     const lt = t - 24.5;
-    drawParchmentBackdrop(ctx, t, false);
-    drawDustMotes(ctx, t, 0.45);
+    const bg = ctx.createRadialGradient(W * 0.5, H * 0.48, 80, W * 0.5, H * 0.5, W * 0.76);
+    bg.addColorStop(0, "#182924");
+    bg.addColorStop(0.6, "#0d1616");
+    bg.addColorStop(1, "#05090a");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+    drawDustMotes(ctx, t, 0.55, "140,235,190");
 
-    // Top Ink-Line 13-Rank Track Bar
+    // Top Luminous 13-Rank Track Bar
     const ranks = ["2","3","4","5","6","7","8","9","10","J","Q","K","A"];
     const trackY = 112;
     const trackX0 = 160, trackX1 = W - 160;
     ctx.save();
-    ctx.strokeStyle = "rgba(56,38,22,0.45)";
+    ctx.strokeStyle = "rgba(232,179,90,0.35)";
     ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(trackX0, trackY); ctx.lineTo(trackX1, trackY); ctx.stroke();
+    // Moving radar pulse along the 13-rank track!
     const scanX = lerp(trackX0, trackX1, (lt % 6.5) / 6.5);
-    ctx.fillStyle = "#8b4513";
+    ctx.fillStyle = "rgba(255,220,130,0.75)";
+    ctx.shadowColor = "#e8b35a"; ctx.shadowBlur = 12;
     ctx.beginPath(); ctx.arc(scanX, trackY, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
 
     ranks.forEach((rk, ri) => {
       const rx = lerp(trackX0, trackX1, ri / (ranks.length - 1));
       const isHot = (lt < 6.4 && ri <= 1) || (lt >= 6.4 && ri >= 10);
-      ctx.fillStyle = isHot ? "#2d3a2e" : "#e3d3b4";
-      ctx.strokeStyle = "#2b2018";
-      ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.arc(rx, trackY, isHot ? 14 : 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = isHot ? "#fff8ea" : "#2b2018";
+      ctx.fillStyle = isHot ? "#e8b35a" : "#223236";
+      ctx.beginPath(); ctx.arc(rx, trackY, isHot ? 14 : 9, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = isHot ? "#151006" : "#8da2a8";
       ctx.font = `800 ${isHot ? 13 : 11}px ui-monospace, monospace`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
@@ -2430,7 +2384,7 @@ function renderFrame(ctx, t) {
     });
     ctx.restore();
 
-    // Part A (0 - 6.4s): Rank 2 Dependency Chain (♠ ↔ ♣ ↔ ♥ within ±1)
+    // Part A (0 - 6.4s): Rank 2 Dependency Chain (♥ → ♣ → ♠) + Hopping Kangaroo Rat!
     if (lt < 6.4) {
       const a = fadeWindow(lt, 0, 6.4, 0.45, 0.5);
       const p1 = easeOutBack(lt / 0.8);
@@ -2439,22 +2393,23 @@ function renderFrame(ctx, t) {
       const beam1 = clamp((lt - 1.7) / 0.8);
       const beam2 = clamp((lt - 2.9) / 0.8);
 
-      drawGlowBeam(ctx, W * 0.25 + 95, H * 0.50, W * 0.50 - 95, H * 0.50, beam1, "#a8382c", "EATS · ±1");
-      drawGlowBeam(ctx, W * 0.50 + 95, H * 0.50, W * 0.75 - 95, H * 0.50, beam2, "#2f6e3f", "GROWS IN · ±1");
+      drawGlowBeam(ctx, W * 0.25 + 95, H * 0.50, W * 0.50 - 95, H * 0.50, beam1, "#f2735e", "EATS · ±1");
+      drawGlowBeam(ctx, W * 0.50 + 95, H * 0.50, W * 0.75 - 95, H * 0.50, beam2, "#6bd47f", "GROWS IN · ±1");
 
-      drawAnimatedKangarooRat(ctx, lerp(W * 0.20, W * 0.78, lt / 6.4), H * 0.73, 0.92, t);
-      drawSwayingGrasses(ctx, t, H * 0.77, 0.55 * a, "#2d3a2e", 0.15);
+      // Animated Kangaroo Rat hopping right between 2♥ and 2♣ along the ground!
+      drawAnimatedKangarooRat(ctx, lerp(W * 0.20, W * 0.78, lt / 6.4), H * 0.73, 0.92, t, "#f29b7e");
+      drawSwayingGrasses(ctx, t, H * 0.77, 0.42 * a, "#6bd47f", 0.15);
 
-      drawCard3D(ctx, "2H", W * 0.25, H * 0.48 + (1 - clamp(p1)) * 70 + Math.sin(t * 2) * 4, 0.60, -0.04, 0, a * clamp(p1), "rgba(35,24,14,0.42)", t * 0.7);
-      drawCard3D(ctx, "2C", W * 0.50, H * 0.48 + (1 - clamp(p2)) * 70 + Math.sin(t * 2 + 1) * 4, 0.60, 0, 0, a * clamp(p2), "rgba(35,24,14,0.42)", t * 0.7 + 0.4);
-      drawCard3D(ctx, "2S", W * 0.75, H * 0.48 + (1 - clamp(p3)) * 70 + Math.sin(t * 2 + 2) * 4, 0.60, 0.04, 0, a * clamp(p3), "rgba(35,24,14,0.42)", t * 0.7 + 0.8);
+      drawCard3D(ctx, "2H", W * 0.25, H * 0.48 + (1 - clamp(p1)) * 70 + Math.sin(t * 2) * 4, 0.60, -0.04, 0, a * clamp(p1), "#f2735e", t * 0.7);
+      drawCard3D(ctx, "2C", W * 0.50, H * 0.48 + (1 - clamp(p2)) * 70 + Math.sin(t * 2 + 1) * 4, 0.60, 0, 0, a * clamp(p2), "#6bd47f", t * 0.7 + 0.4);
+      drawCard3D(ctx, "2S", W * 0.75, H * 0.48 + (1 - clamp(p3)) * 70 + Math.sin(t * 2 + 2) * 4, 0.60, 0.04, 0, a * clamp(p3), "#58c4b8", t * 0.7 + 0.8);
 
       drawCinemaCaption(
         ctx,
-        "UNLOCKED 3-SLOT ECOSYSTEM · MATCH WITHIN ±1 RANK",
+        "CARD VALUES ARE NOT POWER — THEY ARE REAL ECOLOGY",
         "",
-        "Play ♠ Foundation, ♣ Resource, and ♥ Consumer into your 3 slots within ±1 rank (overwrite anytime)",
-        a, H * 0.84, true
+        "♥ Consumer Species  →  ♣ Resource Guild  →  ♠ Habitat Biome (±1 Track)",
+        a, H * 0.84
       );
     }
     // Part B (6.4 - 13.0s): Leaping Rabbits → K♣ Leporidae → Loping Coyote & Swooping Eagle!
@@ -2464,32 +2419,34 @@ function renderFrame(ctx, t) {
       const b1 = clamp((st - 0.6) / 0.8);
       const b2 = clamp((st - 1.8) / 0.9);
 
-      drawGlowBeam(ctx, 210, 290, 520, 390, b1, "#a8382c");
-      drawGlowBeam(ctx, 210, 490, 520, 390, b1, "#a8382c", "SPECIES → FAMILY");
-      drawGlowBeam(ctx, 640, 390, 960, 260, b2, "#b56a25");
-      drawGlowBeam(ctx, 640, 390, 1020, 395, b2, "#b56a25", "PREY GUILD");
-      drawGlowBeam(ctx, 640, 390, 960, 525, b2, "#b56a25");
+      drawGlowBeam(ctx, 210, 290, 520, 390, b1, "#f2735e");
+      drawGlowBeam(ctx, 210, 490, 520, 390, b1, "#f2735e", "SPECIES → FAMILY");
+      drawGlowBeam(ctx, 640, 390, 960, 260, b2, "#e8b35a");
+      drawGlowBeam(ctx, 640, 390, 1020, 395, b2, "#e8b35a", "PREY GUILD");
+      drawGlowBeam(ctx, 640, 390, 960, 525, b2, "#e8b35a");
 
+      // Animated leaping Jackrabbit + Cottontail racing along the food-web filaments!
       const hopP = (st * 0.55) % 1;
-      drawAnimatedRabbit(ctx, lerp(250, 520, hopP), lerp(485, 400, hopP), 0.75, t, true);
-      drawAnimatedCoyote(ctx, lerp(580, 1180, clamp(st / 6.2)), H * 0.74, 0.82, t);
-      drawAnimatedEagle(ctx, lerp(620, 1150, clamp((st - 1.2) / 5.0)), 195, 0.62, t);
+      drawAnimatedRabbit(ctx, lerp(250, 520, hopP), lerp(485, 400, hopP), 0.75, t, true, "#ffd9a8");
+      // Animated loping Coyote across the lower canyon & soaring Eagle above!
+      drawAnimatedCoyote(ctx, lerp(580, 1180, clamp(st / 6.2)), H * 0.74, 0.82, t, "#d99d59", "rgba(255,210,130,0.45)");
+      drawAnimatedEagle(ctx, lerp(620, 1150, clamp((st - 1.2) / 5.0)), 195, 0.62, t, "#f0c778", "rgba(255,230,150,0.7)");
 
-      drawCard3D(ctx, "3H", 190, 285 + Math.sin(t * 2) * 3, 0.40, -0.06, 0, a, "rgba(35,24,14,0.42)", t * 0.7);
-      drawCard3D(ctx, "4H", 190, 495 + Math.cos(t * 2) * 3, 0.40, 0.06, 0, a, "rgba(35,24,14,0.42)", t * 0.7 + 0.3);
-      drawCard3D(ctx, "KC", 580, 390 + Math.sin(t * 1.8) * 4, 0.58, 0, 0, a, "rgba(35,24,14,0.42)", t * 0.9);
+      drawCard3D(ctx, "3H", 190, 285 + Math.sin(t * 2) * 3, 0.40, -0.06, 0, a, "#f2735e", t * 0.7);
+      drawCard3D(ctx, "4H", 190, 495 + Math.cos(t * 2) * 3, 0.40, 0.06, 0, a, "#f2735e", t * 0.7 + 0.3);
+      drawCard3D(ctx, "KC", 580, 390 + Math.sin(t * 1.8) * 4, 0.58, 0, 0, a, "#6bd47f", t * 0.9);
 
       const pPred = easeOutBack((st - 1.4) / 0.85);
-      drawCard3D(ctx, "QH", 990, 260, 0.38, -0.05, 0, a * clamp(pPred), "rgba(35,24,14,0.42)", t * 0.7 + 0.6);
-      drawCard3D(ctx, "KH", 1075, 395, 0.42, 0.02, 0, a * clamp(pPred), "rgba(35,24,14,0.42)", t * 0.7 + 0.9);
-      drawCard3D(ctx, "AH", 990, 525, 0.40, 0.06, 0, a * clamp(pPred), "rgba(35,24,14,0.42)", t * 0.7 + 1.2);
+      drawCard3D(ctx, "QH", 990, 260, 0.38, -0.05, 0, a * clamp(pPred), "#e8b35a", t * 0.7 + 0.6);
+      drawCard3D(ctx, "KH", 1075, 395, 0.42, 0.02, 0, a * clamp(pPred), "#e8b35a", t * 0.7 + 0.9);
+      drawCard3D(ctx, "AH", 990, 525, 0.40, 0.06, 0, a * clamp(pPred), "#ffe184", t * 0.7 + 1.2);
 
       drawCinemaCaption(
         ctx,
         "VERIFIED BY ARIZONA WILDLIFE STUDIES & TONTO BASIN FIELDWORK",
         "",
         "Individual Consumers (♥) at low ranks become Prey Families (♣) for Apex Predators",
-        a, H * 0.84, true
+        a, H * 0.84
       );
     }
   }
@@ -2549,7 +2506,7 @@ function renderFrame(ctx, t) {
 
     // Empty dashed ecosystem slot revealed after K♥ Coyote is destroyed and disappears!
     if (hitT > 0.15) {
-      const slotA = clamp((hitT - 0.15) / 0.6) * 0.82;
+      const slotA = clamp((hitT - 0.15) / 0.6) * 0.75;
       const sw = 340 * 0.50, sh = 476 * 0.50;
       ctx.save();
       ctx.globalAlpha = slotA;
@@ -2557,17 +2514,17 @@ function renderFrame(ctx, t) {
       ctx.rotate(0.04);
       ctx.setLineDash([8, 6]);
       roundRect(ctx, -sw / 2, -sh / 2, sw, sh, 10);
-      ctx.fillStyle = "rgba(255, 90, 40, 0.12)";
+      ctx.fillStyle = "rgba(255, 90, 40, 0.08)";
       ctx.fill();
-      ctx.strokeStyle = "rgba(255, 165, 95, 0.85)";
-      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = "rgba(255, 130, 70, 0.65)";
+      ctx.lineWidth = 2;
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = "#ffe5cc";
-      ctx.font = `800 12px ui-monospace, Consolas, monospace`;
+      ctx.fillStyle = "rgba(255, 175, 130, 0.85)";
+      ctx.font = `700 12px ui-monospace, Consolas, monospace`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText("CARD REMOVED", 0, 18);
+      ctx.fillText("CARD REMOVED", 0, 0);
       ctx.restore();
     }
 
@@ -2599,63 +2556,56 @@ function renderFrame(ctx, t) {
       ctx.restore();
     }
 
-    // First Dynamic: 6♦ Wild Fires strikes K♥ Coyote (Disturbance)
+    // 6♦ Wild Fires slamming in!
     const stormIn = easeOutBack(clamp((lt - 1.2) / 0.75));
-    const stormFade = lt > 5.8 ? clamp(1 - (lt - 5.8) / 0.6) : 1;
-    drawCard3D(ctx, "6D", lerp(W * 0.82, W * 0.68, stormIn), lerp(-180, H * 0.25, stormIn), 0.48, -0.08, 0, clamp(stormIn) * stormFade, "#ff8c2b", t * 1.1);
+    drawCard3D(ctx, "6D", lerp(W * 0.82, W * 0.68, stormIn), lerp(-180, H * 0.25, stormIn), 0.48, -0.08, 0, clamp(stormIn), "#ff8c2b", t * 1.1);
 
-    // Second Dynamic (lt > 5.8s): 4♦ Monsoon demonstrates Refresh (Discard ♦ → Draw 2!)
-    if (lt > 5.8) {
-      const rt = lt - 5.8;
-      const mIn = easeOutBack(clamp(rt / 0.7));
-      const d1 = easeOutBack(clamp((rt - 0.55) / 0.65));
-      const d2 = easeOutBack(clamp((rt - 0.85) / 0.65));
-      // 4♦ Monsoon discarded to Refresh
-      drawCard3D(ctx, "4D", lerp(W * 0.14, W * 0.16, mIn), lerp(-160, H * 0.44, mIn), 0.46, -0.08, 0, clamp(mIn), "#7ac6ff", t * 1.1);
-      // 2 fresh cards drawn from the Deck!
-      drawCard3D(ctx, "2S", lerp(W * 0.16, W * 0.84, d1), lerp(H * 0.44, H * 0.43, d1), 0.42 * clamp(d1), -0.07, lerp(Math.PI, 0, clamp((rt - 0.8) / 0.6)), clamp(d1), "#e8b35a", t);
-      drawCard3D(ctx, "5C", lerp(W * 0.16, W * 0.90, d2), lerp(H * 0.44, H * 0.46, d2), 0.42 * clamp(d2), 0.09, lerp(Math.PI, 0, clamp((rt - 1.1) / 0.6)), clamp(d2), "#6bd47f", t);
-
-      // Refresh badge
+    // Discard Market callout pill at 7.2s -> 11.8s
+    if (lt > 7.2) {
+      const da = fadeWindow(lt, 7.2, 11.8, 0.5, 0.5);
       ctx.save();
-      ctx.globalAlpha = clamp(rt / 0.5);
-      roundRect(ctx, W * 0.72, H * 0.66, 290, 36, 18);
-      ctx.fillStyle = "rgba(247,238,219,0.94)";
+      ctx.globalAlpha = da;
+      roundRect(ctx, W * 0.76, H * 0.48, 260, 40, 20);
+      ctx.fillStyle = "rgba(18,14,10,0.9)";
       ctx.fill();
-      ctx.strokeStyle = "#2b2018";
+      ctx.strokeStyle = "#e8b35a";
       ctx.lineWidth = 2;
       ctx.stroke();
-      ctx.fillStyle = "#1c140e";
+      ctx.fillStyle = "#ffe5a8";
       ctx.font = `800 12px ui-monospace, monospace`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText("🍃 REFRESH: DISCARD ♦ → DRAW 2", W * 0.72 + 145, H * 0.66 + 18);
+      ctx.fillText("2-CARD PLAYABLE DISCARD MARKET", W * 0.76 + 130, H * 0.48 + 20);
       ctx.restore();
     }
 
     drawCinemaCaption(
       ctx,
-      lt < 5.8 ? "♦ CROSS-LANDSCAPE DISTURBANCES" : "♦ DUAL-USE DYNAMICS · REFRESH OR DISTURB",
-      lt < 5.8 ? "DISRUPT YOUR RIVAL'S ECOSYSTEM" : "OR REFRESH TO DRAW 2 CARDS",
-      lt < 5.8 ? "Play ♦ to discard any opponent card on the board — first ♦ each turn grants +1 Extra Play." : "Discard any ♦ to Refresh & Draw 2 — and play ♠/♣/♥ straight from Discard A & B.",
+      "♦ CROSS-LANDSCAPE DISTURBANCES",
+      lt < 6.2 ? "DISRUPT YOUR RIVAL'S ECOSYSTEM" : "2 PLAYABLE DISCARD PILES",
+      lt < 6.2 ? "Play ♦ to discard any opponent card on the board — first ♦ each turn grants +1 Extra Play." : "Discard ♦ to Refresh & Draw 2, or play ♠/♣/♥ straight from Discard A & B.",
       fadeWindow(lt, 0.3, 11.6, 0.5, 0.6),
-      H * 0.83,
-      false
+      H * 0.83
     );
   }
 
   // --------------------------------------------------------------------------
-  // ACT V: WILDLANDS WILD CARDS (49.5s - 59.5s) — PARCHMENT FIELD GUIDE!
+  // ACT V: WILDLANDS WILD CARDS (49.5s - 59.5s)
   // --------------------------------------------------------------------------
   else if (t < 59.5) {
     const lt = t - 49.5;
-    drawParchmentBackdrop(ctx, t, false);
+    const bg = ctx.createRadialGradient(W * 0.5, H * 0.48, 40, W * 0.5, H * 0.5, W * 0.74);
+    bg.addColorStop(0, "#1c3332");
+    bg.addColorStop(0.52, "#101c22");
+    bg.addColorStop(1, "#06090c");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
 
-    // Subtle ink-line wave flourishes on parchment
+    // Subtle golden & sage wild-card energy waves
     ctx.save();
     for (let i = 0; i < 6; i++) {
-      ctx.strokeStyle = `rgba(92,62,32,${0.08 + i * 0.015})`;
-      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = `rgba(232,179,90,${0.06 + i * 0.015})`;
+      ctx.lineWidth = 2;
       ctx.beginPath();
       for (let x = 0; x <= W; x += 20) {
         const y = H * 0.52 + (i - 2.5) * 44 + Math.sin(x * 0.012 + t * 2.0 + i) * 14;
@@ -2664,18 +2614,18 @@ function renderFrame(ctx, t) {
       ctx.stroke();
     }
     ctx.restore();
-    drawDustMotes(ctx, t, 0.55);
+    drawDustMotes(ctx, t, 0.7, "232,195,120");
 
     const j1In = easeOutBack(lt / 0.9);
     const j2In = easeOutBack((lt - 3.6) / 0.9);
     const a = fadeWindow(lt, 0, 10.0, 0.5, 0.6);
 
-    // Orbiting suit emblems showing "Play as Any Card"
+    // Orbiting suit emblems on the left & right showing "Play as Any Suit"
     const suitRing = [
-      { sym: "♠", col: "#2d5f5d" },
-      { sym: "♣", col: "#2f6e3f" },
-      { sym: "♥", col: "#a8382c" },
-      { sym: "♦", col: "#c26318" }
+      { sym: "♠", col: "#58c4b8" },
+      { sym: "♣", col: "#6bd47f" },
+      { sym: "♥", col: "#f2735e" },
+      { sym: "♦", col: "#ffad47" }
     ];
     ctx.save();
     ctx.globalAlpha = a * clamp(lt / 0.9);
@@ -2692,10 +2642,10 @@ function renderFrame(ctx, t) {
     ctx.restore();
 
     const j1X = lerp(W * 0.50, W * 0.36, easeInOutCubic(clamp((lt - 3.2) / 1.0)));
-    drawCard3D(ctx, "J1", j1X, H * 0.45 + Math.sin(t * 2) * 5, 0.64, -0.05 + Math.sin(t * 1.6) * 0.02, lerp(Math.PI, 0, clamp(lt / 0.85)), a * clamp(j1In), "rgba(35,24,14,0.45)", t * 1.1);
+    drawCard3D(ctx, "J1", j1X, H * 0.45 + Math.sin(t * 2) * 5, 0.64, -0.05 + Math.sin(t * 1.6) * 0.02, lerp(Math.PI, 0, clamp(lt / 0.85)), a * clamp(j1In), "#e8b35a", t * 1.1);
 
     if (lt > 3.5) {
-      drawCard3D(ctx, "J2", W * 0.64, H * 0.45 + Math.cos(t * 2) * 5, 0.64, 0.05 + Math.cos(t * 1.6) * 0.02, lerp(Math.PI, 0, clamp((lt - 3.5) / 0.85)), a * clamp(j2In), "rgba(35,24,14,0.45)", t * 1.1 + 0.5);
+      drawCard3D(ctx, "J2", W * 0.64, H * 0.45 + Math.cos(t * 2) * 5, 0.64, 0.05 + Math.cos(t * 1.6) * 0.02, lerp(Math.PI, 0, clamp((lt - 3.5) / 0.85)), a * clamp(j2In), "#5ca689", t * 1.1 + 0.5);
       ctx.save();
       ctx.globalAlpha = a * clamp((lt - 3.7) / 0.9);
       ctx.textAlign = "center";
@@ -2714,25 +2664,27 @@ function renderFrame(ctx, t) {
     drawCinemaCaption(
       ctx,
       "★ TWO OPTIONAL WILDLANDS WILD CARDS",
-      lt < 4.5 ? "PLAY AS ANY CARD IN THE DECK" : "1 WILD EACH — OR PURE 52",
-      lt < 4.5 ? "Play into any ♠/♣/♥ slot (even overwriting), strike as a Wild ♦ Disturbance, or Refresh to Draw 2." : "Play 1 Wildlands Wild each, shuffle 2 into the 54-card deck, or pull both out for Pure 52.",
-      a, H * 0.83, true
+      lt < 4.5 ? "PLAY AS ANY CARD IN THE DECK" : "ONE WILD EACH — OR PURE 52",
+      lt < 4.5 ? "Fill any Foundation (♠), Resource (♣), or Consumer (♥) slot — or strike as a Wild Disturbance (♦)." : "Use Wildlands Wilds for flexible strategy, or pull them out for pure 52-card play.",
+      a, H * 0.83
     );
   }
 
   // --------------------------------------------------------------------------
-  // ACT VI: APEX FLIGHT & 3D ORBITING GALLERY (59.5s - 70.5s) — PARCHMENT CANYON!
+  // ACT VI: APEX FLIGHT & 3D ORBITING GALLERY (59.5s - 70.5s) — FULL WILDLIFE ALIVE!
   // --------------------------------------------------------------------------
   else if (t < 70.5) {
     const lt = t - 59.5;
     drawDesertSkyline(ctx, t, 0.88, 0);
-    drawDustMotes(ctx, t, 0.65);
-    drawSwayingGrasses(ctx, t, H * 0.91, 0.85, "#241911", 0.25);
+    ctx.fillStyle = "rgba(18,12,8,0.42)";
+    ctx.fillRect(0, 0, W, H);
+    drawDustMotes(ctx, t, 0.9, "255,222,145");
+    drawSwayingGrasses(ctx, t, H * 0.91, 0.85, "#0d0909", 0.25);
 
-    // Line-art wildlife moving across the parchment canyon behind & below!
-    drawAnimatedEagle(ctx, lerp(-110, W + 140, (lt / 9.5) % 1), H * 0.19 + Math.sin(t * 1.3) * 18, 0.86, t);
-    drawAnimatedCoyote(ctx, lerp(-90, W + 100, clamp(lt / 9.0)), H * 0.85, 0.92, t);
-    drawAnimatedRoadrunner(ctx, lerp(W * 0.12, W + 120, clamp((lt - 2.2) / 5.5)), H * 0.86, 0.82, t);
+    // Living wildlife parade moving across the sunlit canyon behind & below!
+    drawAnimatedEagle(ctx, lerp(-110, W + 140, (lt / 9.5) % 1), H * 0.19 + Math.sin(t * 1.3) * 18, 0.86, t, "#16100e", "rgba(255,222,132,0.85)");
+    drawAnimatedCoyote(ctx, lerp(-90, W + 100, clamp(lt / 9.0)), H * 0.85, 0.92, t, "#120d0e", "rgba(255,205,120,0.45)");
+    drawAnimatedRoadrunner(ctx, lerp(W * 0.12, W + 120, clamp((lt - 2.2) / 5.5)), H * 0.86, 0.82, t, "#f2b85c");
 
     // 3D Depth-Sorted Orbiting Carousel of 16 Wildlands Cards around A♥ Desert Bald Eagle!
     const orbitIds = ["2S","2C","2H","3H","4H","5C","5H","4D","6D","KD","8H","10H","QS","QH","KC","KH"];
@@ -2755,17 +2707,22 @@ function renderFrame(ctx, t) {
     });
 
     const eagleScale = 0.72 + Math.sin(lt * 2.2) * 0.02;
-    drawCard3D(ctx, "AH", W / 2, H * 0.45, eagleScale, Math.sin(lt * 1.1) * 0.03, 0, a, "rgba(35,24,14,0.48)", t * 1.0);
+    const rg = ctx.createRadialGradient(W / 2, H * 0.45, 20, W / 2, H * 0.45, 280);
+    rg.addColorStop(0, `rgba(255,220,130,${0.48 * a})`);
+    rg.addColorStop(1, "rgba(255,180,60,0)");
+    ctx.fillStyle = rg;
+    ctx.fillRect(0, 0, W, H);
+    drawCard3D(ctx, "AH", W / 2, H * 0.45, eagleScale, Math.sin(lt * 1.1) * 0.03, 0, a, "#ffd778", t * 1.0);
 
     items.filter(o => o.z >= 0).sort((p, q) => p.z - q.z).forEach(o => {
-      drawCard3D(ctx, o.id, o.x, o.y, o.sc, o.rot, 0, a * 0.96, "rgba(35,24,14,0.42)", t * 0.8);
+      drawCard3D(ctx, o.id, o.x, o.y, o.sc, o.rot, 0, a * 0.96, SUIT_META[HERO_CARDS[o.id].suit].glow, t * 0.8);
     });
 
     if (lt > 6.5) {
       const vp = clamp((lt - 6.5) / 1.5);
       ctx.save();
-      ctx.strokeStyle = `rgba(122,59,20,${(1 - vp) * 0.75})`;
-      ctx.lineWidth = 4 * (1 - vp);
+      ctx.strokeStyle = `rgba(255,222,132,${(1 - vp) * 0.85})`;
+      ctx.lineWidth = 6 * (1 - vp);
       ctx.beginPath(); ctx.arc(W / 2, H * 0.45, 90 + vp * 420, 0, Math.PI * 2); ctx.stroke();
       ctx.restore();
     }
@@ -2775,54 +2732,62 @@ function renderFrame(ctx, t) {
       "2 PLAYERS · 52 REAL CARDS · FIRST TO 2 ECOSYSTEM SETS",
       "EVERY HAND TELLS A STORY",
       "Real species. Real habitats. Real science — right on your tabletop.",
-      a, H * 0.84, true
+      a, H * 0.84
     );
   }
 
   // --------------------------------------------------------------------------
-  // ACT VII: ICONIC LIVING TITLE CARD & FINALE (70.5s - 78.0s) — PARCHMENT!
+  // ACT VII: ICONIC LIVING TITLE CARD & FINALE (70.5s - 78.0s)
   // --------------------------------------------------------------------------
   else {
     const lt = t - 70.5;
     const endFade = clamp(1 - (lt - 6.2) / 1.6);
     drawDesertSkyline(ctx, t, 0.55, 0);
-    drawDustMotes(ctx, t, 0.55 * endFade);
-    drawSwayingGrasses(ctx, t, H * 0.91, 0.85 * endFade, "#241911", 0.12);
+    ctx.fillStyle = "rgba(8,10,12,0.56)";
+    ctx.fillRect(0, 0, W, H);
+    drawDustMotes(ctx, t, 0.65 * endFade);
+    drawSwayingGrasses(ctx, t, H * 0.91, 0.85 * endFade, "#0a0808", 0.12);
 
-    // Line-art Bald Eagle gliding behind the Old West title lockup
-    drawAnimatedEagle(ctx, lerp(W * 0.16, W * 0.86, lt / 7.5), H * 0.22 + Math.sin(t * 1.2) * 10, 0.72, t);
+    // Majestic Bald Eagle gliding slowly across behind the golden title!
+    drawAnimatedEagle(ctx, lerp(W * 0.16, W * 0.86, lt / 7.5), H * 0.22 + Math.sin(t * 1.2) * 10, 0.72, t, "rgba(232,179,90,0.42)", "rgba(255,220,140,0.55)");
 
     // Breathing bottom poker-hand fan of 5 iconic Wildlands cards
     const handIds = ["QS", "2C", "AH", "6D", "J1"];
     const fanP = easeOutCubic(lt / 1.2);
     handIds.forEach((id, i) => {
       const sp = i - 2;
-      drawCard3D(ctx, id, W / 2 + sp * 115 * fanP, H * 0.79 + Math.abs(sp) * 14 + Math.sin(t * 2 + i) * 4, 0.36, sp * 0.12, 0, 0.92 * fanP * endFade, "rgba(35,24,14,0.42)", t * 0.6 + i);
+      drawCard3D(ctx, id, W / 2 + sp * 115 * fanP, H * 0.79 + Math.abs(sp) * 14 + Math.sin(t * 2 + i) * 4, 0.36, sp * 0.12, 0, 0.90 * fanP * endFade, null, t * 0.6 + i);
     });
 
-    // Old West Engraved Sepia & Forest Ink WILDLANDS Title Lockup
+    // Metallic Gold WILDLANDS Title Lockup with animated light sweep!
     ctx.save();
     ctx.globalAlpha = easeOutCubic(lt / 0.9) * endFade;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
-    ctx.fillStyle = "#7a3b14";
-    ctx.font = `800 15px ui-monospace, Consolas, monospace`;
+    ctx.fillStyle = "#e8b35a";
+    ctx.font = `700 15px ui-monospace, Consolas, monospace`;
     ctx.fillText("TONTO BASIN ALPHA · ARIZONA", W / 2, H * 0.27);
 
-    ctx.shadowColor = "rgba(247,238,219,0.9)";
-    ctx.shadowBlur = 16;
-    ctx.fillStyle = "#1b130d";
+    const sweep = ((lt * 0.45) % 1.4) - 0.2;
+    const tg = ctx.createLinearGradient(W * (0.2 + sweep * 0.5), H * 0.33, W * (0.55 + sweep * 0.5), H * 0.44);
+    tg.addColorStop(0, "#d48d3a");
+    tg.addColorStop(0.45, "#fffaf0");
+    tg.addColorStop(0.55, "#ffe59e");
+    tg.addColorStop(1, "#b86824");
+    ctx.shadowColor = "rgba(232,179,90,0.5)";
+    ctx.shadowBlur = 34;
+    ctx.fillStyle = tg;
     ctx.font = `700 84px Georgia, "Times New Roman", serif`;
     ctx.fillText("W I L D L A N D S", W / 2, H * 0.38);
 
-    ctx.shadowBlur = 8;
-    ctx.fillStyle = "#2d3a2e";
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = "#e8eee9";
     ctx.font = `italic 24px Georgia, "Times New Roman", serif`;
     ctx.fillText("Collect the World's Wildlands. Discover Nature's Connections.", W / 2, H * 0.48);
 
-    ctx.fillStyle = "#4e3925";
-    ctx.font = `800 14px ui-monospace, Consolas, monospace`;
+    ctx.fillStyle = "#b5c6cc";
+    ctx.font = `700 14px ui-monospace, Consolas, monospace`;
     ctx.fillText("♠ FOUNDATIONS   ·   ♣ RESOURCES   ·   ♥ CONSUMERS   ·   ♦ DYNAMICS   ·   ★ WILDLANDS WILD", W / 2, H * 0.555);
     ctx.restore();
   }
