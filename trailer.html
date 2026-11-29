@@ -683,66 +683,56 @@ const HERO_CARDS = {
   }
 };
 
-// Custom Myth-vs-Real-Science Joker SVGs (inline, zero external deps!)
-const JACKALOPE_SVG = "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+// Custom Wildlands Wild Card SVGs (inline, zero external deps!)
+const WILD_GOLD_SVG = "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
   <defs>
-    <linearGradient id="jg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#28163d"/><stop offset="55%" stop-color="#4e2670"/><stop offset="100%" stop-color="#b85b2c"/></linearGradient>
-    <radialGradient id="jm" cx="50%" cy="42%" r="48%"><stop offset="0%" stop-color="#ffe7a3" stop-opacity="0.95"/><stop offset="65%" stop-color="#e89a45" stop-opacity="0.35"/><stop offset="100%" stop-color="#28163d" stop-opacity="0"/></radialGradient>
+    <linearGradient id="wg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#192a2e"/><stop offset="55%" stop-color="#2c4a47"/><stop offset="100%" stop-color="#b8732e"/></linearGradient>
+    <radialGradient id="wm1" cx="50%" cy="46%" r="48%"><stop offset="0%" stop-color="#ffe7a3" stop-opacity="0.92"/><stop offset="65%" stop-color="#e89a45" stop-opacity="0.30"/><stop offset="100%" stop-color="#192a2e" stop-opacity="0"/></radialGradient>
   </defs>
-  <rect width="320" height="200" fill="url(#jg)"/>
-  <circle cx="160" cy="88" r="76" fill="url(#jm)"/>
-  <path d="M0 164 Q85 142 160 156 T320 150 L320 200 L0 200 Z" fill="#180e24"/>
-  <!-- Antlers -->
-  <path d="M138 78 C126 52 108 38 92 26 M116 46 C118 32 122 24 126 16 M126 60 C112 58 102 56 90 50" stroke="#f5d99b" stroke-width="5.5" fill="none" stroke-linecap="round"/>
-  <path d="M182 78 C194 52 212 38 228 26 M204 46 C202 32 198 24 194 16 M194 60 C208 58 218 56 230 50" stroke="#f5d99b" stroke-width="5.5" fill="none" stroke-linecap="round"/>
-  <!-- Long Desert Rabbit Ears -->
-  <ellipse cx="144" cy="56" rx="9" ry="30" transform="rotate(-14 144 56)" fill="#d6b48c" stroke="#221230" stroke-width="2.5"/>
-  <ellipse cx="144" cy="56" rx="4.5" ry="20" transform="rotate(-14 144 56)" fill="#e89885"/>
-  <ellipse cx="176" cy="56" rx="9" ry="30" transform="rotate(14 176 56)" fill="#d6b48c" stroke="#221230" stroke-width="2.5"/>
-  <ellipse cx="176" cy="56" rx="4.5" ry="20" transform="rotate(14 176 56)" fill="#e89885"/>
-  <!-- Rabbit Head & Shoulders -->
-  <path d="M116 176 C118 134 134 114 160 114 C186 114 202 134 204 176 Z" fill="#c79e72" stroke="#221230" stroke-width="3"/>
-  <ellipse cx="160" cy="100" rx="34" ry="28" fill="#dfb98d" stroke="#221230" stroke-width="3"/>
-  <circle cx="147" cy="96" r="4.5" fill="#1b0e26"/><circle cx="148.5" cy="94.5" r="1.5" fill="#fff"/>
-  <circle cx="173" cy="96" r="4.5" fill="#1b0e26"/><circle cx="174.5" cy="94.5" r="1.5" fill="#fff"/>
-  <path d="M155 107 L165 107 L160 113 Z" fill="#a84852"/>
-  <path d="M151 115 Q160 120 169 115" stroke="#3b1f2b" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-  <!-- Stars -->
-  <circle cx="48" cy="40" r="2.2" fill="#ffe7a3"/><circle cx="272" cy="48" r="2.5" fill="#ffe7a3"/><circle cx="66" cy="112" r="1.8" fill="#f5d99b"/><circle cx="256" cy="118" r="2" fill="#f5d99b"/>
+  <rect width="320" height="200" fill="url(#wg1)"/>
+  <circle cx="160" cy="92" r="76" fill="url(#wm1)"/>
+  <path d="M0 156 L58 118 L112 140 L166 104 L228 138 L278 114 L320 144 L320 200 L0 200 Z" fill="#101a1c"/>
+  <path d="M0 172 Q90 152 165 166 T320 160 L320 200 L0 200 Z" fill="#091012"/>
+  <circle cx="160" cy="88" r="34" fill="none" stroke="#ffe5a3" stroke-width="2" opacity="0.7"/>
+  <polygon points="160,46 170,78 202,88 170,98 160,130 150,98 118,88 150,78" fill="#ffe5a3" stroke="#7a4616" stroke-width="2"/>
+  <text x="86" y="64" text-anchor="middle" font-size="22" fill="#7be0d2" opacity="0.85">♠</text>
+  <text x="234" y="64" text-anchor="middle" font-size="22" fill="#8ee89d" opacity="0.85">♣</text>
+  <text x="86" y="128" text-anchor="middle" font-size="22" fill="#ff9482" opacity="0.85">♥</text>
+  <text x="234" y="128" text-anchor="middle" font-size="22" fill="#ffc270" opacity="0.85">♦</text>
 </svg>`);
 
-const MIRAGE_SVG = "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+const WILD_SAGE_SVG = "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
   <defs>
-    <linearGradient id="mg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#173a5e"/><stop offset="48%" stop-color="#58a6c4"/><stop offset="68%" stop-color="#f5c77e"/><stop offset="100%" stop-color="#b56534"/></linearGradient>
-    <linearGradient id="mw" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#9fe7ff" stop-opacity="0.92"/><stop offset="100%" stop-color="#2a79a8" stop-opacity="0.2"/></linearGradient>
+    <linearGradient id="wg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#13262f"/><stop offset="55%" stop-color="#255459"/><stop offset="100%" stop-color="#4e8f75"/></linearGradient>
+    <radialGradient id="wm2" cx="50%" cy="46%" r="48%"><stop offset="0%" stop-color="#d8fff0" stop-opacity="0.9"/><stop offset="65%" stop-color="#5ca689" stop-opacity="0.32"/><stop offset="100%" stop-color="#13262f" stop-opacity="0"/></radialGradient>
   </defs>
-  <rect width="320" height="200" fill="url(#mg)"/>
-  <circle cx="160" cy="68" r="32" fill="#fff4cf" opacity="0.92"/>
-  <path d="M0 118 L52 92 L106 114 L168 86 L224 110 L276 90 L320 112 L320 132 L0 132 Z" fill="#703d29"/>
-  <!-- Shimmering Phantom Lake -->
-  <ellipse cx="160" cy="146" rx="126" ry="18" fill="url(#mw)"/>
-  <path d="M52 146 Q106 138 160 146 T268 146" stroke="#ffffff" stroke-width="2.2" fill="none" opacity="0.75"/>
-  <path d="M84 156 Q160 149 236 156" stroke="#dff8ff" stroke-width="1.8" fill="none" opacity="0.65"/>
-  <!-- Bent Optical Light Ray Diagram -->
-  <path d="M160 68 C160 118 118 142 36 132" stroke="#fff7d6" stroke-width="2" stroke-dasharray="5 4" fill="none" opacity="0.8"/>
-  <path d="M160 68 C160 118 202 142 284 132" stroke="#fff7d6" stroke-width="2" stroke-dasharray="5 4" fill="none" opacity="0.8"/>
+  <rect width="320" height="200" fill="url(#wg2)"/>
+  <circle cx="160" cy="92" r="76" fill="url(#wm2)"/>
+  <path d="M0 158 L64 126 L124 146 L184 112 L248 142 L320 118 L320 200 L0 200 Z" fill="#0d1b20"/>
+  <path d="M0 174 Q95 156 170 168 T320 162 L320 200 L0 200 Z" fill="#071014"/>
+  <circle cx="160" cy="88" r="34" fill="none" stroke="#c8f7e4" stroke-width="2" opacity="0.7"/>
+  <polygon points="160,46 170,78 202,88 170,98 160,130 150,98 118,88 150,78" fill="#ffe5a3" stroke="#1e4238" stroke-width="2"/>
+  <text x="86" y="64" text-anchor="middle" font-size="22" fill="#7be0d2" opacity="0.85">♠</text>
+  <text x="234" y="64" text-anchor="middle" font-size="22" fill="#8ee89d" opacity="0.85">♣</text>
+  <text x="86" y="128" text-anchor="middle" font-size="22" fill="#ff9482" opacity="0.85">♥</text>
+  <text x="234" y="128" text-anchor="middle" font-size="22" fill="#ffc270" opacity="0.85">♦</text>
 </svg>`);
 
 HERO_CARDS["J1"] = {
-  id: "J1", rank: "★", suit: "J", name: "Jackalope",
-  sub: "Folklore · Shope Papillomavirus (1933)",
-  img: JACKALOPE_SVG,
-  fact: "Wild rabbits infected with CRPV grow horn-like keratin tumors — the first DNA virus proven to cause cancer in mammals.",
-  lines: ["Wild rabbits with Shope papillomavirus", "(CRPV, 1933) grow horn-like keratin.", "First DNA virus proven to cause cancer", "in mammals — launching HPV research."],
-  rarity: "★", year: "1933", exp: "Myth vs. Science Joker", artist: "Wildlands"
+  id: "J1", rank: "★", suit: "J", name: "Wildlands Wild",
+  sub: "Tonto Basin · True Wild Card",
+  img: WILD_GOLD_SVG,
+  fact: "Play as any Foundation (♠), Resource (♣), Consumer (♥), or Disturbance (♦) card in the Tonto Basin deck.",
+  lines: ["True Wild card — stand in for any", "Foundation (♠), Resource (♣),", "Consumer (♥), or Disturbance (♦)", "anywhere in the 52-card ecosystem."],
+  rarity: "★", year: "2026", exp: "Wildlands Wild", artist: "Wildlands"
 };
 HERO_CARDS["J2"] = {
-  id: "J2", rank: "★", suit: "J", name: "Desert Mirage",
-  sub: "Folklore · Atmospheric Refraction",
-  img: MIRAGE_SVG,
-  fact: "Superheated desert air bends cool sky light upward into shimmering phantom lakes across hot Sonoran basins.",
-  lines: ["Inferior optical mirage: steep heat", "gradients bend sky light upward into", "shimmering phantom desert lakes.", "Pure physics behind desert legend."],
-  rarity: "★", year: "2026", exp: "Myth vs. Science Joker", artist: "Wildlands"
+  id: "J2", rank: "★", suit: "J", name: "Wildlands Wild",
+  sub: "Tonto Basin · True Wild Card",
+  img: WILD_SAGE_SVG,
+  fact: "Use as any Ecosystem slot, a Wild Disturbance against your opponent, or Refresh to draw 2 cards.",
+  lines: ["Drop into any Ecosystem slot,", "play as a Wild Disturbance (♦),", "or Refresh to draw 2 cards —", "or pull both out for pure 52-card play."],
+  rarity: "★", year: "2026", exp: "Wildlands Wild", artist: "Wildlands"
 };
 
 const SUIT_META = {
@@ -762,7 +752,7 @@ const ACTS = [
   { id: 1, start: 11.5, end: 24.5, name: "II. 52 Cards" },
   { id: 2, start: 24.5, end: 37.5, name: "III. Food Web" },
   { id: 3, start: 37.5, end: 49.5, name: "IV. Storm" },
-  { id: 4, start: 49.5, end: 59.5, name: "V. Myth & Science" },
+  { id: 4, start: 49.5, end: 59.5, name: "V. Wild Cards" },
   { id: 5, start: 59.5, end: 70.5, name: "VI. Apex" },
   { id: 6, start: 70.5, end: 78.0, name: "VII. Finale" },
 ];
@@ -1506,7 +1496,7 @@ class WildlandsAudio {
       const ost = [0, 7, 1, 7, 3, 7, 1, 0];
       this.playPluck(bNote + 24 + ost[barStep], 0.32, 0.14);
     }
-    // ACT V (49.5 - 59.5s): MYTH MEETS REAL SCIENCE — Ethereal Celesta & Lydian Shimmer
+    // ACT V (49.5 - 59.5s): WILDLANDS WILD CARDS — Ethereal Celesta & Lydian Shimmer
     else if (t < 59.5) {
       const chords = [
         [50, 57, 62, 66], // Dmaj
@@ -1954,70 +1944,6 @@ function drawWildfireFlames(ctx, t, baseY, alpha = 1) {
     ctx.closePath();
     ctx.fill();
   }
-  ctx.restore();
-}
-
-function drawAnimatedDNAHelix(ctx, cx, cy, height, t, alpha = 1) {
-  if (alpha <= 0.02) return;
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  const rungs = 18;
-  for (let i = 0; i < rungs; i++) {
-    const p = i / (rungs - 1);
-    const y = cy - height / 2 + p * height;
-    const ang = p * Math.PI * 3.2 - t * 3.0;
-    const x1 = cx + Math.sin(ang) * 44;
-    const x2 = cx - Math.sin(ang) * 44;
-    const z1 = Math.cos(ang);
-
-    // Base-pair rung connecting strands
-    ctx.strokeStyle = `rgba(232,179,90,${(0.28 + Math.abs(z1) * 0.42).toFixed(3)})`;
-    ctx.lineWidth = 2.2;
-    ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke();
-
-    // Glowing nucleotides
-    ctx.fillStyle = "#cc8cff";
-    ctx.shadowColor = "#cc8cff"; ctx.shadowBlur = 10;
-    ctx.beginPath(); ctx.arc(x1, y, 4.2 + z1 * 1.8, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#ffe08c";
-    ctx.shadowColor = "#ffe08c";
-    ctx.beginPath(); ctx.arc(x2, y, 4.2 - z1 * 1.8, 0, Math.PI * 2); ctx.fill();
-  }
-  ctx.shadowBlur = 0;
-  ctx.fillStyle = "#e2c8ff";
-  ctx.font = `700 11px ui-monospace, Consolas, monospace`;
-  ctx.textAlign = "center";
-  ctx.fillText("CRPV DNA · 1933", cx, cy + height / 2 + 22);
-  ctx.restore();
-}
-
-function drawAnimatedMirageOptics(ctx, cx, cy, t, alpha = 1) {
-  if (alpha <= 0.02) return;
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  // Bent optical light rays shimmering upward into phantom water
-  for (let i = 0; i < 4; i++) {
-    const yOff = (i - 1.5) * 20;
-    ctx.strokeStyle = i % 2 === 0 ? "rgba(136,216,255,0.68)" : "rgba(255,224,140,0.6)";
-    ctx.lineWidth = 2.2;
-    ctx.setLineDash([8, 6]);
-    ctx.lineDashOffset = -t * 48 - i * 12;
-    ctx.beginPath();
-    ctx.moveTo(cx - 70, cy - 75 + yOff);
-    ctx.quadraticCurveTo(cx, cy + 72 + Math.sin(t * 4 + i) * 10, cx + 72, cy - 55 + yOff);
-    ctx.stroke();
-  }
-  ctx.setLineDash([]);
-  // Rippling mirage lake oval below
-  const rg = ctx.createRadialGradient(cx, cy + 62, 6, cx, cy + 62, 74);
-  rg.addColorStop(0, "rgba(140,225,255,0.65)");
-  rg.addColorStop(1, "rgba(140,225,255,0)");
-  ctx.fillStyle = rg;
-  ctx.beginPath(); ctx.ellipse(cx, cy + 62, 74, 16 + Math.sin(t * 5) * 3, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = "#9fe3ff";
-  ctx.font = `700 11px ui-monospace, Consolas, monospace`;
-  ctx.textAlign = "center";
-  ctx.fillText("LIGHT REFRACTION", cx, cy + 102);
   ctx.restore();
 }
 
@@ -2704,55 +2630,82 @@ function renderFrame(ctx, t) {
   }
 
   // --------------------------------------------------------------------------
-  // ACT V: MYTH MEETS REAL SCIENCE — ANIMATED DNA HELIX & MIRAGE OPTICS! (49.5s - 59.5s)
+  // ACT V: WILDLANDS WILD CARDS (49.5s - 59.5s)
   // --------------------------------------------------------------------------
   else if (t < 59.5) {
     const lt = t - 49.5;
     const bg = ctx.createRadialGradient(W * 0.5, H * 0.48, 40, W * 0.5, H * 0.5, W * 0.74);
-    bg.addColorStop(0, "#2f1b47");
-    bg.addColorStop(0.52, "#141024");
-    bg.addColorStop(1, "#07070f");
+    bg.addColorStop(0, "#1c3332");
+    bg.addColorStop(0.52, "#101c22");
+    bg.addColorStop(1, "#06090c");
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
 
-    // Animated optical refraction mirage waves
+    // Subtle golden & sage wild-card energy waves
     ctx.save();
     for (let i = 0; i < 6; i++) {
-      ctx.strokeStyle = `rgba(204,140,255,${0.08 + i * 0.015})`;
+      ctx.strokeStyle = `rgba(232,179,90,${0.06 + i * 0.015})`;
       ctx.lineWidth = 2;
       ctx.beginPath();
       for (let x = 0; x <= W; x += 20) {
-        const y = H * 0.52 + (i - 2.5) * 44 + Math.sin(x * 0.012 + t * 2.2 + i) * 16;
+        const y = H * 0.52 + (i - 2.5) * 44 + Math.sin(x * 0.012 + t * 2.0 + i) * 14;
         if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       }
       ctx.stroke();
     }
     ctx.restore();
-    drawDustMotes(ctx, t, 0.7, "220,170,255");
+    drawDustMotes(ctx, t, 0.7, "232,195,120");
 
     const j1In = easeOutBack(lt / 0.9);
     const j2In = easeOutBack((lt - 3.6) / 0.9);
     const a = fadeWindow(lt, 0, 10.0, 0.5, 0.6);
 
-    // Animated 3D Rotating DNA Double Helix (CRPV 1933) on the left!
-    drawAnimatedDNAHelix(ctx, W * 0.14, H * 0.44, 240, t, a * clamp(lt / 0.9));
-    // Animated leaping holographic Jackrabbit silhouette bounding underneath!
-    drawAnimatedRabbit(ctx, lerp(160, 560, (lt * 0.28) % 1), H * 0.74, 0.85, t, true, "rgba(225,180,255,0.68)");
+    // Orbiting suit emblems on the left & right showing "Play as Any Suit"
+    const suitRing = [
+      { sym: "♠", col: "#58c4b8" },
+      { sym: "♣", col: "#6bd47f" },
+      { sym: "♥", col: "#f2735e" },
+      { sym: "♦", col: "#ffad47" }
+    ];
+    ctx.save();
+    ctx.globalAlpha = a * clamp(lt / 0.9);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    suitRing.forEach((s, idx) => {
+      const ang = t * 0.9 + (idx * Math.PI) / 2;
+      const sx = W * 0.14 + Math.cos(ang) * 48;
+      const sy = H * 0.44 + Math.sin(ang) * 48;
+      ctx.fillStyle = s.col;
+      ctx.font = `700 28px Georgia, serif`;
+      ctx.fillText(s.sym, sx, sy);
+    });
+    ctx.restore();
 
     const j1X = lerp(W * 0.50, W * 0.36, easeInOutCubic(clamp((lt - 3.2) / 1.0)));
-    drawCard3D(ctx, "J1", j1X, H * 0.45 + Math.sin(t * 2) * 5, 0.64, -0.05 + Math.sin(t * 1.6) * 0.02, lerp(Math.PI, 0, clamp(lt / 0.85)), a * clamp(j1In), "#cc8cff", t * 1.1);
+    drawCard3D(ctx, "J1", j1X, H * 0.45 + Math.sin(t * 2) * 5, 0.64, -0.05 + Math.sin(t * 1.6) * 0.02, lerp(Math.PI, 0, clamp(lt / 0.85)), a * clamp(j1In), "#e8b35a", t * 1.1);
 
     if (lt > 3.5) {
-      drawCard3D(ctx, "J2", W * 0.64, H * 0.45 + Math.cos(t * 2) * 5, 0.64, 0.05 + Math.cos(t * 1.6) * 0.02, lerp(Math.PI, 0, clamp((lt - 3.5) / 0.85)), a * clamp(j2In), "#88d8ff", t * 1.1 + 0.5);
-      // Animated Atmospheric Light Refraction Rays on the right!
-      drawAnimatedMirageOptics(ctx, W * 0.86, H * 0.44, t, a * clamp((lt - 3.7) / 0.9));
+      drawCard3D(ctx, "J2", W * 0.64, H * 0.45 + Math.cos(t * 2) * 5, 0.64, 0.05 + Math.cos(t * 1.6) * 0.02, lerp(Math.PI, 0, clamp((lt - 3.5) / 0.85)), a * clamp(j2In), "#5ca689", t * 1.1 + 0.5);
+      ctx.save();
+      ctx.globalAlpha = a * clamp((lt - 3.7) / 0.9);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      suitRing.forEach((s, idx) => {
+        const ang = -t * 0.9 + (idx * Math.PI) / 2;
+        const sx = W * 0.86 + Math.cos(ang) * 48;
+        const sy = H * 0.44 + Math.sin(ang) * 48;
+        ctx.fillStyle = s.col;
+        ctx.font = `700 28px Georgia, serif`;
+        ctx.fillText(s.sym, sx, sy);
+      });
+      ctx.restore();
     }
 
     drawCinemaCaption(
       ctx,
-      "★ TWO OPTIONAL TRUE-WILD JOKERS · MYTH VS. REAL SCIENCE",
-      lt < 4.5 ? "THE JACKALOPE HAS REAL BIOLOGY" : "FOLKLORE ON THE JOKERS. PURE SCIENCE IN THE 52.",
-      lt < 4.5 ? "Shope papillomavirus (1933) — the first DNA virus proven to cause cancer in mammals." : "Play Jackalope & Desert Mirage as True Wilds — or pull them out for 100% pure ecology.",
+      "★ TWO OPTIONAL WILDLANDS WILD CARDS",
+      lt < 4.5 ? "PLAY AS ANY CARD IN THE DECK" : "ONE WILD EACH — OR PURE 52",
+      lt < 4.5 ? "Fill any Foundation (♠), Resource (♣), or Consumer (♥) slot — or strike as a Wild Disturbance (♦)." : "Use Wildlands Wilds for flexible strategy, or pull them out for pure 52-card play.",
       a, H * 0.83
     );
   }
@@ -2875,7 +2828,7 @@ function renderFrame(ctx, t) {
 
     ctx.fillStyle = "#b5c6cc";
     ctx.font = `700 14px ui-monospace, Consolas, monospace`;
-    ctx.fillText("♠ FOUNDATIONS   ·   ♣ RESOURCES   ·   ♥ CONSUMERS   ·   ♦ DYNAMICS   ·   ★ JOKERS WILD", W / 2, H * 0.555);
+    ctx.fillText("♠ FOUNDATIONS   ·   ♣ RESOURCES   ·   ♥ CONSUMERS   ·   ♦ DYNAMICS   ·   ★ WILDLANDS WILD", W / 2, H * 0.555);
     ctx.restore();
   }
 
