@@ -346,6 +346,7 @@
         <button id="btnPlayPause" class="pill-btn">▶ Play</button>
         <button id="btnRestart" class="pill-btn">↺ Replay</button>
         <button id="btnMute" class="pill-btn">🔊 Sound On</button>
+        <button id="btnVoice" class="pill-btn">🎙️ Voice Off</button>
       </div>
       <div class="act-chips" id="actChips"></div>
     </div>
@@ -781,6 +782,7 @@ function wrapText(ctx, text, maxW, maxLines) {
 }
 
 function roundRect(ctx, x, y, w, h, r) {
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
   ctx.beginPath();
   ctx.moveTo(x + r, y);
   ctx.arcTo(x + w, y, x + w, y + h, r);
@@ -797,45 +799,24 @@ function bakeCardTexture(card, img) {
   const g = c.getContext("2d");
   const sm = SUIT_META[card.suit];
 
-  // Outer black casino card border (matching card_template.svg)
-  roundRect(g, 0, 0, W, H, 20);
-  g.fillStyle = "#101312";
+  // Outer black card border (matching card_template.svg)
+  roundRect(g, 0, 0, W, H, 16);
+  g.fillStyle = "#000000";
   g.fill();
 
-  // Warm archival linen card interior
-  roundRect(g, 11, 11, W - 22, H - 22, 14);
-  const paper = g.createLinearGradient(0, 11, W, H - 11);
-  paper.addColorStop(0, "#fbf8f1");
-  paper.addColorStop(0.5, "#f4ede0");
-  paper.addColorStop(1, "#ebe2cf");
-  g.fillStyle = paper;
+  // Clean white card interior (matching card_template.svg)
+  roundRect(g, 14, 14, W - 28, H - 28, 10);
+  g.fillStyle = "#ffffff";
   g.fill();
-
-  // Subtle linen cross-hatch texture
-  g.save();
-  roundRect(g, 11, 11, W - 22, H - 22, 14);
-  g.clip();
-  g.strokeStyle = "rgba(110,92,66,0.045)";
-  g.lineWidth = 1;
-  for (let i = 0; i < W; i += 6) {
-    g.beginPath(); g.moveTo(i, 0); g.lineTo(i, H); g.stroke();
-  }
-  for (let j = 0; j < H; j += 6) {
-    g.beginPath(); g.moveTo(0, j); g.lineTo(W, j); g.stroke();
-  }
-  g.restore();
-
-  // Inner crisp dark border line
-  roundRect(g, 11, 11, W - 22, H - 22, 14);
-  g.strokeStyle = "#1c221e";
+  g.strokeStyle = "#000000";
   g.lineWidth = 3;
   g.stroke();
 
-  // Top-right deep forest / suit header banner (card_template.svg style!)
-  roundRect(g, 82, 22, 236, 56, 8);
-  g.fillStyle = sm.banner;
+  // Top-right dark forest header banner (card_template.svg #2d3a2e)
+  roundRect(g, 82, 24, 234, 52, 6);
+  g.fillStyle = card.suit === "J" ? sm.banner : "#2d3a2e";
   g.fill();
-  g.strokeStyle = "#111614";
+  g.strokeStyle = "#000000";
   g.lineWidth = 2.5;
   g.stroke();
 
@@ -843,44 +824,30 @@ function bakeCardTexture(card, img) {
   g.fillStyle = "#ffffff";
   g.textAlign = "center";
   g.textBaseline = "middle";
-  const titleFontSize = card.name.length > 20 ? 15.5 : (card.name.length > 15 ? 17.5 : 19.5);
+  const titleFontSize = card.name.length > 20 ? 15 : (card.name.length > 15 ? 17 : 19);
   g.font = `700 ${titleFontSize}px Georgia, "Times New Roman", serif`;
-  g.fillText(card.name, 200, 42);
-  g.fillStyle = "#d9e3db";
+  g.fillText(card.name, 199, 42);
+  g.fillStyle = "#e2ebe4";
   g.font = `italic 11.5px Georgia, "Times New Roman", serif`;
   const subTxt = card.sub.length > 34 ? card.sub.slice(0, 33) + "…" : card.sub;
-  g.fillText(subTxt || sm.label, 200, 62);
+  g.fillText(subTxt || sm.label, 199, 61);
 
-  // Top-left white Rank + Suit corner plate (card_template.svg style!)
-  roundRect(g, 20, 22, 58, 96, 8);
-  g.fillStyle = "#ffffff";
-  g.fill();
-  g.strokeStyle = "#111614";
-  g.lineWidth = 2.5;
-  g.stroke();
-
-  g.fillStyle = sm.color;
-  g.font = `800 32px Georgia, "Times New Roman", serif`;
-  g.fillText(card.rank, 49, 52);
-  g.font = `700 30px "Segoe UI Symbol", Georgia, serif`;
-  g.fillText(sm.sym, 49, 92);
-
-  // Panoramic Illustration Window (sandstone matted frame!)
-  const ax = 22, ay = 86, aw = 296, ah = 212;
+  // Panoramic Illustration Window (sandstone #d0c9bc frame matching card_template.svg #card_art)
+  const ax = 24, ay = 80, aw = 292, ah = 170;
   g.save();
-  roundRect(g, ax, ay, aw, ah, 6);
-  g.fillStyle = "#d6cec0";
+  roundRect(g, ax, ay, aw, ah, 3);
+  g.fillStyle = "#d0c9bc";
   g.fill();
   g.clip();
   if (img && img.naturalWidth > 0) {
-    // Aspect-preserving cover-fit centered nicely in the art window
+    // Preserve full uncropped SVG illustration (contain-fit centered in sandstone window)
     const ir = img.naturalWidth / img.naturalHeight;
     const ar = aw / ah;
     let dw = aw, dh = ah, dx = ax, dy = ay;
     if (ir > ar) {
-      dh = ah; dw = ah * ir; dx = ax - (dw - aw) / 2;
+      dw = aw; dh = aw / ir; dy = ay + (ah - dh) / 2;
     } else {
-      dw = aw; dh = aw / ir; dy = ay - (dh - ah) / 2;
+      dh = ah; dw = ah * ir; dx = ax + (aw - dw) / 2;
     }
     g.drawImage(img, dx, dy, dw, dh);
   } else {
@@ -889,80 +856,67 @@ function bakeCardTexture(card, img) {
     g.fillStyle = fg;
     g.fillRect(ax, ay, aw, ah);
     g.fillStyle = "rgba(255,255,255,0.22)";
-    g.font = "800 96px Georgia, serif";
+    g.font = "800 84px Georgia, serif";
     g.fillText(sm.sym, ax + aw / 2, ay + ah / 2 + 8);
   }
-  // Subtle warm vignette on artwork
-  const vig = g.createRadialGradient(ax + aw/2, ay + ah/2, aw*0.25, ax + aw/2, ay + ah/2, aw*0.65);
-  vig.addColorStop(0, "rgba(0,0,0,0)");
-  vig.addColorStop(1, "rgba(18,14,10,0.28)");
-  g.fillStyle = vig;
-  g.fillRect(ax, ay, aw, ah);
   g.restore();
 
-  // Art frame bevel border + re-stamp top-left plate on top so it overlaps like card_template.svg!
-  roundRect(g, ax, ay, aw, ah, 6);
-  g.strokeStyle = "#7a6856";
-  g.lineWidth = 3;
-  g.stroke();
-
-  roundRect(g, 20, 22, 58, 96, 8);
-  g.fillStyle = "#ffffff";
-  g.fill();
-  g.strokeStyle = "#111614";
+  // Sandstone art frame border (#8c7a6b from card_template.svg)
+  roundRect(g, ax, ay, aw, ah, 3);
+  g.strokeStyle = "#8c7a6b";
   g.lineWidth = 2.5;
   g.stroke();
-  g.fillStyle = sm.color;
+
+  // Top-left white Rank + Suit corner plate overlapping art frame (card_template.svg style)
+  roundRect(g, 22, 24, 56, 92, 6);
+  g.fillStyle = "#ffffff";
+  g.fill();
+  g.strokeStyle = "#000000";
+  g.lineWidth = 2.5;
+  g.stroke();
+  g.fillStyle = card.suit === "J" ? sm.color : "#333333";
   g.textAlign = "center";
   g.font = `800 32px Georgia, "Times New Roman", serif`;
-  g.fillText(card.rank, 49, 52);
-  g.font = `700 30px "Segoe UI Symbol", Georgia, serif`;
-  g.fillText(sm.sym, 49, 92);
-
-  // Suit Tag Pill below art
-  roundRect(g, 22, 306, 112, 20, 99);
+  g.fillText(card.rank, 50, 52);
   g.fillStyle = sm.color;
-  g.fill();
-  g.fillStyle = "#fff";
-  g.font = `800 10px "Segoe UI", sans-serif`;
-  g.textAlign = "center";
-  g.fillText(`${sm.sym} ${sm.label}`, 78, 316.5);
+  g.font = `700 28px "Segoe UI Symbol", Georgia, serif`;
+  g.fillText(sm.sym, 50, 90);
 
-  // Scientific Field Fact Lines (monospace archival print style)
-  g.fillStyle = "#1e2420";
+  // Scientific Field Fact Lines on clean white background
+  g.fillStyle = "#1f2420";
   g.textAlign = "left";
-  g.font = `600 11.5px ui-monospace, Consolas, monospace`;
-  const factLines = wrapText(g, card.fact || card.lines.join(" "), 292, 4);
+  g.font = `500 12px "Segoe UI", system-ui, sans-serif`;
+  const factLines = wrapText(g, card.fact || card.lines.join(" "), 286, 6);
   factLines.forEach((ln, idx) => {
-    g.fillText(ln, 24, 344 + idx * 17);
+    g.fillText(ln, 26, 272 + idx * 19);
   });
 
-  // Footer Bar (card_template.svg dark forest bottom bar + sandstone rarity badge)
-  roundRect(g, 22, 418, 226, 36, 7);
+  // Footer Bar (card_template.svg dark forest #2d3a2e bottom bar + #d0c9bc rarity badge)
+  roundRect(g, 22, 412, 226, 38, 6);
   g.fillStyle = "#2d3a2e";
   g.fill();
-  g.strokeStyle = "#111614";
+  g.strokeStyle = "#000000";
   g.lineWidth = 2;
   g.stroke();
   g.fillStyle = "#e8efe9";
   g.font = `700 10px ui-monospace, Consolas, monospace`;
-  g.fillText(`Expansion: ${card.exp}`, 32, 431);
-  g.fillStyle = "#a8bda9";
+  g.fillText(`Expansion: ${card.exp}`, 32, 425);
+  g.fillStyle = "#b8cbb9";
   g.font = `600 9.5px ui-monospace, Consolas, monospace`;
-  g.fillText(`Wildlands · Tonto Basin`, 32, 445);
+  g.fillText(`Illustrator: ${card.artist || "Tearran Studios"}`, 32, 440);
 
-  roundRect(g, 256, 412, 62, 42, 7);
+  roundRect(g, 256, 404, 60, 46, 6);
   g.fillStyle = "#d0c9bc";
   g.fill();
-  g.strokeStyle = "#111614";
+  g.strokeStyle = "#000000";
   g.lineWidth = 2;
   g.stroke();
   g.fillStyle = "#2d3a2e";
   g.textAlign = "center";
-  g.font = `800 19px Georgia, serif`;
-  g.fillText(card.rarity || "C", 287, 428);
-  g.font = `700 9px ui-monospace, Consolas, monospace`;
-  g.fillText(card.year || "2026", 287, 446);
+  g.font = `800 20px Georgia, serif`;
+  g.fillText(card.rarity || "C", 286, 422);
+  g.font = `700 9.5px ui-monospace, Consolas, monospace`;
+  g.fillText(card.year || "2026", 286, 441);
 
   return c;
 }
@@ -1578,6 +1532,96 @@ const SFX_CUES = [
 const audio = new WildlandsAudio();
 
 // ============================================================================
+// 4B. PROCEDURAL VOICEOVER NARRATOR (WEB SPEECH API + AUTO MUSIC DUCKING)
+// ============================================================================
+const VOICE_CUES = [
+  { id: "v1",  t: 1.0,  text: "Tonto Basin, Arizona. A living Sonoran Desert ecosystem." },
+  { id: "v2",  t: 12.0, text: "Four suits. Fifty-two real species, habitats, and disturbances." },
+  { id: "v3",  t: 25.0, text: "Match Foundations, Resources, and Consumers within plus or minus one rank." },
+  { id: "v4",  t: 38.5, text: "Strike a rival's card with a Diamond disturbance, or refresh to draw two." },
+  { id: "v5",  t: 50.2, text: "Two Wildlands Wilds can stand in for any card, or play pure fifty-two." },
+  { id: "v6",  t: 60.8, text: "First to two complete ecosystem sets wins." },
+  { id: "v7",  t: 71.0, text: "Wildlands. Discover nature's connections." }
+];
+
+class WildlandsNarrator {
+  constructor() {
+    this.supported = typeof window !== "undefined" && "speechSynthesis" in window;
+    this.enabled = false;
+    this.voice = null;
+    this.fired = new Set();
+    this.speaking = false;
+    if (this.supported) {
+      this._pickVoice();
+      window.speechSynthesis.onvoiceschanged = () => this._pickVoice();
+    }
+  }
+
+  _pickVoice() {
+    const voices = window.speechSynthesis.getVoices() || [];
+    const en = voices.filter(v => /^en\b/i.test(v.lang));
+    const prefs = ["Google US English", "Samantha", "Daniel", "Aaron", "Microsoft", "Natural", "English"];
+    for (const p of prefs) {
+      const hit = en.find(v => v.name.includes(p));
+      if (hit) { this.voice = hit; return; }
+    }
+    this.voice = en[0] || voices[0] || null;
+  }
+
+  _duckMusic(active) {
+    this.speaking = active;
+    if (audio.musicBus && audio.ctx) {
+      audio.musicBus.gain.setTargetAtTime(active ? 0.34 : 0.72, audio.ctx.currentTime, 0.14);
+    }
+  }
+
+  setEnabled(on) {
+    this.enabled = on;
+    if (!on) this.cancel();
+  }
+
+  cancel() {
+    if (!this.supported) return;
+    window.speechSynthesis.cancel();
+    this._duckMusic(false);
+  }
+
+  resetTimeline(t) {
+    this.cancel();
+    this.fired.clear();
+    for (const c of VOICE_CUES) {
+      if (c.t < t - 0.1) this.fired.add(c.id);
+    }
+  }
+
+  update(t) {
+    if (!this.supported || !this.enabled || audio.muted) return;
+    for (const cue of VOICE_CUES) {
+      if (!this.fired.has(cue.id) && t >= cue.t) {
+        this.fired.add(cue.id);
+        window.speechSynthesis.cancel();
+        const utt = new SpeechSynthesisUtterance(cue.text);
+        if (this.voice) utt.voice = this.voice;
+        utt.lang = "en-US";
+        utt.rate = 0.86;
+        utt.pitch = 0.94;
+        utt.volume = 1.0;
+        utt.onstart = () => this._duckMusic(true);
+        utt.onend = () => this._duckMusic(false);
+        utt.onerror = () => this._duckMusic(false);
+        window.speechSynthesis.speak(utt);
+      }
+    }
+  }
+}
+
+const narrator = new WildlandsNarrator();
+if (!narrator.supported) {
+  const bv = document.getElementById("btnVoice");
+  if (bv) { bv.textContent = "🎙️ Voice N/A"; bv.disabled = true; }
+}
+
+// ============================================================================
 // 5. DETERMINISTIC PARTICLE & VFX SYSTEMS (DUST, RAIN, EMBERS, STARS, LIGHTNING)
 // ============================================================================
 const W = 1280, H = 720;
@@ -1979,30 +2023,14 @@ function drawCard3D(ctx, cardId, x, y, scale, rotZ = 0, flipY = 0, alpha = 1, gl
 
   if (!showBack) {
     ctx.save();
-    roundRect(ctx, -cw / 2, -ch / 2, cw, ch, 20 * scale);
+    roundRect(ctx, -cw / 2, -ch / 2, cw, ch, 16 * scale);
     ctx.clip();
 
-    // LIVING CARD ARTWORK VFX (subtle animated wind/pollen/sparks inside the art window!)
-    const card = HERO_CARDS[cardId];
-    if (card) {
-      const ax = -cw / 2 + 22 * scale, ay = -ch / 2 + 86 * scale, aw = 296 * scale, ah = 212 * scale;
-      ctx.save();
-      roundRect(ctx, ax, ay, aw, ah, 6 * scale);
-      ctx.clip();
-      for (let i = 0; i < 6; i++) {
-        const px = ax + (((sheenPhase * 55 + i * 67) % 1) * aw);
-        const py = ay + ah - (((sheenPhase * 0.45 + i * 0.19) % 1) * ah);
-        ctx.fillStyle = card.suit === "D" ? "rgba(255,165,60,0.55)" : (card.suit === "J" ? "rgba(220,165,255,0.55)" : "rgba(255,244,200,0.42)");
-        ctx.beginPath(); ctx.arc(px, py, (2.2 + (i % 3)) * scale, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.restore();
-    }
-
-    // Dynamic diagonal specular light sweep across card face
+    // Gentle diagonal specular light sweep across card face
     const sPos = ((sheenPhase % 2.4) - 0.6) * cw * 1.4;
     const lg = ctx.createLinearGradient(sPos - cw * 0.35, -ch / 2, sPos + cw * 0.35, ch / 2);
     lg.addColorStop(0, "rgba(255,255,255,0)");
-    lg.addColorStop(0.5, "rgba(255,248,225,0.24)");
+    lg.addColorStop(0.5, "rgba(255,248,225,0.16)");
     lg.addColorStop(1, "rgba(255,255,255,0)");
     ctx.fillStyle = lg;
     ctx.fillRect(-cw / 2, -ch / 2, cw, ch);
@@ -2563,15 +2591,41 @@ function renderFrame(ctx, t) {
     }
 
     // Rival Board vs Storm Attack Choreography!
-    const hitT = clamp((lt - 3.65) / 1.1);
+    const hitT = clamp((lt - 3.65) / 0.75);
     drawCard3D(ctx, "QS", W * 0.32, H * 0.52 + Math.sin(t * 4) * 3, 0.50, -0.04, 0, 0.95, "#58c4b8", t * 0.5);
     drawCard3D(ctx, "KC", W * 0.50, H * 0.52 + Math.cos(t * 4) * 3, 0.50, 0, 0, 0.95, "#6bd47f", t * 0.5);
 
-    // K♥ Coyote gets struck and flung into the Playable Discard Pile on the right!
-    const khX = lerp(W * 0.68, W * 0.84, easeOutCubic(hitT));
-    const khY = lerp(H * 0.52, H * 0.62, easeOutCubic(hitT)) - Math.sin(hitT * Math.PI) * 90;
-    const khRot = lerp(0.04, 0.34, hitT);
-    drawCard3D(ctx, "KH", khX, khY, lerp(0.50, 0.42, hitT), khRot, hitT * 0.3, 0.95, hitT > 0.05 ? "#ff7733" : "#f2735e", t);
+    // Empty dashed ecosystem slot revealed after K♥ Coyote is destroyed and disappears!
+    if (hitT > 0.15) {
+      const slotA = clamp((hitT - 0.15) / 0.6) * 0.75;
+      const sw = 340 * 0.50, sh = 476 * 0.50;
+      ctx.save();
+      ctx.globalAlpha = slotA;
+      ctx.translate(W * 0.68, H * 0.52);
+      ctx.rotate(0.04);
+      ctx.setLineDash([8, 6]);
+      roundRect(ctx, -sw / 2, -sh / 2, sw, sh, 10);
+      ctx.fillStyle = "rgba(255, 90, 40, 0.08)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255, 130, 70, 0.65)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = "rgba(255, 175, 130, 0.85)";
+      ctx.font = `700 12px ui-monospace, Consolas, monospace`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("CARD REMOVED", 0, 0);
+      ctx.restore();
+    }
+
+    // K♥ Coyote gets struck by 6♦ Wild Fires and disappears in a burst of embers!
+    if (hitT < 1) {
+      const khAlpha = 0.95 * (1 - easeInOutCubic(hitT));
+      const khScale = lerp(0.50, 0.28, easeInOutCubic(hitT));
+      const khShake = hitT > 0.01 ? Math.sin(t * 55) * 6 * (1 - hitT) : 0;
+      drawCard3D(ctx, "KH", W * 0.68 + khShake, H * 0.52 - hitT * 18, khScale, 0.04 + hitT * 0.18, 0, khAlpha, hitT > 0.02 ? "#ff6622" : "#f2735e", t);
+    }
 
     // Flying glowing card shatter sparks on impact!
     if (lt > 3.65 && lt < 5.3) {
@@ -2593,37 +2647,34 @@ function renderFrame(ctx, t) {
       ctx.restore();
     }
 
-    // 6♦ Wild Fires & 4♦ Monsoon slamming in!
+    // 6♦ Wild Fires slamming in!
     const stormIn = easeOutBack(clamp((lt - 1.2) / 0.75));
-    drawCard3D(ctx, "6D", lerp(W * 0.82, W * 0.67, stormIn), lerp(-180, H * 0.34, stormIn), 0.54, -0.10, 0, clamp(stormIn), "#ff8c2b", t * 1.1);
-    const mIn = easeOutBack(clamp((lt - 5.2) / 0.75));
-    if (lt > 5.1) {
-      drawCard3D(ctx, "4D", lerp(W * 0.14, W * 0.22, mIn), lerp(-180, H * 0.33, mIn), 0.50, 0.10, 0, clamp(mIn), "#7ac6ff", t * 1.1);
-    }
+    drawCard3D(ctx, "6D", lerp(W * 0.82, W * 0.68, stormIn), lerp(-180, H * 0.25, stormIn), 0.48, -0.08, 0, clamp(stormIn), "#ff8c2b", t * 1.1);
 
     // Discard Market callout pill at 7.2s -> 11.8s
     if (lt > 7.2) {
       const da = fadeWindow(lt, 7.2, 11.8, 0.5, 0.5);
       ctx.save();
       ctx.globalAlpha = da;
-      roundRect(ctx, W * 0.73, H * 0.36, 280, 44, 99);
-      ctx.fillStyle = "rgba(18,14,10,0.88)";
+      roundRect(ctx, W * 0.76, H * 0.48, 260, 40, 20);
+      ctx.fillStyle = "rgba(18,14,10,0.9)";
       ctx.fill();
       ctx.strokeStyle = "#e8b35a";
       ctx.lineWidth = 2;
       ctx.stroke();
       ctx.fillStyle = "#ffe5a8";
-      ctx.font = `800 13px ui-monospace, monospace`;
+      ctx.font = `800 12px ui-monospace, monospace`;
       ctx.textAlign = "center";
-      ctx.fillText("2-CARD PLAYABLE DISCARD MARKET", W * 0.73 + 140, H * 0.36 + 22);
+      ctx.textBaseline = "middle";
+      ctx.fillText("2-CARD PLAYABLE DISCARD MARKET", W * 0.76 + 130, H * 0.48 + 20);
       ctx.restore();
     }
 
     drawCinemaCaption(
       ctx,
       "♦ CROSS-LANDSCAPE DISTURBANCES",
-      lt < 6.2 ? "DISRUPT YOUR RIVAL'S ECOSYSTEM" : "EVERY DISCARD STAYS IN PLAY",
-      lt < 6.2 ? "Wildfire, monsoon, and drought cross every habitat — strike any card on the board." : "Draw or play straight from Discard A & B — zero dead hands, pure strategy.",
+      lt < 6.2 ? "DISRUPT YOUR RIVAL'S ECOSYSTEM" : "2 PLAYABLE DISCARD PILES",
+      lt < 6.2 ? "Play ♦ to discard any opponent card on the board — first ♦ each turn grants +1 Extra Play." : "Discard ♦ to Refresh & Draw 2, or play ♠/♣/♥ straight from Discard A & B.",
       fadeWindow(lt, 0.3, 11.6, 0.5, 0.6),
       H * 0.83
     );
@@ -2907,9 +2958,11 @@ function startPlayback(fromTime = null) {
   if (fromTime !== null) {
     currentTime = clamp(fromTime, 0, DURATION);
     audio.resetTimeline(currentTime);
+    narrator.resetTimeline(currentTime);
   } else if (currentTime >= DURATION - 0.1) {
     currentTime = 0;
     audio.resetTimeline(0);
+    narrator.resetTimeline(0);
   }
   document.getElementById("curtain").classList.add("hidden");
   playing = true;
@@ -2920,6 +2973,7 @@ function startPlayback(fromTime = null) {
 function pausePlayback() {
   playing = false;
   audio.silence();
+  narrator.cancel();
   updateUI();
 }
 
@@ -2934,11 +2988,13 @@ function tick(ts) {
       currentTime = DURATION;
       playing = false;
       audio.silence();
+      narrator.cancel();
       if (recording && recorder && recorder.state === "recording") {
         recorder.stop();
       }
     } else {
       audio.update(currentTime);
+      narrator.update(currentTime);
     }
     updateUI();
   }
@@ -2968,8 +3024,14 @@ canvas.addEventListener("click", () => {
 document.getElementById("btnMute").addEventListener("click", e => {
   audio.init();
   audio.setMuted(!audio.muted);
+  if (audio.muted) narrator.cancel();
   e.target.textContent = audio.muted ? "🔇 Muted" : "🔊 Sound On";
 });
+document.getElementById("btnVoice").addEventListener("click", e => {
+  narrator.setEnabled(!narrator.enabled);
+  e.target.textContent = narrator.enabled ? "🎙️ Voice On" : "🎙️ Voice Off";
+});
+window.addEventListener("beforeunload", () => narrator.cancel());
 document.getElementById("btnFull").addEventListener("click", () => {
   const wrap = document.getElementById("stageWrap");
   if (!document.fullscreenElement) wrap.requestFullscreen?.();
@@ -2984,6 +3046,7 @@ function scrubTo(e) {
   const p = clamp((e.clientX - rect.left) / rect.width);
   currentTime = p * DURATION;
   if (audio.ctx) audio.resetTimeline(currentTime);
+  narrator.resetTimeline(currentTime);
   renderFrame(ctx, currentTime);
   updateUI();
 }
