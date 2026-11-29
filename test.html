@@ -96,69 +96,118 @@
   .btn-purple { background: #582d82; border-color: var(--purple); color: #fff; }
   .btn-purple:hover:not(:disabled) { background: #6f3aa3; }
 
-  /* LAYOUT */
+  /* HEARTHSTONE-STYLE ARENA LAYOUT */
   .layout {
-    flex: 1; display: grid; grid-template-columns: 1fr 290px;
-    gap: 12px; padding: 10px 16px 14px;
-    max-width: 1560px; width: 100%; margin: 0 auto;
+    flex: 1; display: grid; grid-template-columns: 260px 1fr;
+    gap: 10px; padding: 8px 12px 10px;
+    max-width: 1680px; width: 100%; margin: 0 auto;
+    min-height: 0;
   }
-  @media (max-width: 1080px) { .layout { grid-template-columns: 1fr; } }
+  @media (max-width: 959px) { .layout { grid-template-columns: 1fr; } }
 
-  /* HEARTHSTONE-STYLE LANDSCAPE VIEWPORT FIT (zero-scroll tabletop on desktop) */
-  @media (min-width: 960px) and (min-height: 640px) {
+  /* Full-viewport Hearthstone tabletop on desktop landscape */
+  @media (min-width: 960px) and (min-height: 620px) {
     body { height: 100vh; overflow: hidden; }
-    header { padding: 6px 12px; gap: 8px; }
+    header { padding: 5px 14px; gap: 8px; }
     .brand-sub { display: none; }
-    .layout {
-      flex: 1; min-height: 0;
-      padding: 6px 12px 8px; gap: 10px;
-      grid-template-columns: 1fr 270px;
-    }
-    .tabletop {
-      display: grid;
-      grid-template-rows: auto auto minmax(0, 1fr);
-      gap: 6px;
-      min-height: 0;
-      height: 100%;
-      overflow-y: auto;
-      padding-right: 2px;
-    }
-    .zone { padding: 7px 10px; border-radius: 12px; }
-    .zone-header { margin-bottom: 4px; gap: 6px; }
-    .player-board { gap: 10px; }
-    .card-row { gap: 6px; }
-    .card { width: 90px; height: 126px; }
-    .card.small { width: 70px; height: 98px; }
-    .card.mini { width: 54px; height: 78px; }
-    .card-slot { width: 70px; height: 98px; }
-    .card-slot.big { width: 90px; height: 126px; }
-    .spent-box { width: 76px; height: 126px; }
-    .market-divider { height: 124px; }
-    .action-bar { padding: 5px 10px; margin-bottom: 5px; min-height: 36px; }
-    #youZone { display: flex; flex-direction: column; justify-content: space-between; min-height: 0; }
-    #youZone .player-board { margin-bottom: 4px !important; }
-    .sidebar { min-height: 0; height: 100%; gap: 8px; }
-    .inspector { padding: 8px 10px; }
-    .inspector-art { height: 78px; margin-bottom: 6px; }
+    .layout { height: calc(100vh - 44px); min-height: 0; overflow: hidden; }
+    .sidebar { min-height: 0; height: 100%; display: flex; flex-direction: column; gap: 8px; }
+    .inspector { padding: 10px 12px; }
+    .inspector-art { height: 84px; margin-bottom: 6px; }
     .log-panel { min-height: 0; max-height: none; flex: 1; padding: 8px 10px; }
+    .tabletop {
+      height: 100%; min-height: 0; overflow-y: auto;
+      display: grid;
+      grid-template-rows: auto auto auto 1fr;
+      gap: 6px;
+      background: radial-gradient(ellipse at 50% 48%, rgba(56, 46, 32, 0.55) 0%, rgba(20, 26, 22, 0.92) 72%);
+      border: 2px solid #3c3426;
+      border-radius: 18px;
+      padding: 8px 14px 6px;
+      box-shadow: inset 0 0 60px rgba(0,0,0,0.55), 0 12px 32px rgba(0,0,0,0.45);
+    }
   }
 
-  .tabletop { display: flex; flex-direction: column; gap: 10px; }
-  .zone {
-    background: rgba(28, 34, 30, 0.85);
-    border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px;
+  .tabletop { display: flex; flex-direction: column; gap: 8px; }
+
+  /* Arena Bands */
+  .hs-opp-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; padding: 4px 10px; border-radius: 12px;
+    background: rgba(12, 16, 14, 0.65); border: 1px solid rgba(255,255,255,0.08);
+    flex-wrap: wrap;
   }
+  .hs-hero-pill {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .hs-hero-name {
+    font-size: 0.78rem; font-weight: 800; letter-spacing: 0.06em;
+    text-transform: uppercase; color: #f0c27b;
+  }
+  .hs-opp-hand-backs { display: flex; align-items: center; gap: 3px; }
+  .hs-mini-back {
+    width: 18px; height: 26px; border-radius: 3px;
+    background: repeating-linear-gradient(45deg, #2d4234, #2d4234 4px, #213126 4px, #213126 8px);
+    border: 1px solid #6b856f; box-shadow: 0 2px 4px rgba(0,0,0,0.45);
+  }
+
+  .hs-board-lane {
+    display: flex; align-items: center; justify-content: center;
+    gap: 16px; padding: 4px 10px; border-radius: 12px;
+    background: rgba(0, 0, 0, 0.22);
+    border: 1px solid rgba(224, 159, 62, 0.14);
+    flex-wrap: wrap;
+  }
+  .hs-board-lane.opp-lane { border-color: rgba(224, 90, 71, 0.18); }
+  .hs-board-lane.you-lane { border-color: rgba(76, 175, 120, 0.22); }
+
+  .hs-center-belt {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; padding: 6px 12px; border-radius: 14px;
+    background: linear-gradient(90deg, rgba(22, 28, 24, 0.85), rgba(34, 42, 35, 0.88), rgba(22, 28, 24, 0.85));
+    border-top: 1px solid rgba(224, 159, 62, 0.3);
+    border-bottom: 1px solid rgba(224, 159, 62, 0.3);
+    flex-wrap: wrap;
+  }
+  .hs-center-cards { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+  .hs-player-dock {
+    display: flex; flex-direction: column; justify-content: space-between;
+    gap: 6px; min-height: 0;
+  }
+  .hs-hand-tray {
+    display: flex; align-items: flex-end; justify-content: center;
+    gap: 0; padding: 6px 10px 2px;
+    min-height: 128px;
+  }
+  .hs-hand-tray .card {
+    margin-left: -8px;
+    transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease, z-index 0s;
+    position: relative;
+    z-index: 1;
+  }
+  .hs-hand-tray .card:first-child { margin-left: 0; }
+  .hs-hand-tray .card:hover {
+    transform: translateY(-16px) scale(1.08);
+    z-index: 20;
+    box-shadow: 0 14px 28px rgba(0,0,0,0.65);
+  }
+  .hs-hand-tray .card.selected {
+    transform: translateY(-18px) scale(1.08);
+    z-index: 25;
+  }
+
   .zone-header {
     display: flex; align-items: center; justify-content: space-between;
-    gap: 10px; margin-bottom: 10px; flex-wrap: wrap;
+    gap: 10px; margin-bottom: 4px; flex-wrap: wrap;
   }
   .zone-title {
-    font-size: 0.78rem; font-weight: 800; letter-spacing: 0.08em;
+    font-size: 0.74rem; font-weight: 800; letter-spacing: 0.08em;
     text-transform: uppercase; color: var(--muted);
     display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
   }
   .hint-chip {
-    font-size: 0.76rem; padding: 3px 10px; border-radius: 999px;
+    font-size: 0.72rem; padding: 2px 9px; border-radius: 999px;
     background: rgba(255,255,255,0.06); color: #d6dfd7;
     border: 1px solid rgba(255,255,255,0.09);
   }
@@ -166,33 +215,43 @@
   .hint-chip.warn { background: var(--accent-soft); border-color: var(--accent); color: #ffe5b8; }
   .hint-chip.danger { background: var(--red-soft); border-color: var(--red); color: #ffd0c8; }
 
-  .player-board { display: flex; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
-  .board-group { display: flex; flex-direction: column; gap: 5px; }
-  .group-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
-  .card-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .player-board { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .board-group { display: flex; flex-direction: column; gap: 3px; }
+  .group-label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .card-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
-  .center-zone {
-    background: linear-gradient(135deg, rgba(35, 44, 37, 0.9), rgba(26, 33, 29, 0.92));
-    border-color: #3f4e43;
-  }
-  .market-row { display: flex; align-items: flex-start; gap: 18px; flex-wrap: wrap; }
-  .market-divider { width: 1px; height: 158px; background: var(--border); align-self: center; }
+  .market-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .market-divider { width: 1px; height: 112px; background: var(--border); align-self: center; }
 
-  .slot-col { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-  .slot-caption { font-size: 0.65rem; font-weight: 700; letter-spacing: 0.04em; color: var(--muted); text-transform: uppercase; }
+  .slot-col { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .slot-caption { font-size: 0.62rem; font-weight: 700; letter-spacing: 0.04em; color: var(--muted); text-transform: uppercase; }
 
-  /* CARDS */
+  /* CARDS (compact Hearthstone-proportioned sizes) */
   .card {
-    width: 112px; height: 160px; border-radius: 10px;
+    width: 92px; height: 128px; border-radius: 10px;
     background: var(--bg-card); color: #1f2420;
-    border: 2px solid #d5cab5; box-shadow: 0 4px 10px rgba(0,0,0,0.35);
+    border: 2px solid #d5cab5; box-shadow: 0 4px 10px rgba(0,0,0,0.38);
     display: flex; flex-direction: column; position: relative;
     overflow: hidden; user-select: none;
     transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
     flex-shrink: 0;
   }
-  .card.small { width: 88px; height: 124px; }
-  .card.mini { width: 68px; height: 98px; }
+  .card.small { width: 74px; height: 102px; }
+  .card.mini { width: 54px; height: 76px; }
+  .card-slot {
+    width: 74px; height: 102px; border-radius: 10px;
+    border: 2px dashed #3e4c42; background: rgba(255,255,255,0.025);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    color: #6f8074; font-size: 0.68rem; text-align: center; padding: 4px; gap: 2px;
+    transition: border-color 0.14s, background 0.14s, transform 0.14s;
+  }
+  .card-slot.big { width: 92px; height: 128px; }
+  .spent-box {
+    width: 78px; height: 128px; border-radius: 10px;
+    border: 1px dashed #6b4c30; background: rgba(196,107,26,0.08);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 6px; color: #d9a773; gap: 3px;
+  }
   .card.clickable { cursor: pointer; }
   .card.clickable:hover, .card.clickable:focus-visible { transform: translateY(-6px); box-shadow: 0 10px 20px rgba(0,0,0,0.5); }
   .card.clickable:focus-visible, .card-slot[role="button"]:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
@@ -334,9 +393,10 @@
 
   .action-bar {
     display: flex; align-items: center; justify-content: space-between;
-    gap: 10px; padding: 10px 14px; margin-bottom: 10px; border-radius: 10px;
-    background: rgba(15,20,17,0.78); border: 1px solid var(--border);
-    min-height: 48px; flex-wrap: wrap; transition: border-color 0.15s;
+    gap: 8px; padding: 6px 10px; border-radius: 10px;
+    background: rgba(15,20,17,0.82); border: 1px solid var(--border);
+    min-height: 40px; flex-wrap: wrap; transition: border-color 0.15s;
+    flex: 1;
   }
   .action-bar.flash-warn { border-color: var(--accent); background: rgba(224,159,62,0.14); }
   .action-prompt { font-size: 0.85rem; color: #dce5dd; }
@@ -437,94 +497,10 @@
 </header>
 
 <div class="layout">
-  <main class="tabletop">
-    <section class="win-banner" id="winBanner">
-      <div>
-        <div style="font-size:1.15rem;font-weight:800;" id="winTitle">You Built a Thriving Ecosystem!</div>
-        <div style="font-size:0.84rem;color:#dde5de;margin-top:3px;" id="winStats"></div>
-      </div>
-      <div style="display:flex;gap:8px;">
-        <button class="btn-primary" id="btnRematch">Rematch (Swap 1st Player)</button>
-        <button id="btnChangeRules">Change Rules</button>
-      </div>
-    </section>
-
-    <!-- NPC ZONE -->
-    <section class="zone" id="npcZone">
-      <div class="zone-header">
-        <div class="zone-title">
-          <span>Opponent (NPC)</span>
-          <span class="hint-chip" id="npcHandCount">Hand: 3</span>
-          <span class="hint-chip" id="npcStatusChip">Standing By</span>
-        </div>
-        <div class="hint-chip warn" id="npcLastMove">Game started. Your turn!</div>
-      </div>
-      <div class="player-board">
-        <div class="board-group">
-          <div class="group-label">NPC Active Board (Select ♦ or Wild in Play Phase to discard a card!)</div>
-          <div class="card-row" id="npcActive"></div>
-        </div>
-        <div class="board-group" id="npcLockedWrap">
-          <div class="group-label">NPC Completed Sets</div>
-          <div class="card-row" id="npcLocked"></div>
-        </div>
-        <div class="board-group" id="npcReserveWrap" style="display:none;">
-          <div class="group-label">NPC Wild Reserve</div>
-          <div id="npcReserve"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- CENTER ZONE (2-Card Discard Pile OR 4-Card Market) -->
-    <section class="zone center-zone">
-      <div class="zone-header">
-        <div class="zone-title"><span id="centerTitle">Center Table — Shared Deck &amp; 2-Card Playable Discard Pile</span></div>
-        <span class="hint-chip" id="marketHint">Draw from Deck or Discard A/B · Or Play directly from Discard A/B!</span>
-      </div>
-      <div class="market-row" id="centerRow"></div>
-    </section>
-
-    <!-- PLAYER ZONE -->
-    <section class="zone" id="youZone">
-      <div class="zone-header">
-        <div class="zone-title">
-          <span>Your Ecosystem (Unlocked — Play On Top Of Old Cards Anytime!)</span>
-          <span class="hint-chip good" id="youNeedHint">Fill ♠, ♣, and ♥ within ±1</span>
-        </div>
-        <span class="hint-chip" id="youHandMeta">Hand: 3 / 3</span>
-      </div>
-
-      <div class="player-board" style="margin-bottom:12px;">
-        <div class="board-group">
-          <div class="group-label">Your Active Board (Click a highlighted slot to place or overwrite!)</div>
-          <div class="card-row" id="youActive"></div>
-        </div>
-        <div class="board-group" id="youLockedWrap">
-          <div class="group-label">Your Completed Sets</div>
-          <div class="card-row" id="youLocked"></div>
-        </div>
-        <div class="board-group" id="youReserveWrap" style="display:none;">
-          <div class="group-label">Personal Wild (Any Card · 1×)</div>
-          <div id="youReserve"></div>
-        </div>
-      </div>
-
-      <div class="action-bar" id="actionBar">
-        <div class="action-prompt" id="actionPrompt">Draw 1 card to begin Turn 1.</div>
-        <div class="action-buttons" id="actionButtons"></div>
-      </div>
-
-      <div class="board-group">
-        <div class="group-label">Your Hand</div>
-        <div class="card-row" id="youHand"></div>
-      </div>
-    </section>
-  </main>
-
   <aside class="sidebar">
     <section class="inspector" id="inspector">
-      <div class="zone-title" style="margin-bottom:8px;">Field Guide Inspector</div>
-      <div id="inspectorBody" style="color:var(--muted);font-size:0.8rem;line-height:1.45;">
+      <div class="zone-title" style="margin-bottom:6px;">Field Guide Inspector</div>
+      <div id="inspectorBody" style="color:var(--muted);font-size:0.78rem;line-height:1.4;">
         Hover or click any card to inspect its Tonto Basin scientific facts, ecological role, and rank range.
       </div>
     </section>
@@ -534,6 +510,85 @@
       <div class="log-list" id="logList"></div>
     </section>
   </aside>
+
+  <main class="tabletop">
+    <section class="win-banner" id="winBanner">
+      <div>
+        <div style="font-size:1.1rem;font-weight:800;" id="winTitle">You Built a Thriving Ecosystem!</div>
+        <div style="font-size:0.82rem;color:#dde5de;margin-top:2px;" id="winStats"></div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn-primary" id="btnRematch">Rematch (Swap 1st Player)</button>
+        <button id="btnChangeRules">Change Rules</button>
+      </div>
+    </section>
+
+    <!-- BAND 1: OPPONENT HEADER & HAND BACKS -->
+    <section class="hs-opp-bar" id="npcZone">
+      <div class="hs-hero-pill">
+        <span class="hs-hero-name">Opponent (NPC)</span>
+        <span class="hint-chip" id="npcHandCount">Hand: 3</span>
+        <div class="hs-opp-hand-backs" id="npcHandBacks" aria-hidden="true"></div>
+        <span class="hint-chip" id="npcStatusChip">Standing By</span>
+      </div>
+      <div class="hint-chip warn" id="npcLastMove">Game started. Your turn!</div>
+    </section>
+
+    <!-- BAND 2: OPPONENT BATTLEFIELD -->
+    <section class="hs-board-lane opp-lane">
+      <div class="board-group" id="npcLockedWrap">
+        <div class="group-label">NPC Sets</div>
+        <div class="card-row" id="npcLocked"></div>
+      </div>
+      <div class="board-group">
+        <div class="group-label" style="text-align:center;">NPC Ecosystem (Click glowing card with ♦ or ★ to break)</div>
+        <div class="card-row" id="npcActive"></div>
+      </div>
+      <div class="board-group" id="npcReserveWrap" style="display:none;">
+        <div class="group-label">NPC Wild</div>
+        <div id="npcReserve"></div>
+      </div>
+    </section>
+
+    <!-- BAND 3: CENTER ARENA BELT (DECK, DISCARD MARKET, ACTION BAR) -->
+    <section class="hs-center-belt center-zone">
+      <div class="hs-center-cards">
+        <span id="centerTitle" style="display:none;">Center Table</span>
+        <span id="marketHint" style="display:none;"></span>
+        <div class="market-row" id="centerRow"></div>
+      </div>
+      <div class="action-bar" id="actionBar">
+        <div class="action-prompt" id="actionPrompt">Draw 2 cards to begin Turn 1.</div>
+        <div class="action-buttons" id="actionButtons"></div>
+      </div>
+    </section>
+
+    <!-- BAND 4: YOUR BATTLEFIELD & FANNED HAND -->
+    <section class="hs-player-dock" id="youZone">
+      <div class="hs-board-lane you-lane">
+        <div class="board-group" id="youLockedWrap">
+          <div class="group-label">Your Sets</div>
+          <div class="card-row" id="youLocked"></div>
+        </div>
+        <div class="board-group">
+          <div class="group-label" style="text-align:center;">Your Ecosystem <span class="hint-chip good" id="youNeedHint">Fill ♠, ♣, ♥ within ±1</span></div>
+          <div class="card-row" id="youActive"></div>
+        </div>
+        <div class="board-group" id="youReserveWrap" style="display:none;">
+          <div class="group-label">Personal Wild (1×)</div>
+          <div id="youReserve"></div>
+        </div>
+      </div>
+
+      <div class="board-group">
+        <div class="zone-header" style="margin-bottom:0;">
+          <span class="group-label">Your Hand (Hover to inspect · Click to play)</span>
+          <span class="hint-chip" id="youHandMeta">Hand: 3 / 3</span>
+        </div>
+        <div class="hs-hand-tray" id="youHand"></div>
+      </div>
+    </section>
+  </main>
 </div>
 
 <!-- SETTINGS MODAL -->
@@ -1869,6 +1924,15 @@ function render() {
 
   // NPC Zone
   document.getElementById("npcHandCount").textContent = `Hand: ${G.hands[1].length}`;
+  const backsEl = document.getElementById("npcHandBacks");
+  if (backsEl) {
+    backsEl.innerHTML = "";
+    for (let i = 0; i < G.hands[1].length; i++) {
+      const b = document.createElement("span");
+      b.className = "hs-mini-back";
+      backsEl.appendChild(b);
+    }
+  }
   const npcWaiting = usesSurviveRound() && isBoardComplete(G.active[1], cfg.setRule);
   document.getElementById("npcStatusChip").textContent = npcWaiting ? "⚠ Complete — Break Now!" : (G.turn === 1 ? "Thinking..." : "Standing By");
   document.getElementById("npcStatusChip").className = "hint-chip" + (npcWaiting ? " danger" : "");
