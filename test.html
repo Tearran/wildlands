@@ -76,6 +76,16 @@
   .phase-OVER { background: var(--purple-soft); border-color: var(--purple); color: #ead2ff; }
 
   .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .menu-wrap { position: relative; }
+  .menu-dropdown {
+    position: absolute; right: 0; top: calc(100% + 6px);
+    background: #1b221d; border: 1px solid #445348; border-radius: 12px;
+    padding: 8px; min-width: 195px; z-index: 80;
+    box-shadow: 0 14px 32px rgba(0,0,0,0.65);
+    display: none; flex-direction: column; gap: 6px;
+  }
+  .menu-dropdown.open { display: flex; }
+  .menu-dropdown button { width: 100%; text-align: left; }
   button {
     background: var(--bg-panel); color: var(--text);
     border: 1px solid var(--border); border-radius: 8px;
@@ -488,11 +498,14 @@
     <span class="round-pill" id="roundPill">Round 1</span>
   </div>
   <div class="phase-banner phase-DRAW" id="phaseBanner">DRAW PHASE</div>
-  <div class="controls">
-    <button id="btnStyle">Style: Wildlands Art</button>
-    <button id="btnHints">Hints: ON</button>
-    <button id="btnRules">How to Play</button>
-    <button id="btnSettings" class="btn-amber">Rules / New Game</button>
+  <div class="menu-wrap">
+    <button id="btnMenu" aria-expanded="false" aria-controls="menuDropdown">☰ Menu</button>
+    <div class="menu-dropdown" id="menuDropdown">
+      <button id="btnStyle">Style: Wildlands Art</button>
+      <button id="btnHints">Hints: ON</button>
+      <button id="btnRules">How to Play</button>
+      <button id="btnSettings" class="btn-amber">Rules / New Game</button>
+    </div>
   </div>
 </header>
 
@@ -1743,10 +1756,11 @@ function renderCenter() {
   const deckDiv = document.createElement("div");
   const canDraw = G.phase === "DRAW" && G.turn === 0;
   deckDiv.className = "card card-back" + (canDraw ? " clickable draw-glow" : "");
+  const spentNote = G.spentStorms.length > 0 ? ` · ♦ ${G.spentStorms.length} spent` : "";
   deckDiv.innerHTML = `
     <div class="card-back-title">WILDLANDS</div>
     <div class="card-back-count">${G.deck.length}</div>
-    <div class="card-back-sub">${canDraw ? "Click to Draw" : "Shared Deck"}</div>
+    <div class="card-back-sub">${canDraw ? "Click to Draw" : "Shared Deck"}${spentNote}</div>
   `;
   if (canDraw) {
     deckDiv.tabIndex = 0;
@@ -1823,23 +1837,6 @@ function renderCenter() {
     });
     pilesGroup.appendChild(pilesRow);
     row.appendChild(pilesGroup);
-
-    const div2 = document.createElement("div");
-    div2.className = "market-divider";
-    row.appendChild(div2);
-
-    const spentCol = document.createElement("div");
-    spentCol.className = "board-group";
-    spentCol.innerHTML = `<div class="group-label">Spent Storms (♦)</div>`;
-    const spentBox = document.createElement("div");
-    spentBox.className = "spent-box";
-    spentBox.innerHTML = `
-      <div style="font-size:1.1rem;">♦</div>
-      <div class="spent-count">${G.spentStorms.length}</div>
-      <div style="font-size:0.62rem;line-height:1.2;">Out of play<br>until reshuffle</div>
-    `;
-    spentCol.appendChild(spentBox);
-    row.appendChild(spentCol);
   } else {
     document.getElementById("centerTitle").textContent = "The Wilds — Shared Deck & 4-Card Open Market";
     document.getElementById("marketHint").textContent = canDraw
@@ -2189,15 +2186,33 @@ function render() {
 }
 
 // === UI WIRING ===
+const menuBtn = document.getElementById("btnMenu");
+const menuDropdown = document.getElementById("menuDropdown");
+function closeMenu() {
+  menuDropdown.classList.remove("open");
+  menuBtn.setAttribute("aria-expanded", "false");
+}
+menuBtn.addEventListener("click", (e) => {
+  e.stopPropagation();
+  const open = menuDropdown.classList.toggle("open");
+  menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+});
+document.addEventListener("click", (e) => {
+  if (!menuDropdown.contains(e.target) && e.target !== menuBtn) closeMenu();
+});
+
 document.getElementById("btnStyle").addEventListener("click", () => {
   cfg.cardStyle = cfg.cardStyle === "art" ? "poker" : "art";
+  closeMenu();
   render();
 });
 document.getElementById("btnHints").addEventListener("click", () => {
   cfg.showHints = !cfg.showHints;
+  closeMenu();
   render();
 });
 document.getElementById("btnSettings").addEventListener("click", () => {
+  closeMenu();
   document.getElementById("optCenterMode").value = cfg.centerMode;
   document.getElementById("optSetRule").value = cfg.setRule;
   document.getElementById("optDRule").value = cfg.dRule;
