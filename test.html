@@ -107,37 +107,40 @@
   /* HEARTHSTONE-STYLE LANDSCAPE VIEWPORT FIT (zero-scroll tabletop on desktop) */
   @media (min-width: 960px) and (min-height: 640px) {
     body { height: 100vh; overflow: hidden; }
-    header { padding: 6px 14px; }
+    header { padding: 6px 12px; gap: 8px; }
+    .brand-sub { display: none; }
     .layout {
       flex: 1; min-height: 0;
-      padding: 8px 14px 10px; gap: 10px;
-      grid-template-columns: 1fr 280px;
+      padding: 6px 12px 8px; gap: 10px;
+      grid-template-columns: 1fr 270px;
     }
     .tabletop {
       display: grid;
-      grid-template-rows: auto auto 1fr;
-      gap: 8px;
+      grid-template-rows: auto auto minmax(0, 1fr);
+      gap: 6px;
       min-height: 0;
       height: 100%;
+      overflow-y: auto;
+      padding-right: 2px;
     }
-    .zone { padding: 8px 12px; border-radius: 12px; }
-    .zone-header { margin-bottom: 6px; }
-    .player-board { gap: 12px; }
-    .card-row { gap: 8px; }
-    .card { width: 98px; height: 138px; }
-    .card.small { width: 78px; height: 110px; }
-    .card.mini { width: 58px; height: 84px; }
-    .card-slot { width: 78px; height: 110px; }
-    .card-slot.big { width: 98px; height: 138px; }
-    .spent-box { width: 84px; height: 138px; }
-    .market-divider { height: 136px; }
-    .action-bar { padding: 6px 10px; margin-bottom: 6px; min-height: 38px; }
+    .zone { padding: 7px 10px; border-radius: 12px; }
+    .zone-header { margin-bottom: 4px; gap: 6px; }
+    .player-board { gap: 10px; }
+    .card-row { gap: 6px; }
+    .card { width: 90px; height: 126px; }
+    .card.small { width: 70px; height: 98px; }
+    .card.mini { width: 54px; height: 78px; }
+    .card-slot { width: 70px; height: 98px; }
+    .card-slot.big { width: 90px; height: 126px; }
+    .spent-box { width: 76px; height: 126px; }
+    .market-divider { height: 124px; }
+    .action-bar { padding: 5px 10px; margin-bottom: 5px; min-height: 36px; }
     #youZone { display: flex; flex-direction: column; justify-content: space-between; min-height: 0; }
-    #youZone .player-board { margin-bottom: 6px !important; }
+    #youZone .player-board { margin-bottom: 4px !important; }
     .sidebar { min-height: 0; height: 100%; gap: 8px; }
-    .inspector { padding: 10px 12px; }
-    .inspector-art { height: 88px; margin-bottom: 6px; }
-    .log-panel { min-height: 0; max-height: none; flex: 1; padding: 10px 12px; }
+    .inspector { padding: 8px 10px; }
+    .inspector-art { height: 78px; margin-bottom: 6px; }
+    .log-panel { min-height: 0; max-height: none; flex: 1; padding: 8px 10px; }
   }
 
   .tabletop { display: flex; flex-direction: column; gap: 10px; }
@@ -916,6 +919,7 @@ function startNewGame() {
 
   G = {
     deck, market, discards,
+    spentStorms: [],
     nextDiscardPile: 0,
     lastDiscardedPile: -1,
     hands, reserve,
@@ -961,11 +965,19 @@ function drawFromDeck() {
         pool.push(...buried);
       }
     });
+    if (G.spentStorms.length > 0) {
+      pool.push(...G.spentStorms.splice(0, G.spentStorms.length));
+    }
     if (pool.length === 0) return null;
     G.deck = shuffle(pool);
-    addLog("Deck empty — buried Discards reshuffled into a fresh Deck!", "sys");
+    addLog("Deck empty — buried Discards & Spent Storms reshuffled into a fresh Deck!", "sys");
   }
   return G.deck.pop();
+}
+
+function putToSpentStorms(card) {
+  if (!card) return;
+  G.spentStorms.push(card);
 }
 
 function refillMarket() {
@@ -1198,7 +1210,8 @@ function playerDisruptTarget(slotIdx) {
   const tgt = G.active[1][slotIdx];
   if (!atk || !tgt || !canDisruptTarget(atk, tgt, cfg.dRule)) return;
   removeSelectedCard();
-  putToDiscard(atk);
+  if (isDisturbance(atk)) putToSpentStorms(atk);
+  else putToDiscard(atk);
   G.active[1][slotIdx] = null;
   putToDiscard(tgt);
   G.breaks++;
@@ -1221,7 +1234,8 @@ function playerRefreshSelected() {
   const card = getSelectedCard();
   if (!card || (!isDisturbance(card) && !isJoker(card))) return;
   removeSelectedCard();
-  putToDiscard(card);
+  if (isDisturbance(card)) putToSpentStorms(card);
+  else putToDiscard(card);
   const drawn = [];
   for (let i = 0; i < 2; i++) {
     const c = drawFromDeck();
@@ -1336,10 +1350,7 @@ function npcStepPlay() {
   const hand = G.hands[1];
   const mySl = G.active[1];
   const oppSl = G.active[0];
-  const ecos = hand.filter(isEco);
-  const joks = hand.filter(isJoker);
-  const ds = hand.filter(isDisturbance);
-  const discOpts = is2DiscMode()
+  const getNpcDiscOpts = () => is2DiscMode()
     ? [0, 1].map(i => ({ pile: i, c: topOfDiscard(i) })).filter(x => x.c && canPickFromDiscard(x.c))
     : [];
   let played = false;
@@ -1347,19 +1358,22 @@ function npcStepPlay() {
   // Priority 0: Stop Player waiting to win (Survive 1 Round) — ♦ grants +1 Extra Card Play!
   let usedDisturb = false;
   if (usesSurviveRound() && isBoardComplete(oppSl, cfg.setRule)) {
+    const dsNow = hand.filter(isDisturbance);
+    const joksNow = hand.filter(isJoker);
     let hit = null;
     for (let i = 0; i < 3 && !hit; i++) {
-      const dc = ds.find(d => canDisruptTarget(d, oppSl[i], cfg.dRule));
+      const dc = dsNow.find(d => canDisruptTarget(d, oppSl[i], cfg.dRule));
       if (dc) hit = { atk: dc, idx: i, fromRes: false };
     }
-    if (!hit && joks.length) hit = { atk: joks[0], idx: 1, fromRes: false };
+    if (!hit && joksNow.length) hit = { atk: joksNow[0], idx: 1, fromRes: false };
     if (!hit && G.reserve[1]) hit = { atk: G.reserve[1], idx: 1, fromRes: true };
     if (hit) {
       if (hit.fromRes) G.reserve[1] = null;
       else hand.splice(hand.indexOf(hit.atk), 1);
       const tgt = oppSl[hit.idx];
       oppSl[hit.idx] = null;
-      putToDiscard(hit.atk);
+      if (isDisturbance(hit.atk)) putToSpentStorms(hit.atk);
+      else putToDiscard(hit.atk);
       putToDiscard(tgt);
       G.breaks++;
       usedDisturb = true;
@@ -1369,6 +1383,9 @@ function npcStepPlay() {
   }
 
   // Priority 1: Complete NPC's own board (from hand, directly from Discard A/B, or Wild!)
+  const ecos = hand.filter(isEco);
+  const joks = hand.filter(isJoker);
+  let discOpts = getNpcDiscOpts();
   if (!played) {
     for (const c of ecos) {
       for (const idx of validSlotsForCard(c, cfg.setRule)) {
@@ -1428,6 +1445,7 @@ function npcStepPlay() {
   }
 
   // Priority 2: Disrupt Player if threatening (grants +1 Extra Card Play so NPC can still build!)
+  const ds = hand.filter(isDisturbance);
   if (!played && !usedDisturb && ds.length > 0) {
     const oppSc = boardScore(oppSl, cfg.setRule);
     const oppFilled = [0, 1, 2].filter(i => oppSl[i] !== null);
@@ -1440,7 +1458,7 @@ function npcStepPlay() {
       hand.splice(hand.indexOf(hit.dc), 1);
       const tgt = oppSl[hit.idx];
       oppSl[hit.idx] = null;
-      putToDiscard(hit.dc);
+      putToSpentStorms(hit.dc);
       putToDiscard(tgt);
       G.breaks++;
       usedDisturb = true;
@@ -1450,6 +1468,7 @@ function npcStepPlay() {
   }
 
   // Priority 3: Build/overwrite from Hand OR directly from Discard A/B
+  discOpts = getNpcDiscOpts();
   if (!played && (ecos.length > 0 || discOpts.length > 0)) {
     const curSc = boardScore(mySl, cfg.setRule);
     let best = null, bestGain = 0;
@@ -1488,10 +1507,11 @@ function npcStepPlay() {
   }
 
   // Priority 4: Dual-Use D Refresh
-  if (!played && ds.length > 0) {
-    const dc = ds[0];
+  const dsRefresh = hand.filter(isDisturbance);
+  if (!played && !usedDisturb && dsRefresh.length > 0) {
+    const dc = dsRefresh[0];
     hand.splice(hand.indexOf(dc), 1);
-    putToDiscard(dc);
+    putToSpentStorms(dc);
     for (let i = 0; i < 2; i++) {
       const c = drawFromDeck();
       if (c) hand.push(c);
@@ -1748,6 +1768,23 @@ function renderCenter() {
     });
     pilesGroup.appendChild(pilesRow);
     row.appendChild(pilesGroup);
+
+    const div2 = document.createElement("div");
+    div2.className = "market-divider";
+    row.appendChild(div2);
+
+    const spentCol = document.createElement("div");
+    spentCol.className = "board-group";
+    spentCol.innerHTML = `<div class="group-label">Spent Storms (♦)</div>`;
+    const spentBox = document.createElement("div");
+    spentBox.className = "spent-box";
+    spentBox.innerHTML = `
+      <div style="font-size:1.1rem;">♦</div>
+      <div class="spent-count">${G.spentStorms.length}</div>
+      <div style="font-size:0.62rem;line-height:1.2;">Out of play<br>until reshuffle</div>
+    `;
+    spentCol.appendChild(spentBox);
+    row.appendChild(spentCol);
   } else {
     document.getElementById("centerTitle").textContent = "The Wilds — Shared Deck & 4-Card Open Market";
     document.getElementById("marketHint").textContent = canDraw
