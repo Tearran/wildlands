@@ -23,7 +23,7 @@ This repository includes a standalone **2-player vs. NPC tabletop prototype** in
 
 ## Deck Architecture
 
-The core system uses the physical and mathematical layout of a standard **52-card poker deck** — **4 suits × 13 cards per suit** — plus **2 optional Myth-vs-Science Jokers**.
+The core system uses the physical and mathematical layout of a standard **52-card poker deck** — **4 suits × 13 cards per suit** — plus **2 optional Wildlands Wild cards**.
 
 ### The 4 Suits
 * **Dynamics / Disturbances** → **Diamonds (`♦`)** — Cross-landscape weather events, climate shifts, and ecological disturbances that act across habitats, biomass, and wildlife.
@@ -34,12 +34,8 @@ The core system uses the physical and mathematical layout of a standard **52-car
 ### The 13 Cards Per Suit
 Numbers **2 through 10**, followed by **Jack (`J`)**, **Queen (`Q`)**, **King (`K`)**, and **Ace (`A`)**.
 
-### Optional Jokers: Myth vs. Real Science
-To keep the **52-card core deck 100% real ecology** while still supporting fun "Jokers Wild" gameplay, folklore lives strictly on the **2 Jokers** — with the real biology or physics behind each legend on the card:
-* **Jackalope** — Inspired by wild North American rabbits infected with **Shope papillomavirus (CRPV)**, discovered in 1933 by Dr. Richard Shope; CRPV causes horn-like keratin growths and was the first DNA virus proven to cause cancer in mammals, helping launch modern HPV research.
-* **Desert Mirage** — Inferior optical mirages caused by steep desert ground-to-air temperature gradients bending sky light upward into phantom lakes.
-
-Pure-science / classroom play can pull the 2 Jokers out cleanly; game play leaves them in.
+### Optional Wildlands Wilds
+To keep the **52-card core deck 100% real ecology** while still supporting fun "Jokers Wild" gameplay, the 2 Joker slots are **Wildlands Wild** cards that can stand in for any card in the deck. Pure-52 / classroom play can pull the 2 Wild cards out cleanly; game play leaves them in.
 
 ### Traditional Game Compatibility
 Because the system maps card-for-card to a 52-card layout, the physical deck can also be used to play conventional card games (poker, rummy, Go Fish, etc.) independently of Wildlands rules.
@@ -57,7 +53,7 @@ Be the **first player to complete 2 full Ecosystem Sets** (configurable to *1 Se
 1. **Core Deck:** Shuffle the 52 ecosystem & disturbance cards (`♠`, `♣`, `♥`, `♦`).
 2. **Hands:** Deal **3 cards** to each player (hand limit = **3**).
 3. **2-Card Playable Discard Market:** Flip **2** `♠/♣/♥` cards face-up in the center to seed **Discard Pile A** and **Discard Pile B**. *(These 2 piles act as your open market fed by discards!)*
-4. **Personal Wild (Symmetric Default):** Set **1 Jackalope Joker** face-up beside each player as a once-per-game **True Wild** (zero Joker draw luck, keeping the 52-card draw deck pure science).
+4. **Personal Wild (Symmetric Default):** Set **1 Wildlands Wild** face-up beside each player as a once-per-game **True Wild** (zero Wild draw luck, keeping the 52-card draw deck pure).
 
 ### Turn Phases: Draw → Play → Discard
 1. **Draw Phase (`Draw 2`):**
@@ -66,7 +62,7 @@ Be the **first player to complete 2 full Ecosystem Sets** (configurable to *1 Se
    * **Build / Overwrite an Ecosystem Slot:** Your board has **3 unlocked slots** (`♠ Foundation`, `♣ Resource`, `♥ Consumer`). Play any `♠`, `♣`, or `♥` card from your **Hand** *or directly from **Discard Pile A / B*** onto its matching slot — empty **or right on top of an old card** (sending the replaced card face-up to Discard A/B).
    * **Disturb Opponent (`♦`):** Play any **Diamond (`♦`)** from your hand to **discard 1 played card** from your opponent's active board (or switch to `♦ ±1 Rank Only` in Rules).
    * **Refresh (`♦` — "Weather Passes"):** Instead of attacking, discard any `♦` from your hand to **immediately Draw 2 cards** from the Deck, so Diamonds are never dead bricks in hand.
-   * **Play Jackalope True Wild (`★`):** Play your Wild as **ANY card** — place it into *any* of your 3 Ecosystem slots (even overwriting an old card), play it as a Wild Disturbance to discard any opponent card on the board, or Refresh (Draw 2).
+   * **Play Wildlands Wild (`★`):** Play your Wild as **ANY card** — place it into *any* of your 3 Ecosystem slots (even overwriting an old card), play it as a Wild Disturbance to discard any opponent card on the board, or Refresh (Draw 2).
 3. **Discard Phase:**
    * Discard down to **3 cards** in hand. Every discard lands visibly face-up onto **Discard Pile A** or **Discard Pile B** (alternating so the 2 most recent discards remain face-up).
 
@@ -76,7 +72,7 @@ Be the **first player to complete 2 full Ecosystem Sets** (configurable to *1 Se
 
 When all 3 slots form a valid set, it scores as **1 Completed Set**, clears your active slots, and play continues until one player reaches **2 Completed Sets**.
 
-*(Inside `play.html`, click **Rules / New Game** to live-test variants: `2-Card Discard Market` vs. `4-Card Open Market`, `Any ♦` vs. `♦ ±1`, `1 Jackalope Each` vs. `2 True Wilds in Deck` vs. `Pure 52`, `First to 2` vs. `1 Set Instant` vs. `Survive 1 Round`, and Hand Limit `3` vs. `4`.)*
+*(Inside `play.html`, click **Rules / New Game** to live-test variants: `2-Card Discard Market` vs. `4-Card Open Market`, `Any ♦` vs. `♦ ±1`, `1 Wildlands Wild Each` vs. `2 Wildlands Wilds in Deck` vs. `Pure 52`, `First to 2` vs. `1 Set Instant` vs. `Survive 1 Round`, and Hand Limit `3` vs. `4`.)*
 
 ---
 
