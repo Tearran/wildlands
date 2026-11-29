@@ -346,6 +346,7 @@
         <button id="btnPlayPause" class="pill-btn">▶ Play</button>
         <button id="btnRestart" class="pill-btn">↺ Replay</button>
         <button id="btnMute" class="pill-btn">🔊 Sound On</button>
+        <button id="btnVoice" class="pill-btn">🎙️ Voice On</button>
       </div>
       <div class="act-chips" id="actChips"></div>
     </div>
@@ -1529,6 +1530,102 @@ const SFX_CUES = [
 ];
 
 const audio = new WildlandsAudio();
+
+// ============================================================================
+// 4B. PROCEDURAL VOICEOVER NARRATOR (WEB SPEECH API + AUTO MUSIC DUCKING)
+// ============================================================================
+const VOICE_CUES = [
+  { id: "v1",  t: 0.6,  text: "Tonto Basin Ranger District, Arizona. Where desert scrub, canyons, and river corridors collide." },
+  { id: "v2",  t: 4.8,  text: "Before it was a card game, it was a living Sonoran Desert ecosystem." },
+  { id: "v3",  t: 11.7, text: "Four suits, fifty-two cards. Spades are Foundations: the habitats and biomes of Tonto Basin." },
+  { id: "v4",  t: 14.9, text: "Clubs are Resources: forage plants and prey families sustaining the food web." },
+  { id: "v5",  t: 18.2, text: "Hearts are Consumers: real wildlife species observed across the basin." },
+  { id: "v6",  t: 21.5, text: "Diamonds are Dynamics: weather, wildfire, and cross-landscape disturbances." },
+  { id: "v7",  t: 24.8, text: "Card values form a real ecological track. Match Foundations, Resources, and Consumers within plus or minus one rank." },
+  { id: "v8",  t: 31.2, text: "Individual consumers at low ranks become prey families for apex predators." },
+  { id: "v9",  t: 38.2, text: "Play a Diamond disturbance to discard an opponent's card on the board, and gain an extra play." },
+  { id: "v10", t: 44.2, text: "Or discard a Diamond to refresh and draw two, and play straight from Discard A or B." },
+  { id: "v11", t: 49.8, text: "Two Wildlands Wild cards can stand in for any card in the deck, or pull them out for pure fifty-two." },
+  { id: "v12", t: 60.2, text: "Two players. First to two complete ecosystem sets wins. Every hand tells a story." },
+  { id: "v13", t: 70.8, text: "Wildlands. Collect the world's wildlands. Discover nature's connections." }
+];
+
+class WildlandsNarrator {
+  constructor() {
+    this.supported = typeof window !== "undefined" && "speechSynthesis" in window;
+    this.enabled = true;
+    this.voice = null;
+    this.fired = new Set();
+    this.speaking = false;
+    if (this.supported) {
+      this._pickVoice();
+      window.speechSynthesis.onvoiceschanged = () => this._pickVoice();
+    }
+  }
+
+  _pickVoice() {
+    const voices = window.speechSynthesis.getVoices() || [];
+    const en = voices.filter(v => /^en\b/i.test(v.lang));
+    const prefs = ["Google US English", "Samantha", "Daniel", "Aaron", "Microsoft", "Natural", "English"];
+    for (const p of prefs) {
+      const hit = en.find(v => v.name.includes(p));
+      if (hit) { this.voice = hit; return; }
+    }
+    this.voice = en[0] || voices[0] || null;
+  }
+
+  _duckMusic(active) {
+    this.speaking = active;
+    if (audio.musicBus && audio.ctx) {
+      audio.musicBus.gain.setTargetAtTime(active ? 0.34 : 0.72, audio.ctx.currentTime, 0.14);
+    }
+  }
+
+  setEnabled(on) {
+    this.enabled = on;
+    if (!on) this.cancel();
+  }
+
+  cancel() {
+    if (!this.supported) return;
+    window.speechSynthesis.cancel();
+    this._duckMusic(false);
+  }
+
+  resetTimeline(t) {
+    this.cancel();
+    this.fired.clear();
+    for (const c of VOICE_CUES) {
+      if (c.t < t - 0.1) this.fired.add(c.id);
+    }
+  }
+
+  update(t) {
+    if (!this.supported || !this.enabled || audio.muted) return;
+    for (const cue of VOICE_CUES) {
+      if (!this.fired.has(cue.id) && t >= cue.t) {
+        this.fired.add(cue.id);
+        window.speechSynthesis.cancel();
+        const utt = new SpeechSynthesisUtterance(cue.text);
+        if (this.voice) utt.voice = this.voice;
+        utt.lang = "en-US";
+        utt.rate = 0.96;
+        utt.pitch = 0.95;
+        utt.volume = 1.0;
+        utt.onstart = () => this._duckMusic(true);
+        utt.onend = () => this._duckMusic(false);
+        utt.onerror = () => this._duckMusic(false);
+        window.speechSynthesis.speak(utt);
+      }
+    }
+  }
+}
+
+const narrator = new WildlandsNarrator();
+if (!narrator.supported) {
+  const bv = document.getElementById("btnVoice");
+  if (bv) { bv.textContent = "🎙️ Voice N/A"; bv.disabled = true; }
+}
 
 // ============================================================================
 // 5. DETERMINISTIC PARTICLE & VFX SYSTEMS (DUST, RAIN, EMBERS, STARS, LIGHTNING)
@@ -2867,9 +2964,11 @@ function startPlayback(fromTime = null) {
   if (fromTime !== null) {
     currentTime = clamp(fromTime, 0, DURATION);
     audio.resetTimeline(currentTime);
+    narrator.resetTimeline(currentTime);
   } else if (currentTime >= DURATION - 0.1) {
     currentTime = 0;
     audio.resetTimeline(0);
+    narrator.resetTimeline(0);
   }
   document.getElementById("curtain").classList.add("hidden");
   playing = true;
@@ -2880,6 +2979,7 @@ function startPlayback(fromTime = null) {
 function pausePlayback() {
   playing = false;
   audio.silence();
+  narrator.cancel();
   updateUI();
 }
 
@@ -2894,11 +2994,13 @@ function tick(ts) {
       currentTime = DURATION;
       playing = false;
       audio.silence();
+      narrator.cancel();
       if (recording && recorder && recorder.state === "recording") {
         recorder.stop();
       }
     } else {
       audio.update(currentTime);
+      narrator.update(currentTime);
     }
     updateUI();
   }
@@ -2928,8 +3030,14 @@ canvas.addEventListener("click", () => {
 document.getElementById("btnMute").addEventListener("click", e => {
   audio.init();
   audio.setMuted(!audio.muted);
+  if (audio.muted) narrator.cancel();
   e.target.textContent = audio.muted ? "🔇 Muted" : "🔊 Sound On";
 });
+document.getElementById("btnVoice").addEventListener("click", e => {
+  narrator.setEnabled(!narrator.enabled);
+  e.target.textContent = narrator.enabled ? "🎙️ Voice On" : "🎙️ Voice Off";
+});
+window.addEventListener("beforeunload", () => narrator.cancel());
 document.getElementById("btnFull").addEventListener("click", () => {
   const wrap = document.getElementById("stageWrap");
   if (!document.fullscreenElement) wrap.requestFullscreen?.();
@@ -2944,6 +3052,7 @@ function scrubTo(e) {
   const p = clamp((e.clientX - rect.left) / rect.width);
   currentTime = p * DURATION;
   if (audio.ctx) audio.resetTimeline(currentTime);
+  narrator.resetTimeline(currentTime);
   renderFrame(ctx, currentTime);
   updateUI();
 }
