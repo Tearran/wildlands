@@ -833,7 +833,7 @@
         <ul>
           <li>In <strong>Draw Phase</strong>, draw 2 cards from the <strong>Draw Deck</strong> and/or take the top <code>♠/♣/♥/★</code> card off the <strong>Discard Pile</strong>.</li>
           <li>In <strong>Play Phase</strong>, you can play a card from your <strong>Hand / Wildlands Wild</strong> — <strong>OR click the Discard Pile directly</strong> to play that discarded <code>♠/♣/♥/★</code> card straight onto your board!</li>
-          <li><em>Anti-loop rule:</em> Played <code>♦</code> Disturbances go to the <strong>Spent Storms</strong> stack (reshuffled when the Deck runs out) so Diamonds can't be ping-ponged back and forth every turn.</li>
+          <li><em>Anti-loop rule:</em> Played <code>♦</code> Disturbances and the cards they knock off a board go to the <strong>Spent Storms</strong> stack (reshuffled when the Deck runs out) so Diamonds can't be ping-ponged back and forth every turn.</li>
         </ul>
       </li>
       <li><strong>Wildlands ±1 Ecosystem Sets &amp; Unlocked Slots:</strong> Complete a 3-card ecosystem set (<code>♠ Foundation</code>, <code>♣ Resource</code>, <code>♥ Consumer</code>) where <code>♠</code> is within <code>±1</code> of <code>♣</code> and <code>♣</code> is within <code>±1</code> of <code>♥</code>. Play any <code>♠</code>, <code>♣</code>, or <code>♥</code> into its slot — empty or <strong>right on top of an old card</strong> (sending the replaced card to the Discard Pile).</li>
@@ -1429,7 +1429,7 @@ function playerDisruptTarget(slotIdx) {
   if (isDisturbance(atk)) putToSpentStorms(atk);
   else putToDiscard(atk);
   G.active[1][slotIdx] = null;
-  putToDiscard(tgt);
+  putToSpentStorms(tgt);
   G.breaks++;
   const grantsExtra = !G.usedDisturbThisTurn;
   G.usedDisturbThisTurn = true;
@@ -1580,7 +1580,7 @@ function npcStepPlay() {
       oppSl[hit.idx] = null;
       if (isDisturbance(hit.atk)) putToSpentStorms(hit.atk);
       else putToDiscard(hit.atk);
-      putToDiscard(tgt);
+      putToSpentStorms(tgt);
       G.breaks++;
       usedDisturb = true;
       const msg = `⚡ NPC played ${cardShort(hit.atk)} to DISCARD your ${cardShort(tgt)} (+1 Play)!`;
@@ -1665,7 +1665,7 @@ function npcStepPlay() {
       const tgt = oppSl[hit.idx];
       oppSl[hit.idx] = null;
       putToSpentStorms(hit.dc);
-      putToDiscard(tgt);
+      putToSpentStorms(tgt);
       G.breaks++;
       usedDisturb = true;
       const msg = `⚡ NPC played ${cardShort(hit.dc)} to DISCARD your ${cardShort(tgt)} (+1 Play)!`;
