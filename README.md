@@ -6,18 +6,18 @@
 
 ---
 
-## Playable 2-Player Prototype (`play.html`)
+## Playable 2-Player Game (`game.html`)
 
-This repository includes a standalone **2-player vs. NPC tabletop prototype** in [`play.html`](./play.html) built with all 52 Tonto Basin Alpha cards, SVG artwork, a live **Field Guide Inspector**, and a **Classic Poker** card-face toggle.
+This repository includes a standalone **2-player vs. NPC tabletop game** in [`game.html`](./game.html) built with all 52 Tonto Basin Alpha cards, SVG artwork, a live **Field Guide Inspector**, and a **Classic Poker** card-face toggle. *(Note: [`play.html`](./play.html) is deprecated and redirects to `game.html`.)*
 
 ### How to Run It
-* **Quickest:** Download or clone the repo and double-click **`play.html`** in your browser (works directly via `file://` with no build step or server required).
+* **Quickest:** Download or clone the repo and double-click **`game.html`** in your browser (works directly via `file://` with no build step or server required).
 * **Local server:**
   ```bash
   python -m http.server 8765
   ```
-  Then open `http://localhost:8765/play.html` (or `http://localhost:8765/index.html` for the full SVG card deck viewer).
-* **With a regular deck of cards:** Every rule in `play.html` maps 1-to-1 to a standard 52-card poker deck (plus 2 Jokers for the optional Wild cards).
+  Then open `http://localhost:8765/game.html` (or `http://localhost:8765/index.html` for the full SVG card deck viewer).
+* **With a regular deck of cards:** Every rule in `game.html` maps 1-to-1 to a standard 52-card poker deck (plus 2 Jokers for the optional Wild cards).
 
 ---
 
@@ -42,9 +42,9 @@ Because the system maps card-for-card to a 52-card layout, the physical deck can
 
 ---
 
-## 2-Player Game Rules (Default Prototype Rules)
+## 2-Player Game Rules (Default Rules)
 
-*Playable in [`play.html`](./play.html) against a Tactical or Casual NPC, or at the table with a standard 52/54-card deck.*
+*Playable in [`game.html`](./game.html) against a Tactical or Casual NPC, or at the table with a standard 52/54-card deck.*
 
 ### Objective
 Be the **first player to complete 2 full Ecosystem Sets** (configurable to *1 Set Instant Win* or *1 Set Survive 1 Round* in **Rules / New Game**).
@@ -52,27 +52,26 @@ Be the **first player to complete 2 full Ecosystem Sets** (configurable to *1 Se
 ### Setup
 1. **Core Deck:** Shuffle the 52 ecosystem & disturbance cards (`♠`, `♣`, `♥`, `♦`).
 2. **Hands:** Deal **3 cards** to each player (hand limit = **3**).
-3. **2-Card Playable Discard Market:** Flip **2** `♠/♣/♥` cards face-up in the center to seed **Discard Pile A** and **Discard Pile B**. *(These 2 piles act as your open market fed by discards!)*
+3. **1-Card Playable Discard Pile:** Flip **1** `♠/♣/♥` card face-up in the center to seed the **Discard Pile**. *(This pile acts as an open playable discard fed by discards!)*
 4. **Personal Wild (Symmetric Default):** Set **1 Wildlands Wild** face-up beside each player as a once-per-game **True Wild** (zero Wild draw luck, keeping the 52-card draw deck pure).
 
 ### Turn Phases: Draw → Play → Discard
 1. **Draw Phase (`Draw 2`):**
-   * Draw **2 cards** total — each draw can come from the **Draw Deck** *or* the top `♠/♣/♥/★` card of **Discard Pile A** or **Discard Pile B**.
+   * Draw **2 cards** total — each draw can come from the **Draw Deck** *or* the top `♠/♣/♥/★` card of the **Discard Pile**.
 2. **Play Phase (`Choose 1 Action`):**
-   * **Build / Overwrite an Ecosystem Slot:** Your board has **3 unlocked slots** (`♠ Foundation`, `♣ Resource`, `♥ Consumer`). Play any `♠`, `♣`, or `♥` card from your **Hand** *or directly from **Discard Pile A / B*** onto its matching slot — empty **or right on top of an old card** (sending the replaced card face-up to Discard A/B).
-   * **Disturb Opponent (`♦`):** Play any **Diamond (`♦`)** from your hand to **discard 1 played card** from your opponent's active board (or switch to `♦ ±1 Rank Only` in Rules).
+   * **Build / Overwrite an Ecosystem Slot:** Your board has **3 unlocked slots** (`♠ Foundation`, `♣ Resource`, `♥ Consumer`). Play any `♠`, `♣`, or `♥` card from your **Hand** *or directly from the **Discard Pile*** onto its matching slot — empty **or right on top of an old card** (sending the replaced card face-up to the Discard Pile).
+   * **Disturb Opponent (`♦`):** Play any **Diamond (`♦`)** from your hand to **discard 1 played card** from your opponent's active board (or switch to `♦ ±1 Rank Only` in Rules). The first `♦` played each turn grants **+1 Extra Card Play** so you can still build; played `♦` cards go to **Spent Storms** (reshuffled when the Deck runs out).
    * **Refresh (`♦` — "Weather Passes"):** Instead of attacking, discard any `♦` from your hand to **immediately Draw 2 cards** from the Deck, so Diamonds are never dead bricks in hand.
    * **Play Wildlands Wild (`★`):** Play your Wild as **ANY card** — place it into *any* of your 3 Ecosystem slots (even overwriting an old card), play it as a Wild Disturbance to discard any opponent card on the board, or Refresh (Draw 2).
 3. **Discard Phase:**
-   * Discard down to **3 cards** in hand. Every discard lands visibly face-up onto **Discard Pile A** or **Discard Pile B** (alternating so the 2 most recent discards remain face-up).
+   * Discard down to **3 cards** in hand. Every discard lands visibly face-up onto the **Discard Pile**.
 
 ### Completing a Set
-* **Wildlands `±1` Ecosystem (Default):** All 3 slots filled (`1♠ + 1♣ + 1♥`) where `♠` is within `±1` rank of `♣` and `♣` is within `±1` rank of `♥` (e.g., `5♠-5♣-5♥`, `4♠-5♣-6♥`, or `5♠-5♣-6♥`).
-* **Flexible Rummy (Optional in Rules):** Any 3-of-a-kind across `♠♣♥`, or any 3-card consecutive run (`2-3-4`, `6-7-8`, etc.) across your 3 slots.
+* **Wildlands `±1` Ecosystem (Always Active):** All 3 slots filled (`1♠ + 1♣ + 1♥`) where `♠` is within `±1` rank of `♣` and `♣` is within `±1` rank of `♥` (e.g., `5♠-5♣-5♥`, `4♠-5♣-6♥`, or `5♠-5♣-6♥`).
 
 When all 3 slots form a valid set, it scores as **1 Completed Set**, clears your active slots, and play continues until one player reaches **2 Completed Sets**.
 
-*(Inside `play.html`, click **Rules / New Game** to live-test variants: `2-Card Discard Market` vs. `4-Card Open Market`, `Any ♦` vs. `♦ ±1`, `1 Wildlands Wild Each` vs. `2 Wildlands Wilds in Deck` vs. `Pure 52`, `First to 2` vs. `1 Set Instant` vs. `Survive 1 Round`, and Hand Limit `3` vs. `4`.)*
+*(Inside `game.html`, click **☰ Menu → Rules / New Game** to live-test variants: `1-Card Discard Pile` vs. `2-Card Discard Pile`, `Any ♦` vs. `♦ ±1`, `1 Wildlands Wild Each` vs. `2 Wildlands Wilds in Deck` vs. `Pure 52`, `First to 2` vs. `1 Set Instant` vs. `Survive 1 Round`, and Hand Limit `3` vs. `4`.)*
 
 ---
 
@@ -128,7 +127,7 @@ Each card's facts come first, and its place on the track follows from them.
 
 ## Project Structure
 
-* [`play.html`](./play.html) — Standalone 2-player vs. NPC playable tabletop prototype.
+* [`game.html`](./game.html) — Standalone 2-player vs. NPC playable tabletop game (replaces deprecated [`play.html`](./play.html)).
 * [`trailer.html`](./trailer.html) — 100% procedural 7-Act motion-graphics trailer with animated desert wildlife, real Wildlands SVG card showcases, live Web Audio orchestral score & SFX, and 1-click `.webm` video export.
 * [`SCIENTIFIC_AUDIT.md`](./SCIENTIFIC_AUDIT.md) — Full 52-card scientific audit across the `♥ → ♣ → ♠` dependency chain and cross-landscape `♦` disturbances (`2` through `A`), data-integrity notes, and realignment recommendations.
 * [`index.html`](./index.html) — Interactive SVG deck viewer & card downloader.
