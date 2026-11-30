@@ -10,6 +10,8 @@
 
 This repository includes a standalone **2-player vs. NPC tabletop game** in [`game.html`](./game.html) built with all 52 Tonto Basin Alpha cards, SVG artwork, a live **Field Guide Inspector**, and a **Classic Poker** card-face toggle. *(Note: [`play.html`](./play.html) is deprecated and redirects to `game.html`.)*
 
+The tabletop places both ecosystems above your larger, fanned hand. Scroll the hand horizontally if it doesn't fit; hover, focus, or tap a card to inspect it. Use **Hide Guide** for more room.
+
 ### How to Run It
 * **Quickest:** Download or clone the repo and double-click **`game.html`** in your browser (works directly via `file://` with no build step or server required).
 * **Local server:**
