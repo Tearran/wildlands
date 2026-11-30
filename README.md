@@ -10,6 +10,8 @@
 
 This repository includes a standalone **2-player vs. NPC tabletop game** in [`game.html`](./game.html) built with all 52 Tonto Basin Alpha cards, SVG artwork, a live **Field Guide Inspector**, and a **Classic Poker** card-face toggle. *(Note: [`play.html`](./play.html) is deprecated and redirects to `game.html`.)*
 
+The tabletop places both ecosystems above your larger, fanned hand, with phase controls in the right sidebar. Scroll the hand horizontally if it doesn't fit; hover, focus, or tap a card to inspect it. **Hide Guide** hides the field guide while keeping the phase controls available.
+
 ### How to Run It
 * **Quickest:** Download or clone the repo and double-click **`game.html`** in your browser (works directly via `file://` with no build step or server required).
 * **Local server:**
@@ -60,7 +62,7 @@ Be the **first player to complete 2 full Ecosystem Sets** (configurable to *1 Se
    * Draw **2 cards** total — each draw can come from the **Draw Deck** *or* the top `♠/♣/♥/★` card of the **Discard Pile**.
 2. **Play Phase (`Choose 1 Action`):**
    * **Build / Overwrite an Ecosystem Slot:** Your board has **3 unlocked slots** (`♠ Foundation`, `♣ Resource`, `♥ Consumer`). Play any `♠`, `♣`, or `♥` card from your **Hand** *or directly from the **Discard Pile*** onto its matching slot — empty **or right on top of an old card** (sending the replaced card face-up to the Discard Pile).
-   * **Disturb Opponent (`♦`):** Play any **Diamond (`♦`)** from your hand to **discard 1 played card** from your opponent's active board (or switch to `♦ ±1 Rank Only` in Rules). The first `♦` played each turn grants **+1 Extra Card Play** so you can still build; played `♦` cards go to **Spent Storms** (reshuffled when the Deck runs out).
+   * **Disturb Opponent (`♦`):** Play any **Diamond (`♦`)** from your hand to **discard 1 played card** from your opponent's active board (or switch to `♦ ±1 Rank Only` in Rules). The first `♦` played each turn grants **+1 Extra Card Play** so you can still build; played `♦` cards and the cards they discard go to **Spent Storms** (reshuffled when the Deck runs out).
    * **Refresh (`♦` — "Weather Passes"):** Instead of attacking, discard any `♦` from your hand to **immediately Draw 2 cards** from the Deck, so Diamonds are never dead bricks in hand.
    * **Play Wildlands Wild (`★`):** Play your Wild as **ANY card** — place it into *any* of your 3 Ecosystem slots (even overwriting an old card), play it as a Wild Disturbance to discard any opponent card on the board, or Refresh (Draw 2).
 3. **Discard Phase:**

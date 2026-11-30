@@ -32,10 +32,10 @@
     --suit-D: #c46b1a;
     --suit-J: #7a3fb5;
 
-    /* Fluid single-screen 3-column landscape card scale */
+    /* Fluid single-screen card scale */
     --card-h: clamp(54px, 16dvh, 112px);
     --card-w: calc(var(--card-h) * 0.72);
-    --hand-card-h: clamp(64px, 20.5dvh, 132px);
+    --hand-card-h: clamp(54px, 24dvh, 200px);
     --hand-card-w: calc(var(--hand-card-h) * 0.72);
     --card-sm-h: clamp(48px, 14.5dvh, 96px);
     --card-sm-w: calc(var(--card-sm-h) * 0.72);
@@ -130,13 +130,13 @@
   .btn-purple { background: #582d82; border-color: var(--purple); color: #fff; }
   .btn-purple:hover:not(:disabled) { background: #6f3aa3; }
 
-  /* 3-COLUMN, 2-ROW LANDSCAPE ARENA */
+  /* Board above a full-width player hand */
   .layout {
     flex: 1;
     min-height: 0;
     display: grid;
     grid-template-columns: clamp(84px, 12.5vw, 132px) minmax(0, 1fr) clamp(175px, 24vw, 275px);
-    grid-template-rows: minmax(0, 0.85fr) minmax(0, 1.45fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 32dvh);
     gap: clamp(4px, 0.7vw, 10px);
     padding: clamp(3px, 0.6dvh, 8px) clamp(6px, 1vw, 12px);
     max-width: 1680px;
@@ -144,15 +144,12 @@
     margin: 0 auto;
     position: relative;
   }
-  .layout.guide-hidden {
-    grid-template-columns: clamp(90px, 13.5vw, 140px) minmax(0, 1fr);
-  }
-  .layout.guide-hidden .sidebar { display: none; }
+  .layout.guide-hidden .inspector { display: none; }
 
-  /* Col 1 (spans 2 rows): Draw Deck + Discard Pile(s) vertical column */
+  /* Shared piles sit to the left of the ecosystems. */
   .hs-draw-col {
     grid-column: 1;
-    grid-row: 1 / 3;
+    grid-row: 1;
     min-height: 0;
     display: flex;
     flex-direction: column;
@@ -167,8 +164,8 @@
   }
   .hs-draw-col .card,
   .hs-draw-col .card-slot.big {
-    height: clamp(56px, 21.5dvh, 112px);
-    width: calc(clamp(56px, 21.5dvh, 112px) * 0.72);
+    height: clamp(40px, 13.5dvh, 105px);
+    width: calc(clamp(40px, 13.5dvh, 105px) * 0.72);
   }
   .market-row {
     display: flex;
@@ -180,16 +177,16 @@
   }
   .market-divider { width: 70%; height: 1px; background: var(--border); flex-shrink: 0; }
 
-  /* Col 2 (2 rows): NPC Field (Row 1) + Player Field & Hand (Row 2) */
+  /* Opponent and player ecosystems */
   .tabletop {
     grid-column: 2;
-    grid-row: 1 / 3;
+    grid-row: 1;
     height: 100%;
     min-height: 0;
     overflow: hidden;
     position: relative;
     display: grid;
-    grid-template-rows: minmax(0, 0.85fr) minmax(0, 1.45fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
     gap: clamp(3px, 0.6dvh, 7px);
     background: radial-gradient(ellipse at 50% 48%, rgba(56, 46, 32, 0.55) 0%, rgba(20, 26, 22, 0.92) 72%);
     border: 2px solid #3c3426;
@@ -199,7 +196,7 @@
   }
   .hs-opp-zone {
     grid-row: 1;
-    min-height: 0;
+    min-height: 0; min-width: 0;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -207,39 +204,40 @@
   }
   .hs-player-dock {
     grid-row: 2;
-    min-height: 0;
-    display: grid;
-    grid-template-rows: minmax(0, 1fr) minmax(0, 1.08fr);
-    gap: clamp(3px, 0.6dvh, 6px);
+    min-height: 0; min-width: 0;
+    display: flex;
+  }
+  .hs-player-dock .you-lane {
+    flex: 1;
   }
   .hs-hand-row {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-column: 1 / 3;
+    grid-row: 2;
+    display: flex;
     align-items: center;
-    gap: clamp(6px, 1vw, 12px);
     min-height: 0;
+    min-width: 0;
+    padding: 3px 8px;
+    border: 1px solid rgba(224, 159, 62, 0.28);
+    border-radius: 12px;
+    background: linear-gradient(180deg, rgba(30, 38, 32, 0.92), rgba(22, 28, 24, 0.96));
   }
-  .hs-hand-row .action-bar {
-    flex-direction: column;
-    align-items: stretch;
-    justify-content: center;
+  .hs-hand-group {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
     height: 100%;
-    max-height: var(--hand-card-h);
-    padding: clamp(4px, 0.7dvh, 7px) clamp(6px, 0.9vw, 10px);
-    gap: 4px;
-    overflow-y: auto;
   }
 
-  /* Focus Mode: enlarge player's board & hand while keeping NPC bar visible */
+  /* Focus Mode: enlarge the player's board while keeping the NPC bar visible */
   .tabletop.focus-you {
     --card-h: clamp(64px, 21dvh, 128px);
-    --hand-card-h: clamp(74px, 24.5dvh, 148px);
     --card-sm-h: clamp(58px, 19dvh, 112px);
     grid-template-rows: auto minmax(0, 1fr);
   }
   .tabletop.focus-you .opp-lane { display: none; }
 
-  /* Col 3 (spans 2 rows): Always-visible Guide & Log column (hideable by user) */
+  /* Guide and phase controls */
   .sidebar {
     grid-column: 3;
     grid-row: 1 / 3;
@@ -247,6 +245,7 @@
     height: 100%;
     display: flex;
     flex-direction: column;
+    justify-content: flex-end;
     gap: clamp(4px, 0.8dvh, 8px);
     overflow: hidden;
   }
@@ -277,39 +276,58 @@
   }
 
   .hs-board-lane {
-    display: flex; align-items: center; justify-content: center;
+    display: flex; align-items: center; justify-content: safe center;
     gap: clamp(6px, 1.2vw, 16px);
     padding: clamp(2px, 0.5dvh, 5px) 6px;
     border-radius: 10px;
     background: rgba(0, 0, 0, 0.22);
     border: 1px solid rgba(224, 159, 62, 0.14);
-    min-height: 0;
+    min-height: 0; min-width: 0;
+    overflow-x: auto;
   }
   .hs-board-lane.opp-lane { border-color: rgba(224, 90, 71, 0.2); }
   .hs-board-lane.you-lane { border-color: rgba(76, 175, 120, 0.24); }
 
   .hs-hand-tray {
-    display: flex; align-items: flex-end; justify-content: center;
-    gap: 0; padding: 2px 6px 0;
-    min-height: 0;
+    display: flex; align-items: flex-end;
+    gap: 0; padding: 16px 12px 10px;
+    min-height: 0; min-width: 0; width: 100%;
+    overflow-x: auto; overflow-y: hidden;
+  }
+  .hs-hand-tray::before, .hs-hand-tray::after {
+    content: "";
+    flex: 1 0 0;
   }
   .hs-hand-tray .card {
     width: var(--hand-card-w);
     height: var(--hand-card-h);
-    margin-left: -6px;
+    margin-left: -8px;
+    transform: translateY(var(--fan-drop, 0px)) rotate(var(--fan-angle, 0deg));
+    transform-origin: bottom center;
     transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease, z-index 0s;
     position: relative;
     z-index: 1;
   }
   .hs-hand-tray .card:first-child { margin-left: 0; }
-  .hs-hand-tray .card:hover {
-    transform: translateY(-10px) scale(1.06);
+  .hs-hand-tray .card:hover, .hs-hand-tray .card.clickable:focus-visible {
+    transform: translateY(-8px) scale(1.04);
     z-index: 20;
     box-shadow: 0 12px 24px rgba(0,0,0,0.65);
   }
   .hs-hand-tray .card.selected {
-    transform: translateY(-12px) scale(1.07);
+    transform: translateY(-10px) scale(1.04);
     z-index: 25;
+  }
+  .hs-hand-tray .card-rank-corner { font-size: clamp(0.65rem, 1.8dvh, 1rem); }
+  .hs-hand-tray .card-name { font-size: clamp(0.55rem, 1.35dvh, 0.8rem); }
+
+  @media (max-width: 760px) {
+    .layout {
+      grid-template-columns: clamp(60px, 12vw, 90px) minmax(0, 1fr) clamp(110px, 25vw, 175px);
+    }
+    .hs-board-lane .group-label {
+      max-width: 175px; overflow: hidden; text-overflow: ellipsis;
+    }
   }
 
   .zone-header {
@@ -491,9 +509,17 @@
     background: rgba(15,20,17,0.85); border: 1px solid var(--border);
     min-height: 28px; flex-wrap: wrap; transition: border-color 0.15s; min-width: 0;
   }
+  .sidebar .action-bar {
+    flex-direction: column; align-items: stretch; justify-content: flex-start;
+    flex-wrap: nowrap; flex-shrink: 0; max-height: 55%; overflow-y: auto;
+    padding: clamp(4px, 0.7dvh, 7px) clamp(6px, 0.9vw, 10px);
+  }
+  .guide-hidden .action-bar { max-height: 100%; }
   .action-bar.flash-warn { border-color: var(--accent); background: rgba(224,159,62,0.14); }
   .action-prompt { font-size: clamp(0.64rem, 1.35dvh, 0.8rem); color: #dce5dd; line-height: 1.2; }
   .action-buttons { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .sidebar .action-buttons { align-items: stretch; flex-direction: column; }
+  .sidebar .action-buttons button { white-space: normal; text-align: left; }
 
   .reserve-box {
     padding: 3px 5px; border-radius: 10px;
@@ -507,8 +533,11 @@
     .hs-hand-tray-header { display: none; }
     .round-pill { display: none; }
   }
+  @media (max-height: 560px) {
+    .hs-hand-tray { padding: 8px 8px 5px; }
+  }
 
-  /* COL 3: STRICTLY FIELD GUIDE */
+  /* FIELD GUIDE */
   .inspector {
     background: var(--bg-panel); border: 1px solid var(--border);
     border-radius: 12px; padding: clamp(7px, 1.2dvh, 12px) clamp(8px, 1vw, 12px);
@@ -600,14 +629,14 @@
 </header>
 
 <div class="layout" id="mainLayout">
-  <!-- COL 1 (ROWS 1-2): DRAW DECK & PLAYABLE DISCARD COLUMN -->
+  <!-- SHARED DRAW DECK & PLAYABLE DISCARD -->
   <aside class="hs-draw-col center-zone" aria-label="Draw and Discard Piles">
     <span id="centerTitle" style="display:none;">Center Table</span>
     <span id="marketHint" style="display:none;"></span>
     <div class="market-row" id="centerRow"></div>
   </aside>
 
-  <!-- COL 2 (2 ROWS): OPPONENT FIELD (ROW 1) & YOUR FIELD + HAND (ROW 2) -->
+  <!-- OPPONENT FIELD & YOUR FIELD -->
   <main class="tabletop" id="tabletopArena">
     <section class="win-banner" id="winBanner">
       <div>
@@ -648,7 +677,7 @@
       </section>
     </div>
 
-    <!-- ROW 2: YOUR BATTLEFIELD + HAND & ACTION BUTTONS ROW -->
+    <!-- ROW 2: YOUR BATTLEFIELD -->
     <section class="hs-player-dock" id="youZone">
       <div class="hs-board-lane you-lane">
         <div class="board-group" id="youLockedWrap">
@@ -664,25 +693,20 @@
           <div id="youReserve"></div>
         </div>
       </div>
-
-      <div class="hs-hand-row">
-        <div class="board-group">
-          <div class="zone-header hs-hand-tray-header" style="margin-bottom:0;">
-            <span class="group-label">Your Hand</span>
-            <span class="hint-chip" id="youHandMeta">Hand: 3 / 3</span>
-          </div>
-          <div class="hs-hand-tray" id="youHand"></div>
-        </div>
-
-        <div class="action-bar" id="actionBar">
-          <div class="action-prompt" id="actionPrompt">Draw 2 cards to begin Turn 1.</div>
-          <div class="action-buttons" id="actionButtons"></div>
-        </div>
-      </div>
     </section>
   </main>
 
-  <!-- COL 3 (ROWS 1-2): ALWAYS-VISIBLE FIELD GUIDE COLUMN (HIDEABLE) -->
+  <section class="hs-hand-row" aria-label="Your hand">
+    <div class="board-group hs-hand-group">
+      <div class="zone-header hs-hand-tray-header" style="margin-bottom:0;">
+        <span class="group-label">Your Hand</span>
+        <span class="hint-chip" id="youHandMeta">Hand: 3 / 3</span>
+      </div>
+      <div class="hs-hand-tray" id="youHand"></div>
+    </div>
+  </section>
+
+  <!-- FIELD GUIDE AND PHASE CONTROLS -->
   <aside class="sidebar" id="sidebarDrawer">
     <section class="inspector" id="inspector">
       <div class="zone-title" style="margin-bottom:4px;">Field Guide Inspector</div>
@@ -690,6 +714,10 @@
         Hover or tap any card to inspect its Tonto Basin scientific facts, ecological role, and rank range.
       </div>
     </section>
+    <div class="action-bar" id="actionBar">
+      <div class="action-prompt" id="actionPrompt">Draw 2 cards to begin Turn 1.</div>
+      <div class="action-buttons" id="actionButtons"></div>
+    </div>
   </aside>
 </div>
 
@@ -800,7 +828,7 @@
         <ul>
           <li>In <strong>Draw Phase</strong>, draw 2 cards from the <strong>Draw Deck</strong> and/or take the top <code>♠/♣/♥/★</code> card off the <strong>Discard Pile</strong>.</li>
           <li>In <strong>Play Phase</strong>, you can play a card from your <strong>Hand / Wildlands Wild</strong> — <strong>OR click the Discard Pile directly</strong> to play that discarded <code>♠/♣/♥/★</code> card straight onto your board!</li>
-          <li><em>Anti-loop rule:</em> Played <code>♦</code> Disturbances go to the <strong>Spent Storms</strong> stack (reshuffled when the Deck runs out) so Diamonds can't be ping-ponged back and forth every turn.</li>
+          <li><em>Anti-loop rule:</em> Played <code>♦</code> Disturbances and the cards they knock off a board go to the <strong>Spent Storms</strong> stack (reshuffled when the Deck runs out) so Diamonds can't be ping-ponged back and forth every turn.</li>
         </ul>
       </li>
       <li><strong>Wildlands ±1 Ecosystem Sets &amp; Unlocked Slots:</strong> Complete a 3-card ecosystem set (<code>♠ Foundation</code>, <code>♣ Resource</code>, <code>♥ Consumer</code>) where <code>♠</code> is within <code>±1</code> of <code>♣</code> and <code>♣</code> is within <code>±1</code> of <code>♥</code>. Play any <code>♠</code>, <code>♣</code>, or <code>♥</code> into its slot — empty or <strong>right on top of an old card</strong> (sending the replaced card to the Discard Pile).</li>
@@ -1396,7 +1424,7 @@ function playerDisruptTarget(slotIdx) {
   if (isDisturbance(atk)) putToSpentStorms(atk);
   else putToDiscard(atk);
   G.active[1][slotIdx] = null;
-  putToDiscard(tgt);
+  putToSpentStorms(tgt);
   G.breaks++;
   const grantsExtra = !G.usedDisturbThisTurn;
   G.usedDisturbThisTurn = true;
@@ -1547,7 +1575,7 @@ function npcStepPlay() {
       oppSl[hit.idx] = null;
       if (isDisturbance(hit.atk)) putToSpentStorms(hit.atk);
       else putToDiscard(hit.atk);
-      putToDiscard(tgt);
+      putToSpentStorms(tgt);
       G.breaks++;
       usedDisturb = true;
       const msg = `⚡ NPC played ${cardShort(hit.atk)} to DISCARD your ${cardShort(tgt)} (+1 Play)!`;
@@ -1632,7 +1660,7 @@ function npcStepPlay() {
       const tgt = oppSl[hit.idx];
       oppSl[hit.idx] = null;
       putToSpentStorms(hit.dc);
-      putToDiscard(tgt);
+      putToSpentStorms(tgt);
       G.breaks++;
       usedDisturb = true;
       const msg = `⚡ NPC played ${cardShort(hit.dc)} to DISCARD your ${cardShort(tgt)} (+1 Play)!`;
@@ -2211,7 +2239,7 @@ function render() {
   // Player Hand
   const handEl = document.getElementById("youHand");
   handEl.innerHTML = "";
-  G.hands[0].forEach(c => {
+  G.hands[0].forEach((c, index) => {
     const isSel = G.selSource === "hand" && G.selectedId === c.id;
     let extra = isSel ? "selected" : "";
     if (G.phase === "DISCARD" && G.turn === 0) extra = "discard-glow";
@@ -2228,11 +2256,15 @@ function render() {
         }
       }
     }
-    handEl.appendChild(createCardEl(c, {
+    const cardEl = createCardEl(c, {
       extraClass: extra,
       badge,
       onClick: () => playerClickCard(c, false)
-    }));
+    });
+    const position = G.hands[0].length > 1 ? (index / (G.hands[0].length - 1) - 0.5) * 2 : 0;
+    cardEl.style.setProperty("--fan-angle", `${position * 8}deg`);
+    cardEl.style.setProperty("--fan-drop", `${Math.abs(position) * 5}px`);
+    handEl.appendChild(cardEl);
   });
 
   const logEl = document.getElementById("logList");
