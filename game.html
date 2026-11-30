@@ -573,7 +573,7 @@
 <header>
   <div class="brand">
     <span class="brand-title">WILDLANDS</span>
-    <span class="brand-sub" id="modeBadge">2P · 2-Card Discard Pile · Unlocked Slots</span>
+    <span class="brand-sub" id="modeBadge">2P · 1-Card Discard Pile · Unlocked Slots</span>
   </div>
   <div class="scoreboard">
     <span class="score-pill score-you" id="scoreYou">You: 0/1</span>
@@ -713,17 +713,16 @@
     <div class="setting-row">
       <label for="optCenterMode">Center Table Rule</label>
       <select id="optCenterMode">
-        <option value="2disc" selected>2-Card Playable Discard Pile (Discard A &amp; B — ♠/♣/♥/★ playable!)</option>
+        <option value="1disc" selected>1-Card Playable Discard Pile (Single Discard — ♠/♣/♥/★ playable!)</option>
+        <option value="2disc">2-Card Playable Discard Pile (Discard A &amp; B — ♠/♣/♥/★ playable!)</option>
         <option value="2disc_all">2-Card Playable Discard Pile — Allow Picking Up ♦ Storms Too</option>
-        <option value="1disc">1-Card Playable Discard Pile (Single Discard — ♠/♣/♥/★ playable!)</option>
       </select>
     </div>
 
     <div class="setting-row">
-      <label for="optSetRule">Valid 3-Card Set Rule (♠ Foundations, ♣ Resources, ♥ Consumers)</label>
-      <select id="optSetRule">
+      <label for="optSetRule">Valid 3-Card Set Rule (♠ Foundations, ♣ Resources, ♥ Consumers — Always Active)</label>
+      <select id="optSetRule" disabled>
         <option value="wildlands_pm1" selected>Wildlands ±1 Ecosystem — ♠ within ±1 of ♣ and ♣ within ±1 of ♥ (e.g. 5♠-5♣-5♥ or 4♠-5♣-6♥)</option>
-        <option value="rummy_any_run">Flexible Rummy — 3-of-a-Kind (♠♣♥) OR any 3-card run (2-3-4, 6-7-8) across your 3 slots</option>
       </select>
     </div>
 
@@ -795,16 +794,16 @@
 <!-- HOW TO PLAY MODAL -->
 <div class="modal-backdrop" id="rulesModal">
   <div class="modal">
-    <h2>How to Play — 2-Card Playable Discard Edition</h2>
+    <h2>How to Play — 1-Card Playable Discard Edition</h2>
     <ul class="rules-list">
-      <li><strong>No 4-Card Market — Just Deck + 2 Playable Discard Piles (A &amp; B):</strong>
+      <li><strong>Deck + 1 Playable Discard Pile:</strong>
         <ul>
-          <li>In <strong>Draw Phase</strong>, draw 2 cards from the <strong>Draw Deck</strong> and/or take the top <code>♠/♣/♥/★</code> card off <strong>Discard Pile A or B</strong>.</li>
-          <li>In <strong>Play Phase</strong>, you can play a card from your <strong>Hand / Wildlands Wild</strong> — <strong>OR click Discard Pile A or B directly</strong> to play that discarded <code>♠/♣/♥/★</code> card straight onto your board!</li>
+          <li>In <strong>Draw Phase</strong>, draw 2 cards from the <strong>Draw Deck</strong> and/or take the top <code>♠/♣/♥/★</code> card off the <strong>Discard Pile</strong>.</li>
+          <li>In <strong>Play Phase</strong>, you can play a card from your <strong>Hand / Wildlands Wild</strong> — <strong>OR click the Discard Pile directly</strong> to play that discarded <code>♠/♣/♥/★</code> card straight onto your board!</li>
           <li><em>Anti-loop rule:</em> Played <code>♦</code> Disturbances go to the <strong>Spent Storms</strong> stack (reshuffled when the Deck runs out) so Diamonds can't be ping-ponged back and forth every turn.</li>
         </ul>
       </li>
-      <li><strong>Unlocked 3-Slot Ecosystem:</strong> Play any <code>♠</code>, <code>♣</code>, or <code>♥</code> into its slot — empty or <strong>right on top of an old card</strong> (discarding the old card onto Discard A/B).</li>
+      <li><strong>Wildlands ±1 Ecosystem Sets &amp; Unlocked Slots:</strong> Complete a 3-card ecosystem set (<code>♠ Foundation</code>, <code>♣ Resource</code>, <code>♥ Consumer</code>) where <code>♠</code> is within <code>±1</code> of <code>♣</code> and <code>♣</code> is within <code>±1</code> of <code>♥</code>. Play any <code>♠</code>, <code>♣</code>, or <code>♥</code> into its slot — empty or <strong>right on top of an old card</strong> (sending the replaced card to the Discard Pile).</li>
       <li><strong>Diamonds (♦) &amp; Wildlands Wild (★):</strong> Play <code>♦</code> to discard an opponent's played card — <strong>first <code>♦</code> each turn grants +1 Extra Card Play</strong> so you can still build! (Or Refresh to Draw 2.) Play your <strong>Wildlands Wild</strong> as <em>ANY</em> card — any Ecosystem slot (even overwriting) or a Wild Disturbance!</li>
     </ul>
     <div class="modal-actions">
@@ -1025,7 +1024,7 @@ function describeBoardNeed(slots, setRule) {
 
 // === CONFIG & STATE ===
 let cfg = {
-  centerMode: "2disc",     // "2disc" (default!) | "2disc_all" | "market4"
+  centerMode: "1disc",     // "1disc" (default) | "2disc" | "2disc_all"
   setRule: "wildlands_pm1",
   dRule: "any",
   jokerMode: "symmetric",
@@ -1328,7 +1327,7 @@ function playerClickCard(card, fromReserve = false) {
   inspectCard(card);
   if (G.turn !== 0) return;
   if (G.phase === "DRAW") {
-    G.flashNotice = `Finish Draw Phase first! Pick ${G.drawsLeft} more card${G.drawsLeft > 1 ? "s" : ""} from ${is2DiscMode() ? "the Deck or Discard Pile A/B" : "The Wilds or Deck"}.`;
+    G.flashNotice = `Finish Draw Phase first! Pick ${G.drawsLeft} more card${G.drawsLeft > 1 ? "s" : ""} from ${is2DiscMode() ? "the Deck or Discard Pile A/B" : "the Deck or Discard Pile"}.`;
     render();
     return;
   }
@@ -1356,7 +1355,7 @@ function playerPlaceInSlot(slotIdx) {
   const card = getSelectedCard();
   if (!card || !validSlotsForCard(card, cfg.setRule).includes(slotIdx)) return;
   const fromDisc = G.selSource === "discard0" || G.selSource === "discard1";
-  const discName = G.selSource === "discard0" ? "Discard A" : "Discard B";
+  const discName = is2DiscMode() ? (G.selSource === "discard0" ? "Discard A" : "Discard B") : "the Discard Pile";
   removeSelectedCard();
   const prev = G.active[0][slotIdx];
   if (prev) {
@@ -2142,7 +2141,7 @@ function render() {
     prompt.innerHTML = `<strong>Match Complete.</strong> Click Rematch or tweak rules above.`;
   } else if (G.phase === "PLAY" && G.turn === 0) {
     if (!selCard) {
-      const discTip = is2DiscMode() ? ", OR click Discard A / B to play directly from discard" : "";
+      const discTip = is2DiscMode() ? ", OR click Discard A / B to play directly from discard" : ", OR click the Discard Pile to play directly from discard";
       const bonusTxt = G.usedDisturbThisTurn ? " <span class='hint-chip good'>+1 Extra Play Ready!</span>" : "";
       prompt.innerHTML = `<strong>Play Phase:</strong> Select a card in your hand${G.reserve[0] ? " or your Wildlands Wild" : ""}${discTip}.${bonusTxt}`;
     } else if (isDisturbance(selCard)) {
@@ -2162,7 +2161,7 @@ function render() {
       br.addEventListener("click", playerRefreshSelected);
       btns.appendChild(br);
     } else if (isJoker(selCard)) {
-      const fromTxt = G.selSource === "discard0" ? " (from Discard A)" : (G.selSource === "discard1" ? " (from Discard B)" : "");
+      const fromTxt = G.selSource === "discard0" ? (is2DiscMode() ? " (from Discard A)" : " (from Discard Pile)") : (G.selSource === "discard1" ? " (from Discard B)" : "");
       prompt.innerHTML = `Selected True Wild <strong>${selCard.name}${fromTxt}</strong> — play as <em>ANY</em> card!`;
       [0, 1, 2].forEach(idx => {
         const prev = G.active[0][idx];
@@ -2188,7 +2187,7 @@ function render() {
       br.addEventListener("click", playerRefreshSelected);
       btns.appendChild(br);
     } else {
-      const fromTxt = G.selSource === "discard0" ? " (from Discard A)" : (G.selSource === "discard1" ? " (from Discard B)" : "");
+      const fromTxt = G.selSource === "discard0" ? (is2DiscMode() ? " (from Discard A)" : " (from Discard Pile)") : (G.selSource === "discard1" ? " (from Discard B)" : "");
       const slots = validSlotsForCard(selCard, cfg.setRule);
       prompt.innerHTML = `Selected <strong>${cardShort(selCard)}${fromTxt}</strong> — click a glowing slot or button:`;
       slots.forEach(idx => {
@@ -2310,7 +2309,7 @@ document.getElementById("btnChangeRules").addEventListener("click", () => docume
 document.getElementById("btnCloseSettings").addEventListener("click", () => document.getElementById("settingsModal").classList.remove("open"));
 document.getElementById("btnStartNew").addEventListener("click", () => {
   cfg.centerMode = document.getElementById("optCenterMode").value;
-  cfg.setRule = document.getElementById("optSetRule").value;
+  cfg.setRule = "wildlands_pm1";
   cfg.dRule = document.getElementById("optDRule").value;
   cfg.jokerMode = document.getElementById("optJokerMode").value;
   cfg.winMode = document.getElementById("optWinMode").value;
