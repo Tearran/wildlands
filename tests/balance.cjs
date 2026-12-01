@@ -209,6 +209,8 @@ const npcWins = completed.filter(g => g.winner === "Smart NPC").length;
 const turns = completed.map(g => g.turns).sort((a,b) => a-b);
 const mean = arr => arr.length ? arr.reduce((a,b) => a+b,0) / arr.length : null;
 const median = arr => arr.length ? (arr.length % 2 ? arr[(arr.length-1)/2] : (arr[arr.length/2-1] + arr[arr.length/2]) / 2) : null;
+const playerStarts = completed.filter(g => g.firstPlayer === "Player agent");
+const npcStarts = completed.filter(g => g.firstPlayer === "Smart NPC");
 const report = {
   generatedAt: new Date().toISOString(),
   gamesRequested: totalGames,
@@ -219,6 +221,8 @@ const report = {
   playerAgentWinRate: completed.length ? playerWins / completed.length : null,
   firstPlayerGames: results.filter(g => g.firstPlayer === "Player agent").length,
   npcFirstGames: results.filter(g => g.firstPlayer === "Smart NPC").length,
+  playerAgentStarts: { games: playerStarts.length, wins: playerStarts.filter(g => g.winner === "Player agent").length },
+  npcStarts: { games: npcStarts.length, playerAgentWins: npcStarts.filter(g => g.winner === "Player agent").length },
   averageTurns: mean(turns),
   medianTurns: median(turns),
   minTurns: turns.length ? turns[0] : null,
