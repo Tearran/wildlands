@@ -168,10 +168,10 @@ function runOne(seed, firstPlayer) {
   } finally {dom.window.close();}
 }
 
-const total=Number(process.env.GAMES||100);
+const total=Number(process.env.GAMES||200);
 if(!Number.isInteger(total)||total<1||total>10000) throw new Error("GAMES must be 1..10000.");
 const games=[];
-for(let i=0;i<total;i++) games.push(runOne(20261220+i,i%2));
+for(let i=0;i<total;i++) games.push(runOne(20261220+Math.floor(i/2),i%2));
 const done=games.filter(g=>g.completed);
 const seat1=done.filter(g=>g.winner==="Seat 1").length;
 const seat2=done.filter(g=>g.winner==="Seat 2").length;
@@ -194,7 +194,7 @@ const report={
   averageDisruptions:mean(done.map(g=>g.disruptions)),
   averageOverwrites:mean(done.map(g=>g.overwrites)),
   averageRefreshes:mean(done.map(g=>g.refreshes)),
-  methodology:"100 self-play games using the same deterministic heuristic for both seats. The actual game.html rules/actions are used through the player-0 action interface, mirrored for seat 2. Default rules; direct discard-pile play is not used. Starting seat alternates; fixed seeded shuffle per game.",
+  methodology:"Matched self-play games using the same deterministic heuristic for both seats. The actual game.html rules/actions are used through the player-0 action interface, mirrored for seat 2. Default rules; direct discard-pile play is not used. Each seed is played twice, once with each starting seat, using the same shuffled deck order.",
   games
 };
 fs.mkdirSync(path.join(__dirname,"..","test-results"),{recursive:true});
