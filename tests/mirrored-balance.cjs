@@ -168,7 +168,7 @@ function runOne(seed, firstPlayer) {
   } finally {dom.window.close();}
 }
 
-const total=Number(process.env.GAMES||200);
+const total=Number(process.env.GAMES||1000);
 if(!Number.isInteger(total)||total<1||total>10000) throw new Error("GAMES must be 1..10000.");
 const games=[];
 for(let i=0;i<total;i++) games.push(runOne(20261220+Math.floor(i/2),i%2));
