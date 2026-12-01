@@ -132,6 +132,11 @@ function playSameAgent(w, actualPlayer) {
   `);
   if (actualPlayer === 1) swapSeats(w);
   const s=snap(w);
+  // The game's player-action interface reports the acting side as internal seat 0.
+  // Translate a terminal win back to the real seat after restoring the seat arrays.
+  if (actualPlayer === 1 && s.phase === "OVER" && s.winner === 0) {
+    w.eval("G.winner = 1;");
+  }
   if (s.phase!=="OVER") w.eval(`G.turn=${1-actualPlayer}; G.phase="DRAW"; G.drawsLeft=cfg.turn1Draw; G.usedDisturbThisTurn=false; clearSelection();`);
 }
 
