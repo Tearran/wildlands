@@ -9,7 +9,7 @@ on:
       games:
         description: Number of games to simulate in each experiment
         required: false
-        default: "100"
+        default: "200"
 
 permissions:
   contents: read
@@ -29,7 +29,7 @@ jobs:
         run: npm install --no-save jsdom@26
       - name: Run original matchup baseline
         env:
-          GAMES: ${{ github.event.inputs.games || '100' }}
+          GAMES: ${{ github.event.inputs.games || '200' }}
         run: node tests/balance.cjs
       - name: Run mirrored-seat self-play experiment
         env:
