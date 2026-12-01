@@ -33,7 +33,7 @@ jobs:
         run: node tests/balance.cjs
       - name: Run mirrored-seat self-play experiment
         env:
-          GAMES: ${{ github.event.inputs.games || '100' }}
+          GAMES: ${{ github.event.inputs.games || '200' }}
         run: node tests/mirrored-balance.cjs
       - name: Upload balance reports
         if: always()
