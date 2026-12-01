@@ -35,6 +35,10 @@ jobs:
         env:
           GAMES: ${{ github.event.inputs.games || '1000' }}
         run: node tests/mirrored-balance.cjs
+      - name: Run mirrored Smart NPC self-play experiment
+        env:
+          GAMES: ${{ github.event.inputs.games || '1000' }}
+        run: node tests/smart-npc-mirror.cjs
       - name: Upload balance reports
         if: always()
         uses: actions/upload-artifact@v4
