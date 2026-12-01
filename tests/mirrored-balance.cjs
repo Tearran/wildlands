@@ -180,14 +180,18 @@ const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
 const median=a=>a.length?(a.length%2?a[(a.length-1)/2]:(a[a.length/2-1]+a[a.length/2])/2):null;
 const byStarter=starter=> {
   const a=done.filter(g=>g.firstPlayer===starter);
-  return {games:a.length,seat1Wins:a.filter(g=>g.winner==="Seat 1").length,
-    seat2Wins:a.filter(g=>g.winner==="Seat 2").length};
+  const seat1Wins=a.filter(g=>g.winner==="Seat 1").length;
+  const seat2Wins=a.filter(g=>g.winner==="Seat 2").length;
+  const starterWins=starter===0?seat1Wins:seat2Wins;
+  return {games:a.length,seat1Wins,seat2Wins,starterWins,starterWinRate:a.length?starterWins/a.length:null};
 };
 const report={
   generatedAt:new Date().toISOString(),gamesRequested:total,gamesCompleted:done.length,
   incomplete:total-done.length,seat1Wins:seat1,seat2Wins:seat2,
   seat1WinRate:done.length?seat1/done.length:null,
   seat2WinRate:done.length?seat2/done.length:null,
+  firstPlayerWins:done.filter(g=>(g.firstPlayer===0&&g.winner==="Seat 1")||(g.firstPlayer===1&&g.winner==="Seat 2")).length,
+  firstPlayerWinRate:done.length?done.filter(g=>(g.firstPlayer===0&&g.winner==="Seat 1")||(g.firstPlayer===1&&g.winner==="Seat 2")).length/done.length:null,
   seat1Starts:byStarter(0),seat2Starts:byStarter(1),
   averageTurns:mean(turns),medianTurns:median(turns),
   minTurns:turns.length?turns[0]:null,maxTurns:turns.length?turns[turns.length-1]:null,
