@@ -29,6 +29,8 @@ function makeGame(seed, firstPlayer) {
   });
   const w = dom.window;
   w.eval(`cfg.firstPlayer = ${firstPlayer}; cfg.npcLevel = "smart"; cfg.centerMode = "1disc"; cfg.setRule = "wildlands_pm1"; cfg.dRule = "any"; cfg.jokerMode = "symmetric"; cfg.winMode = "2_lock"; cfg.handLimit = 3; cfg.turn1Draw = 2; startNewGame();`);
+  // Rendering is presentation only; suppress it in headless batch tests to keep 100 games fast.
+  w.eval("render = () => {}; inspectCard = () => {}; setNpcStatus = () => {};");
   return { dom, w, timers };
 }
 
