@@ -147,7 +147,7 @@ function countCards(w) {
   return w.eval(`(() => {
     const all = [...G.deck, ...G.hands[0], ...G.hands[1], ...G.discards.flat(),
       ...G.spentStorms, ...G.active.flat().filter(Boolean),
-      ...G.locked.flat(), ...G.reserve.filter(Boolean)];
+      ...G.locked.flat(2), ...G.reserve.filter(Boolean)];
     return { count: all.length, ids: all.map(c => c.id) };
   })()`);
 }
