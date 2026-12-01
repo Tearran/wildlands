@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       games:
-        description: Number of games to simulate
+        description: Number of games to simulate in each experiment
         required: false
         default: "100"
 
@@ -27,14 +27,18 @@ jobs:
           node-version: "22"
       - name: Install test-only browser DOM
         run: npm install --no-save jsdom@26
-      - name: Run balance simulation
+      - name: Run original matchup baseline
         env:
           GAMES: ${{ github.event.inputs.games || '100' }}
         run: node tests/balance.cjs
-      - name: Upload balance report
+      - name: Run mirrored-seat self-play experiment
+        env:
+          GAMES: ${{ github.event.inputs.games || '100' }}
+        run: node tests/mirrored-balance.cjs
+      - name: Upload balance reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: wildlands-balance-report
-          path: test-results/balance-report.json
+          name: wildlands-balance-reports
+          path: test-results/*.json
           if-no-files-found: warn
