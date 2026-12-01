@@ -1,0 +1,40 @@
+name: Wildlands balance baseline
+
+on:
+  push:
+    branches:
+      - testing/balance-baseline
+  workflow_dispatch:
+    inputs:
+      games:
+        description: Number of games to simulate
+        required: false
+        default: "100"
+
+permissions:
+  contents: read
+
+jobs:
+  balance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install test-only browser DOM
+        run: npm install --no-save jsdom@26
+      - name: Run balance simulation
+        env:
+          GAMES: ${{ github.event.inputs.games || '100' }}
+        run: node tests/balance.cjs
+      - name: Upload balance report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wildlands-balance-report
+          path: test-results/balance-report.json
+          if-no-files-found: warn
