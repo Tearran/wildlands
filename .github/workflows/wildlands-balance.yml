@@ -9,7 +9,7 @@ on:
       games:
         description: Number of games to simulate in each experiment
         required: false
-        default: "200"
+        default: "1000"
 
 permissions:
   contents: read
@@ -33,7 +33,7 @@ jobs:
         run: node tests/balance.cjs
       - name: Run mirrored-seat self-play experiment
         env:
-          GAMES: ${{ github.event.inputs.games || '200' }}
+          GAMES: ${{ github.event.inputs.games || '1000' }}
         run: node tests/mirrored-balance.cjs
       - name: Upload balance reports
         if: always()
