@@ -4,8 +4,6 @@ const { JSDOM } = require("jsdom");
 
 const GAME_FILE = path.join(__dirname, "..", "game.html");
 const HTML = fs.readFileSync(GAME_FILE, "utf8");
-const SCRIPT = HTML.match(/<script>([\\s\\S]*?)<\\/script>/i)?.[1];
-if (!SCRIPT) throw new Error("Could not locate the game's inline script.");
 
 function seededRandom(seed) {
   let state = seed >>> 0;
@@ -93,7 +91,7 @@ function playPlayer0(w) {
           if (storm) {
             const idx = opp.findIndex(t => t && canDisruptTarget(storm, t, cfg.dRule));
             G.selSource = "hand"; G.selectedId = storm.id;
-            playerDisruptTarget(idx); played = true;
+            playerDisruptTarget(idx); played = G.phase !== "PLAY";
           }
         }
       }
