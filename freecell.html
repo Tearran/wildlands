@@ -31,11 +31,11 @@
     --suit-H: #b54534;
     --suit-D: #c46b1a;
 
-    /* Card sizing tuned for 8-column FreeCell on a single screen */
-    --card-aspect: 0.92;
-    --card-h: clamp(72px, 14.2dvh, 118px);
-    --card-w: min(calc(var(--card-h) * var(--card-aspect)), 108px);
-    --cascade-step: clamp(22px, 3.6dvh, 30px);
+    /* Card sizing tuned for 8-column FreeCell with large readable art & numbers */
+    --card-max-w: 172px;
+    --top-card-h: clamp(76px, 16.5dvh, 152px);
+    --card-h: clamp(88px, 20.5dvh, 188px);
+    --cascade-step: clamp(26px, 4.1dvh, 36px);
   }
 
   * { box-sizing: border-box; }
@@ -123,10 +123,9 @@
     flex: 1;
     min-height: 0;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) clamp(200px, 22vw, 275px);
-    gap: clamp(6px, 0.9vw, 12px);
-    padding: clamp(5px, 0.8dvh, 10px) clamp(8px, 1.1vw, 14px);
-    max-width: 1600px;
+    grid-template-columns: minmax(0, 1fr) clamp(200px, 20vw, 265px);
+    gap: clamp(4px, 0.6vw, 8px);
+    padding: clamp(4px, 0.55dvh, 7px) clamp(5px, 0.7vw, 10px);
     width: 100%;
     margin: 0 auto;
     position: relative;
@@ -144,11 +143,11 @@
     min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: clamp(6px, 1.1dvh, 12px);
+    gap: clamp(4px, 0.75dvh, 8px);
     background: radial-gradient(ellipse at 50% 42%, rgba(56, 46, 32, 0.55) 0%, rgba(20, 26, 22, 0.92) 74%);
     border: 2px solid #3c3426;
-    border-radius: 14px;
-    padding: clamp(6px, 1.1dvh, 12px) clamp(8px, 1.2vw, 14px);
+    border-radius: 12px;
+    padding: clamp(5px, 0.75dvh, 9px) clamp(6px, 0.8vw, 10px);
     box-shadow: inset 0 0 50px rgba(0,0,0,0.55), 0 10px 28px rgba(0,0,0,0.45);
     overflow: hidden;
   }
@@ -158,10 +157,14 @@
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr)) auto repeat(4, minmax(0, 1fr));
     align-items: center;
-    gap: clamp(4px, 0.7vw, 10px);
-    padding-bottom: clamp(4px, 0.8dvh, 8px);
+    gap: clamp(3px, 0.55vw, 8px);
+    padding-bottom: clamp(4px, 0.6dvh, 7px);
     border-bottom: 1px solid rgba(224, 159, 62, 0.16);
     flex-shrink: 0;
+  }
+  .top-row .card,
+  .top-row .card-slot {
+    height: var(--top-card-h);
   }
   .top-center {
     display: flex;
@@ -219,21 +222,21 @@
     min-height: 0;
     display: grid;
     grid-template-columns: repeat(8, minmax(0, 1fr));
-    gap: clamp(4px, 0.8vw, 10px);
+    gap: clamp(3px, 0.55vw, 8px);
     align-items: start;
     overflow-y: auto;
     overflow-x: hidden;
     padding-top: 2px;
-    padding-bottom: 8px;
+    padding-bottom: 6px;
   }
   .tableau-col {
     display: flex;
     flex-direction: column;
     align-items: center;
     min-width: 0;
-    min-height: calc(var(--card-h) + 12px);
+    min-height: calc(var(--card-h) + 8px);
     border-radius: 8px;
-    padding: 2px 1px;
+    padding: 1px;
     transition: background 0.14s, box-shadow 0.14s;
   }
   .tableau-col.drop-target {
@@ -261,7 +264,7 @@
   /* CARD & SLOT STYLING (matching game.html) */
   .card {
     width: 100%;
-    max-width: var(--card-w);
+    max-width: var(--card-max-w);
     height: var(--card-h);
     border-radius: 7px;
     background: #ffffff;
@@ -308,10 +311,10 @@
     flex-shrink: 0; overflow: hidden;
   }
   .card-rank-corner {
-    display: inline-flex; align-items: center; gap: 2px;
+    display: inline-flex; align-items: center; gap: 3px;
     background: #ffffff; color: #1a1f1b; font-weight: 900;
-    padding: 2px 4px; border-right: 1px solid #1b221c;
-    font-size: clamp(0.62rem, 1.5dvh, 0.84rem); line-height: 1; flex-shrink: 0;
+    padding: 2px 6px; border-right: 1px solid #1b221c;
+    font-size: clamp(0.76rem, 1.9dvh, 1.1rem); line-height: 1.05; flex-shrink: 0;
   }
   .suit-svg { width: 0.92em; height: 0.92em; display: inline-block; vertical-align: middle; flex-shrink: 0; }
 
@@ -354,14 +357,14 @@
   .suit-D .poker-pip { color: var(--suit-D); }
 
   .card-name {
-    padding: 2px 3px; font-size: clamp(0.44rem, 1.05dvh, 0.6rem); font-weight: 700; text-align: center;
-    line-height: 1.1; background: #2d3a2e; border: 1px solid #1b221c; border-radius: 0 0 3px 3px;
+    padding: 2px 4px; font-size: clamp(0.52rem, 1.2dvh, 0.72rem); font-weight: 700; text-align: center;
+    line-height: 1.12; background: #2d3a2e; border: 1px solid #1b221c; border-radius: 0 0 3px 3px;
     color: #f4efe4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0;
   }
 
   .card-slot {
     width: 100%;
-    max-width: var(--card-w);
+    max-width: var(--card-max-w);
     height: var(--card-h);
     border-radius: 8px;
     border: 2px dashed #3e4c42;
@@ -562,6 +565,8 @@
     <button id="btnUndo" title="Undo last move (Z / Ctrl+Z)" disabled>Undo</button>
     <button id="btnHint" title="Highlight a legal move (H)">Hint</button>
     <button id="btnAutoFinish" class="btn-amber" title="Auto-complete solved foundations" style="display:none;">Auto-Finish</button>
+    <button id="btnDrawer" class="btn-blue" title="Hide or Show Field Guide">📖 Hide Guide</button>
+    <button id="btnFullscreen" title="Toggle Fullscreen">⛶ Full</button>
     <div class="menu-wrap">
       <button id="btnMenu" aria-expanded="false" aria-controls="menuDropdown">☰ Menu</button>
       <div class="menu-dropdown" id="menuDropdown">
@@ -1406,6 +1411,7 @@ function render() {
   document.getElementById("btnAutoFound").textContent = `Auto-Foundation: ${cfg.autoFound ? "ON" : "OFF"}`;
   document.getElementById("btnSound").textContent = cfg.sound ? "🔊 Sound: ON" : "🔇 Sound: OFF";
   document.getElementById("btnToggleGuide").textContent = `Field Guide: ${cfg.showGuide ? "ON" : "OFF"}`;
+  document.getElementById("btnDrawer").textContent = cfg.showGuide ? "📖 Hide Guide" : "📖 Guide";
   document.getElementById("mainLayout").classList.toggle("guide-hidden", !cfg.showGuide);
 
   const selCards = getSelectionCards();
@@ -1514,7 +1520,7 @@ function render() {
       stack.className = "col-stack";
       // Compress cascade step slightly on tall columns so everything stays visible
       if (col.length > 10) {
-        stack.style.setProperty("--col-step", "clamp(17px, 2.5dvh, 23px)");
+        stack.style.setProperty("--col-step", "clamp(20px, 2.9dvh, 27px)");
       }
       col.forEach((card, cardIdx) => {
         const isSel = G.sel && G.sel.type === "tab" && G.sel.index === cIdx && cardIdx >= G.sel.cardIdx;
@@ -1575,6 +1581,24 @@ document.getElementById("btnToggleGuide").addEventListener("click", () => {
   cfg.showGuide = !cfg.showGuide;
   render();
 });
+document.getElementById("btnDrawer").addEventListener("click", () => {
+  cfg.showGuide = !cfg.showGuide;
+  render();
+});
+
+const btnFullscreen = document.getElementById("btnFullscreen");
+function syncFullscreenBtn() {
+  btnFullscreen.textContent = document.fullscreenElement ? "⛶ Exit" : "⛶ Full";
+}
+btnFullscreen.addEventListener("click", async () => {
+  try {
+    if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+    else await document.exitFullscreen();
+  } catch (err) { /* ignore if browser blocks fullscreen */ }
+  syncFullscreenBtn();
+});
+document.addEventListener("fullscreenchange", syncFullscreenBtn);
+
 document.getElementById("btnGoWildlands").addEventListener("click", () => {
   window.location.href = "./game.html";
 });
