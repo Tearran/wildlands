@@ -835,8 +835,8 @@
     <div class="setting-row">
       <label for="optPlayMode">Plays Per Turn</label>
       <select id="optPlayMode">
-        <option value="one" selected>1 Card per Turn (Default)</option>
-        <option value="per_suit">Up to 1 per Suit (♠ ♣ ♥ ♦) — Must play ≥ 1</option>
+        <option value="one">1 Card per Turn</option>
+        <option value="per_suit" selected>Up to 1 per Suit (♠ ♣ ♥ ♦) — Must play ≥ 1</option>
       </select>
     </div>
 
@@ -1087,7 +1087,7 @@ let cfg = {
   winMode: "2_lock",       // First to 2 Complete Sets!
   handLimit: 3,
   turn1Draw: 2,            // Always Draw 2 by default
-  playMode: "one",         // "one" (default) | "per_suit"
+  playMode: "per_suit",    // "per_suit" (default) | "one"
   npcLevel: "smart",
   firstPlayer: 0,
   cardStyle: "art",
