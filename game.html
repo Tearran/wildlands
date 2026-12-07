@@ -168,6 +168,12 @@
     height: clamp(46px, 13dvh, 102px);
     width: calc(clamp(46px, 13dvh, 102px) * var(--card-aspect));
   }
+  .hs-draw-col .draw-deck-btn {
+    margin-top: 3px;
+    width: 100%;
+    padding: 3px 6px;
+    font-size: clamp(0.6rem, 1.2dvh, 0.74rem);
+  }
   .market-row {
     display: flex;
     flex-direction: column;
@@ -1922,6 +1928,15 @@ function renderCenter() {
     });
   }
   deckCol.appendChild(deckDiv);
+  if (canDraw) {
+    const drawBtn = document.createElement("button");
+    drawBtn.className = "btn-blue draw-deck-btn";
+    drawBtn.textContent = G.drawsLeft >= 2 ? "Draw 2" : "Draw 1";
+    drawBtn.title = G.drawsLeft >= 2 ? "Draw 2 cards from the Draw Deck" : "Draw 1 card from the Draw Deck";
+    drawBtn.dataset.focusKey = "draw-deck-btn";
+    drawBtn.addEventListener("click", () => playerDrawDeck(G.drawsLeft));
+    deckCol.appendChild(drawBtn);
+  }
   row.appendChild(deckCol);
 
   const div1 = document.createElement("div");
@@ -2168,11 +2183,6 @@ function render() {
       const srcTxt = is2DiscMode() ? "the <em>Draw Deck</em> or <em>Discard Pile A / B</em>" : "the <em>Draw Deck</em> or <em>Discard Pile</em>";
       prompt.innerHTML = `<strong>Draw Phase:</strong> Draw <strong>${G.drawsLeft}</strong> card${G.drawsLeft > 1 ? "s" : ""} from ${srcTxt}.`;
     }
-    const bDeck = document.createElement("button");
-    bDeck.className = "btn-blue";
-    bDeck.textContent = G.drawsLeft >= 2 ? "Draw 2 From Deck" : "Draw 1 From Deck";
-    bDeck.addEventListener("click", () => playerDrawDeck(G.drawsLeft));
-    btns.appendChild(bDeck);
   } else if (G.phase === "DISCARD" && G.turn === 0) {
     const needDrop = G.hands[0].length - cfg.handLimit;
     prompt.innerHTML = `<strong>Discard Phase:</strong> Click <strong>${needDrop}</strong> card${needDrop > 1 ? "s" : ""} in your hand to discard down to ${cfg.handLimit}.`;
