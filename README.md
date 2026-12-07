@@ -10,7 +10,7 @@
 
 This repository includes:
 * [`game.html`](./game.html) — Standalone **2-player vs. NPC tabletop game** built with all 52 Tonto Basin Alpha cards, SVG artwork, a live **Field Guide Inspector**, and a **Classic Poker** card-face toggle. *(Note: [`play.html`](./play.html) is deprecated and redirects to `game.html`.)*
-* [`multiplayer.html`](./multiplayer.html) — **2-player network multiplayer** over WebRTC peer-to-peer so you can play with a friend using a Room Code / Invite Link (PeerJS) or Direct P2P Offer/Answer codes (no server required).
+* [`multiplayer.html`](./multiplayer.html) — **2-player network multiplayer** over WebRTC peer-to-peer so you can play with a friend using a Room Code / Invite Link (PeerJS) or Direct P2P Offer/Answer codes (no signaling server required).
 
 The tabletop places both ecosystems above your larger, fanned hand, with phase controls in the right sidebar. Scroll the hand horizontally if it doesn't fit; hover, focus, or tap a card to inspect it. **Hide Guide** hides the field guide while keeping the phase controls available.
 

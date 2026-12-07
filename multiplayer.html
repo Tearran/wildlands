@@ -852,7 +852,7 @@
     <div class="setting-row">
       <label for="optPlayMode">Plays Per Turn</label>
       <select id="optPlayMode">
-        <option value="one">1 Card per Turn</option>
+        <option value="one">1 Card per Turn (+1 Play on first ♦)</option>
         <option value="per_suit" selected>Up to 1 per Suit (♠ ♣ ♥ ♦) — Must play ≥ 1</option>
       </select>
     </div>
@@ -996,11 +996,20 @@ const UI = {
   lastOppMoveSeq: 0
 };
 
+function loadSavedName() {
+  try { return localStorage.getItem("wildlands_mp_name") || "Player"; }
+  catch { return "Player"; }
+}
+function saveName(name) {
+  try { localStorage.setItem("wildlands_mp_name", name); } catch {}
+}
+
 const NET = {
   role: null,
   myIdx: 0,
   status: "disconnected",
-  myName: localStorage.getItem("wildlands_mp_name") || "Player",
+  handshakeDone: false,
+  myName: loadSavedName(),
   oppName: "Friend",
   roomCode: "",
   peer: null,
@@ -1238,7 +1247,11 @@ function hostStartNewGame() {
     : [null, null];
 
   const names = [NET.myName || "Host", NET.oppName || "Friend"];
+  const matchId = (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function")
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
   G = {
+    matchId,
     deck, discards,
     spentStorms: [],
     nextDiscardPile: 0,
@@ -1299,8 +1312,12 @@ function hostNextDiscardTargetIdx() {
   return G.nextDiscardPile;
 }
 
+function isPersonalWild(card) {
+  return !!card && (card.id === "JP0" || card.id === "JP1");
+}
+
 function hostPutToDiscard(card) {
-  if (!card) return;
+  if (!card || isPersonalWild(card)) return;
   if (is2DiscMode()) {
     const idx = hostNextDiscardTargetIdx();
     G.discards[idx].push(card);
@@ -1438,9 +1455,12 @@ function hostApplyAction(p, act) {
 
   else if (act.type === "drawDiscard") {
     if (G.phase !== "DRAW" || G.drawsLeft <= 0) return;
-    const pi = act.pileIdx || 0;
+    const pi = act.pileIdx;
+    const maxPile = is2DiscMode() ? 1 : 0;
+    if (!Number.isInteger(pi) || pi < 0 || pi > maxPile) return;
     const top = hostTopOfDiscard(pi);
     if (!top || !canPickFromDiscard(top)) return;
+    if (typeof act.cardId !== "string" || top.id !== act.cardId) return;
     G.lastDiscardedPile = -1;
     G.discards[pi].pop();
     G.hands[p].push(top);
@@ -1493,6 +1513,7 @@ function hostApplyAction(p, act) {
   else if (act.type === "disrupt") {
     if (G.phase !== "PLAY") return;
     const slotIdx = act.slotIdx;
+    if (!Number.isInteger(slotIdx) || slotIdx < 0 || slotIdx > 2) return;
     const opp = 1 - p;
     const tgt = G.active[opp][slotIdx];
     if (!tgt) return;
@@ -1511,7 +1532,7 @@ function hostApplyAction(p, act) {
     if (isDisturbance(atk)) G.spentStorms.push(atk);
     else hostPutToDiscard(atk);
     G.active[opp][slotIdx] = null;
-    G.spentStorms.push(tgt);
+    if (!isPersonalWild(tgt)) G.spentStorms.push(tgt);
     G.breaks++;
     sfx = "disturb";
     G.suitsPlayedThisTurn.push("D");
@@ -1603,6 +1624,7 @@ function hasAnyPlayFor(p) {
 function buildSanitizedViewFor(viewerIdx, sfxEvent = null) {
   const oppIdx = 1 - viewerIdx;
   return {
+    matchId: G.matchId,
     viewerIdx,
     names: [NET.myName || "Host", NET.oppName || "Friend"],
     cfg: {
@@ -1667,7 +1689,8 @@ function dispatchAction(act) {
   if (NET.role === "host") {
     hostApplyAction(0, act);
   } else if (NET.role === "guest") {
-    netSend({ type: "action", action: act });
+    const payload = Object.assign({}, act, { matchId: V ? V.matchId : "" });
+    netSend({ type: "action", action: payload });
   }
 }
 
@@ -1742,7 +1765,7 @@ function playerClickDiscardPile(pileIdx) {
 
   if (V.phase === "DRAW" && V.drawsLeft > 0) {
     UI.flashNotice = null;
-    dispatchAction({ type: "drawDiscard", pileIdx });
+    dispatchAction({ type: "drawDiscard", pileIdx, cardId: card.id });
   } else if (V.phase === "PLAY") {
     SFX.select();
     const src = pileIdx === 0 ? "discard0" : "discard1";
@@ -1881,7 +1904,9 @@ function sanitizeIncomingState(raw) {
     : ["Host", "Friend"];
   const mapBoard = b => Array.isArray(b) ? [0, 1, 2].map(i => resolveTrustedCard(b[i])) : [null, null, null];
   const mapLocked = l => Array.isArray(l) ? l.map(s => resolveCardArray(s).slice(0, 3)) : [];
-  const discards = Array.isArray(raw.discards) ? raw.discards.map(resolveCardArray) : [[]];
+  const expectedPiles = (safeCfg.centerMode === "2disc" || safeCfg.centerMode === "2disc_all") ? 2 : 1;
+  if (!Array.isArray(raw.discards) || raw.discards.length !== expectedPiles) return null;
+  const discards = raw.discards.map(resolveCardArray);
   const reserve = Array.isArray(raw.reserve) ? [resolveTrustedCard(raw.reserve[0]), resolveTrustedCard(raw.reserve[1])] : [null, null];
   const logs = Array.isArray(raw.logs)
     ? raw.logs.slice(0, 50).map(item => ({
@@ -1903,6 +1928,7 @@ function sanitizeIncomingState(raw) {
     : [];
   const validSfx = ["draw", "select", "play", "overwrite", "discard", "disturb", "refresh", "pass", "warn", "shuffle", "setComplete", "win", "lose"];
   return {
+    matchId: typeof raw.matchId === "string" ? raw.matchId.slice(0, 64) : "",
     viewerIdx,
     names,
     cfg: safeCfg,
@@ -2138,8 +2164,32 @@ function render() {
   document.getElementById("btnSound").textContent = cfg.sound ? "🔊 Sound: ON" : "🔇 Sound: OFF";
 
   if (!V) {
+    document.getElementById("modeBadge").textContent = "2P Network · Waiting for Friend";
+    document.getElementById("scoreYou").textContent = `${NET.myName || "You"}: 0/${targetSetsCount()}`;
+    document.getElementById("scoreOpp").textContent = "Friend: 0/" + targetSetsCount();
+    document.getElementById("roundPill").textContent = "Round 1";
     document.getElementById("phaseBanner").textContent = "WAITING FOR FRIEND";
     document.getElementById("phaseBanner").className = "phase-banner phase-WAIT";
+    document.getElementById("winBanner").className = "win-banner";
+    document.getElementById("oppHeroName").textContent = "Friend";
+    document.getElementById("oppHandCount").textContent = "Hand: 0";
+    document.getElementById("oppHandBacks").innerHTML = "";
+    document.getElementById("oppStatusChip").textContent = "Not Connected";
+    document.getElementById("oppStatusChip").className = "hint-chip";
+    document.getElementById("oppLastMove").textContent = "Open the Network Lobby to invite a friend!";
+    document.getElementById("oppActive").innerHTML = "";
+    document.getElementById("oppLocked").innerHTML = "";
+    document.getElementById("youActive").innerHTML = "";
+    document.getElementById("youLocked").innerHTML = "";
+    document.getElementById("centerRow").innerHTML = "";
+    document.getElementById("youHand").innerHTML = "";
+    document.getElementById("youHandMeta").textContent = `Hand: 0 / ${cfg.handLimit}`;
+    document.getElementById("youNeedHint").textContent = "Fill ♠, ♣, ♥ within ±1";
+    document.getElementById("oppReserveWrap").style.display = "none";
+    document.getElementById("youReserveWrap").style.display = "none";
+    document.getElementById("actionPrompt").textContent = "Connect with a friend in the Network Lobby to start playing!";
+    document.getElementById("actionButtons").innerHTML = "";
+    document.getElementById("logList").innerHTML = "";
     return;
   }
 
@@ -2509,16 +2559,18 @@ function handleNetMessage(raw) {
   if (!msg || !msg.type) return;
 
   if (msg.type === "hello") {
+    if (NET.handshakeDone) return;
+    NET.handshakeDone = true;
     NET.oppName = (msg.name || "Friend").slice(0, 20);
     if (NET.role === "host") {
       setLobbyStatus(`Connected with ${NET.oppName}! Dealing game...`, "good");
       document.getElementById("btnDisconnect").style.display = "inline-block";
-      document.getElementById("lobbyModal").classList.remove("open");
+      closeModal("lobbyModal");
       hostStartNewGame();
     } else {
       setLobbyStatus(`Connected to ${NET.oppName}! Waiting for deal...`, "good");
       document.getElementById("btnDisconnect").style.display = "inline-block";
-      document.getElementById("lobbyModal").classList.remove("open");
+      closeModal("lobbyModal");
     }
     updateConnPill();
   }
@@ -2536,6 +2588,8 @@ function handleNetMessage(raw) {
     render();
   }
   else if (msg.type === "action" && NET.role === "host") {
+    if (!G || !msg.action || typeof msg.action !== "object") return;
+    if (msg.action.matchId !== G.matchId) return;
     hostApplyAction(1, msg.action);
   }
 }
@@ -2544,13 +2598,18 @@ function onChannelOpen(role) {
   NET.role = role;
   NET.myIdx = role === "host" ? 0 : 1;
   NET.status = "connected";
+  NET.handshakeDone = false;
   NET.myName = document.getElementById("inpPlayerName").value.trim() || (role === "host" ? "Host" : "Guest");
-  localStorage.setItem("wildlands_mp_name", NET.myName);
+  saveName(NET.myName);
   netSend({ type: "hello", name: NET.myName });
   updateConnPill();
 }
 
 function onChannelClose() {
+  NET.conn = null;
+  NET.dc = null;
+  NET.pc = null;
+  NET.handshakeDone = false;
   NET.status = "disconnected";
   setLobbyStatus("Connection closed. Reopen a room or reconnect.", "err");
   document.getElementById("btnDisconnect").style.display = "none";
@@ -2565,10 +2624,15 @@ function disconnectAll() {
   NET.conn = null; NET.peer = null; NET.dc = null; NET.pc = null;
   NET.status = "disconnected";
   NET.role = null;
+  NET.handshakeDone = false;
+  NET.oppName = "Friend";
+  G = null;
+  V = null;
+  clearLocalSelection();
   document.getElementById("hostRoomInfo").style.display = "none";
   document.getElementById("btnDisconnect").style.display = "none";
   setLobbyStatus("Disconnected.", "");
-  updateConnPill();
+  render();
 }
 
 function genRoomCode() {
@@ -2604,15 +2668,17 @@ function createPeerHost() {
   });
 
   peer.on("connection", (conn) => {
-    if (NET.conn && NET.conn.open) { conn.close(); return; }
+    if (NET.peer !== peer) { try { conn.close(); } catch {} return; }
+    if (NET.conn) { try { conn.close(); } catch {} return; }
     NET.conn = conn;
-    conn.on("open", () => onChannelOpen("host"));
-    conn.on("data", handleNetMessage);
-    conn.on("close", onChannelClose);
-    conn.on("error", () => onChannelClose());
+    conn.on("open", () => { if (NET.conn === conn) onChannelOpen("host"); });
+    conn.on("data", (d) => { if (NET.conn === conn) handleNetMessage(d); });
+    conn.on("close", () => { if (NET.conn === conn) onChannelClose(); });
+    conn.on("error", () => { if (NET.conn === conn) onChannelClose(); });
   });
 
   peer.on("error", (err) => {
+    if (NET.peer !== peer) return;
     setLobbyStatus(`Signaling error: ${err.type || err.message}. Try again or use Direct P2P.`, "err");
     NET.status = "disconnected";
     updateConnPill();
@@ -2635,15 +2701,19 @@ function joinPeerRoom(codeInput) {
   NET.peer = peer;
 
   peer.on("open", () => {
+    if (NET.peer !== peer) return;
     const conn = peer.connect(code, { reliable: true });
     NET.conn = conn;
-    conn.on("open", () => onChannelOpen("guest"));
-    conn.on("data", handleNetMessage);
-    conn.on("close", onChannelClose);
-    conn.on("error", () => setLobbyStatus("Could not reach host. Check the Room Code or use Direct P2P.", "err"));
+    conn.on("open", () => { if (NET.conn === conn) onChannelOpen("guest"); });
+    conn.on("data", (d) => { if (NET.conn === conn) handleNetMessage(d); });
+    conn.on("close", () => { if (NET.conn === conn) onChannelClose(); });
+    conn.on("error", () => {
+      if (NET.conn === conn) setLobbyStatus("Could not reach host. Check the Room Code or use Direct P2P.", "err");
+    });
   });
 
   peer.on("error", (err) => {
+    if (NET.peer !== peer) return;
     setLobbyStatus(`Connection error: ${err.type || err.message}`, "err");
     NET.status = "disconnected";
     updateConnPill();
@@ -2655,10 +2725,10 @@ const RTC_CFG = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls:
 
 function gatherIceComplete(pc) {
   return new Promise(resolve => {
-    if (pc.iceGatheringState === "complete") { resolve(); return; }
-    const timer = setTimeout(resolve, 2500);
+    if (pc.iceGatheringState === "complete") { resolve(true); return; }
+    const timer = setTimeout(() => resolve(pc.iceGatheringState === "complete"), 2500);
     pc.onicegatheringstatechange = () => {
-      if (pc.iceGatheringState === "complete") { clearTimeout(timer); resolve(); }
+      if (pc.iceGatheringState === "complete") { clearTimeout(timer); resolve(true); }
     };
   });
 }
@@ -2668,6 +2738,8 @@ function decodeSdp(str) { return JSON.parse(decodeURIComponent(escape(atob(str.t
 
 async function manualCreateOffer() {
   disconnectAll();
+  document.getElementById("txtManualOut").value = "";
+  document.getElementById("btnCopyManualOut").disabled = true;
   NET.status = "connecting";
   updateConnPill();
   setLobbyStatus("Gathering network candidates for Invite Code...", "warn");
@@ -2676,15 +2748,21 @@ async function manualCreateOffer() {
   NET.role = "host";
   const dc = pc.createDataChannel("wildlands", { ordered: true });
   NET.dc = dc;
-  dc.onopen = () => onChannelOpen("host");
-  dc.onmessage = e => handleNetMessage(e.data);
-  dc.onclose = onChannelClose;
+  dc.onopen = () => { if (NET.dc === dc) onChannelOpen("host"); };
+  dc.onmessage = e => { if (NET.dc === dc) handleNetMessage(e.data); };
+  dc.onclose = () => { if (NET.dc === dc) onChannelClose(); };
 
   const offer = await pc.createOffer();
   await pc.setLocalDescription(offer);
-  await gatherIceComplete(pc);
+  const complete = await gatherIceComplete(pc);
+  if (NET.pc !== pc) return;
   document.getElementById("txtManualOut").value = encodeSdp(pc.localDescription);
-  setLobbyStatus("Invite Code ready! Copy it to your friend, then paste their Reply Code below.", "good");
+  document.getElementById("btnCopyManualOut").disabled = false;
+  if (complete) {
+    setLobbyStatus("Invite Code ready! Copy it to your friend, then paste their Reply Code below.", "good");
+  } else {
+    setLobbyStatus("ICE gathering timed out — Invite Code may be incomplete behind a strict firewall. You can still try copying it.", "warn");
+  }
 }
 
 async function manualCreateAnswer() {
@@ -2693,23 +2771,33 @@ async function manualCreateAnswer() {
   try {
     const offer = decodeSdp(raw);
     disconnectAll();
+    document.getElementById("txtManualOut").value = "";
+    document.getElementById("btnCopyManualOut").disabled = true;
     NET.status = "connecting";
     updateConnPill();
     const pc = new RTCPeerConnection(RTC_CFG);
     NET.pc = pc;
     NET.role = "guest";
     pc.ondatachannel = (ev) => {
-      NET.dc = ev.channel;
-      NET.dc.onopen = () => onChannelOpen("guest");
-      NET.dc.onmessage = e => handleNetMessage(e.data);
-      NET.dc.onclose = onChannelClose;
+      if (NET.pc !== pc) return;
+      const dc = ev.channel;
+      NET.dc = dc;
+      dc.onopen = () => { if (NET.dc === dc) onChannelOpen("guest"); };
+      dc.onmessage = e => { if (NET.dc === dc) handleNetMessage(e.data); };
+      dc.onclose = () => { if (NET.dc === dc) onChannelClose(); };
     };
     await pc.setRemoteDescription(offer);
     const ans = await pc.createAnswer();
     await pc.setLocalDescription(ans);
-    await gatherIceComplete(pc);
+    const complete = await gatherIceComplete(pc);
+    if (NET.pc !== pc) return;
     document.getElementById("txtManualOut").value = encodeSdp(pc.localDescription);
-    setLobbyStatus("Reply Code ready! Copy it back to the Host and wait a moment.", "good");
+    document.getElementById("btnCopyManualOut").disabled = false;
+    if (complete) {
+      setLobbyStatus("Reply Code ready! Copy it back to the Host and wait a moment.", "good");
+    } else {
+      setLobbyStatus("ICE gathering timed out — Reply Code may be incomplete behind a strict firewall. You can still try copying it.", "warn");
+    }
   } catch (err) {
     setLobbyStatus("Invalid Invite Code: " + err.message, "err");
   }
@@ -2728,11 +2816,82 @@ async function manualAcceptCode() {
   }
 }
 
+// === MODAL FOCUS MANAGEMENT ===
+const MODAL_IDS = ["lobbyModal", "settingsModal", "rulesModal", "logModal"];
+let lastModalOpener = null;
+
+function syncPageInert() {
+  const anyOpen = MODAL_IDS.some(id => document.getElementById(id).classList.contains("open"));
+  const hdr = document.querySelector("header");
+  const lay = document.getElementById("mainLayout");
+  if (hdr) hdr.inert = anyOpen;
+  if (lay) lay.inert = anyOpen;
+}
+
+function getModalFocusable(modalBackdrop) {
+  return [...modalBackdrop.querySelectorAll(
+    'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'
+  )].filter(el => el.offsetParent !== null);
+}
+
+function openModal(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (!MODAL_IDS.some(mid => document.getElementById(mid).classList.contains("open"))) {
+    lastModalOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  }
+  const dlg = el.querySelector(".modal");
+  if (dlg) { dlg.setAttribute("role", "dialog"); dlg.setAttribute("aria-modal", "true"); }
+  el.classList.add("open");
+  syncPageInert();
+  const focusables = getModalFocusable(el);
+  if (focusables.length) focusables[0].focus({ preventScroll: true });
+}
+
+function closeModal(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.remove("open");
+  syncPageInert();
+  const stillOpen = MODAL_IDS.map(mid => document.getElementById(mid)).find(m => m.classList.contains("open"));
+  if (stillOpen) {
+    const focusables = getModalFocusable(stillOpen);
+    if (focusables.length) focusables[0].focus({ preventScroll: true });
+  } else if (lastModalOpener && document.contains(lastModalOpener)) {
+    lastModalOpener.focus({ preventScroll: true });
+    lastModalOpener = null;
+  }
+}
+
+document.addEventListener("keydown", e => {
+  const openBackdrops = MODAL_IDS.map(id => document.getElementById(id)).filter(m => m.classList.contains("open"));
+  if (openBackdrops.length === 0) return;
+  const topModal = openBackdrops[openBackdrops.length - 1];
+  if (e.key === "Escape") {
+    e.preventDefault();
+    closeModal(topModal.id);
+    return;
+  }
+  if (e.key === "Tab") {
+    const focusables = getModalFocusable(topModal);
+    if (focusables.length === 0) { e.preventDefault(); return; }
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
+});
+
 // === UI WIRING ===
 document.getElementById("inpPlayerName").value = NET.myName;
 document.getElementById("inpPlayerName").addEventListener("input", e => {
   NET.myName = e.target.value.trim() || "Player";
-  localStorage.setItem("wildlands_mp_name", NET.myName);
+  saveName(NET.myName);
 });
 
 document.querySelectorAll(".tab-btn").forEach(btn => {
@@ -2762,10 +2921,10 @@ document.getElementById("btnCopyManualOut").addEventListener("click", () => {
 });
 document.getElementById("btnDisconnect").addEventListener("click", disconnectAll);
 
-const openLobby = () => document.getElementById("lobbyModal").classList.add("open");
+const openLobby = () => openModal("lobbyModal");
 document.getElementById("btnLobby").addEventListener("click", openLobby);
 document.getElementById("btnMenuLobby").addEventListener("click", () => { closeMenu(); openLobby(); });
-document.getElementById("btnCloseLobby").addEventListener("click", () => document.getElementById("lobbyModal").classList.remove("open"));
+document.getElementById("btnCloseLobby").addEventListener("click", () => closeModal("lobbyModal"));
 
 const mainLayout = document.getElementById("mainLayout");
 const btnDrawer = document.getElementById("btnDrawer");
@@ -2828,12 +2987,12 @@ function openSettingsModal() {
   document.getElementById("settingsNote").textContent = isGuest
     ? "Only the Host can change rules or deal a new game."
     : "Host controls the match rules. Starting a new game deals immediately for both players.";
-  document.getElementById("settingsModal").classList.add("open");
+  openModal("settingsModal");
 }
 document.getElementById("btnSettings").addEventListener("click", openSettingsModal);
 document.getElementById("btnHostRules").addEventListener("click", openSettingsModal);
 document.getElementById("btnChangeRules").addEventListener("click", openSettingsModal);
-document.getElementById("btnCloseSettings").addEventListener("click", () => document.getElementById("settingsModal").classList.remove("open"));
+document.getElementById("btnCloseSettings").addEventListener("click", () => closeModal("settingsModal"));
 document.getElementById("btnStartNew").addEventListener("click", () => {
   if (NET.role === "guest") return;
   cfg.centerMode = document.getElementById("optCenterMode").value;
@@ -2845,15 +3004,15 @@ document.getElementById("btnStartNew").addEventListener("click", () => {
   cfg.firstPlayer = parseInt(document.getElementById("optFirst").value, 10);
   cfg.turn1Draw = parseInt(document.getElementById("optTurn1Nerf").value, 10);
   cfg.playMode = document.getElementById("optPlayMode").value;
-  document.getElementById("settingsModal").classList.remove("open");
+  closeModal("settingsModal");
   if (NET.status === "connected" && NET.role === "host") hostStartNewGame();
 });
 
 document.getElementById("btnRematch").addEventListener("click", () => {
   dispatchAction({ type: "rematch" });
 });
-document.getElementById("btnLog").addEventListener("click", () => document.getElementById("logModal").classList.add("open"));
-document.getElementById("btnCloseLog").addEventListener("click", () => document.getElementById("logModal").classList.remove("open"));
+document.getElementById("btnLog").addEventListener("click", () => openModal("logModal"));
+document.getElementById("btnCloseLog").addEventListener("click", () => closeModal("logModal"));
 
 const btnFullscreen = document.getElementById("btnFullscreen");
 function syncFullscreenBtn() {
@@ -2868,13 +3027,14 @@ btnFullscreen.addEventListener("click", async () => {
 });
 document.addEventListener("fullscreenchange", syncFullscreenBtn);
 
-document.getElementById("btnRules").addEventListener("click", () => document.getElementById("rulesModal").classList.add("open"));
-document.getElementById("btnCloseRules").addEventListener("click", () => document.getElementById("rulesModal").classList.remove("open"));
-["settingsModal", "rulesModal", "logModal", "lobbyModal"].forEach(id => {
+document.getElementById("btnRules").addEventListener("click", () => openModal("rulesModal"));
+document.getElementById("btnCloseRules").addEventListener("click", () => closeModal("rulesModal"));
+MODAL_IDS.forEach(id => {
   document.getElementById(id).addEventListener("click", e => {
-    if (e.target.id === id) e.target.classList.remove("open");
+    if (e.target.id === id) closeModal(id);
   });
 });
+syncPageInert();
 
 // Auto-switch to Join tab if ?room=CODE is in URL
 const urlParams = new URLSearchParams(location.search);
