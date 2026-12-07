@@ -640,6 +640,7 @@
       <div class="menu-dropdown" id="menuDropdown">
         <button id="btnStyle">Style: Wildlands Art</button>
         <button id="btnHints">Hints: ON</button>
+        <button id="btnSound">🔊 Sound: ON</button>
         <button id="btnRules">How to Play</button>
         <button id="btnSettings" class="btn-amber">Rules / New Game</button>
       </div>
@@ -1081,8 +1082,122 @@ let cfg = {
   npcLevel: "smart",
   firstPlayer: 0,
   cardStyle: "art",
-  showHints: true
+  showHints: true,
+  sound: true
 };
+
+// === PROCEDURAL WEB AUDIO SFX ===
+const SFX = (() => {
+  let ctx = null;
+  let noiseBuf = null;
+
+  function ensureCtx() {
+    if (!cfg.sound) return null;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!ctx) ctx = new AC();
+      if (ctx.state === "suspended") ctx.resume().catch(() => {});
+      if (!noiseBuf) {
+        const len = Math.floor(ctx.sampleRate * 0.4);
+        noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const data = noiseBuf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      }
+      return ctx;
+    } catch {
+      return null;
+    }
+  }
+
+  function tone(freq, endFreq, dur, type = "sine", vol = 0.1, delay = 0) {
+    const c = ensureCtx();
+    if (!c) return;
+    const t = c.currentTime + delay;
+    const osc = c.createOscillator();
+    const g = c.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    if (endFreq !== freq) osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + Math.min(0.012, dur * 0.25));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(g).connect(c.destination);
+    osc.start(t);
+    osc.stop(t + dur + 0.01);
+  }
+
+  function noise(fStart, fEnd, dur, vol = 0.08, q = 1.8, delay = 0) {
+    const c = ensureCtx();
+    if (!c || !noiseBuf) return;
+    const t = c.currentTime + delay;
+    const src = c.createBufferSource();
+    src.buffer = noiseBuf;
+    const flt = c.createBiquadFilter();
+    flt.type = "bandpass";
+    flt.Q.value = q;
+    flt.frequency.setValueAtTime(fStart, t);
+    flt.frequency.exponentialRampToValueAtTime(Math.max(60, fEnd), t + dur);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + Math.min(0.015, dur * 0.2));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(flt).connect(g).connect(c.destination);
+    src.start(t);
+    src.stop(t + dur + 0.01);
+  }
+
+  return {
+    draw(scale = 1) {
+      noise(900, 2400, 0.075, 0.075 * scale, 1.6);
+      tone(240, 320, 0.045, "triangle", 0.035 * scale, 0.015);
+    },
+    select() {
+      tone(420, 280, 0.035, "triangle", 0.055);
+    },
+    play(scale = 1) {
+      tone(175, 82, 0.08, "sine", 0.12 * scale);
+      noise(1400, 650, 0.045, 0.06 * scale, 1.4);
+    },
+    overwrite() {
+      noise(1100, 1900, 0.05, 0.055, 1.8);
+      tone(195, 90, 0.085, "sine", 0.12, 0.045);
+      noise(1500, 700, 0.04, 0.055, 1.5, 0.045);
+    },
+    discard(scale = 1) {
+      noise(1700, 650, 0.085, 0.07 * scale, 1.5);
+    },
+    disturb(scale = 1) {
+      tone(310, 75, 0.19, "sawtooth", 0.075 * scale);
+      noise(1800, 260, 0.22, 0.11 * scale, 1.1);
+    },
+    refresh() {
+      noise(700, 2800, 0.16, 0.06, 1.2);
+      tone(523.25, 523.25, 0.11, "triangle", 0.055, 0.05);
+      tone(659.25, 659.25, 0.14, "triangle", 0.055, 0.12);
+    },
+    pass() {
+      tone(220, 155, 0.055, "sine", 0.045);
+    },
+    warn() {
+      tone(310, 270, 0.05, "triangle", 0.06);
+      tone(270, 240, 0.06, "triangle", 0.055, 0.07);
+    },
+    shuffle() {
+      if (!ctx || ctx.state !== "running") return;
+      for (let i = 0; i < 4; i++) noise(1100, 2200, 0.04, 0.045, 1.7, i * 0.048);
+    },
+    setComplete() {
+      [587.33, 739.99, 880].forEach((f, i) => tone(f, f, 0.16, "triangle", 0.08, i * 0.085));
+    },
+    win() {
+      [587.33, 739.99, 880, 1174.66].forEach((f, i) => tone(f, f, 0.24, "triangle", 0.095, i * 0.095));
+    },
+    lose() {
+      [440, 349.23, 293.66].forEach((f, i) => tone(f, f * 0.96, 0.22, "sine", 0.08, i * 0.13));
+    }
+  };
+})();
 
 let G = null;
 let gameSeq = 0;
@@ -1175,6 +1290,7 @@ function startNewGame() {
     ? `You go first (Draw ${cfg.turn1Draw}).`
     : `NPC goes first (Draw ${cfg.turn1Draw}).`;
   addLog(`New game dealt! ${firstName}`, "sys");
+  SFX.shuffle();
   setNpcStatus(cfg.firstPlayer === 0 ? "Waiting for your turn..." : "NPC taking Turn 1...");
   render();
 
@@ -1278,6 +1394,8 @@ function finishGame(winner) {
   G.phase = "OVER";
   clearSelection();
   addLog(winner === 0 ? "🏆 YOU WIN! Complete Ecosystem achieved!" : "💥 NPC WINS! Opponent completed first.", "sys");
+  if (winner === 0) SFX.win();
+  else SFX.lose();
   render();
 }
 
@@ -1326,6 +1444,7 @@ function playerDrawDeck(count = 1) {
     G.drawsLeft--;
   }
   if (drawn.length) {
+    SFX.draw();
     addLog(`You drew ${drawn.map(cardShort).join(" & ")} from the Deck.`, "you");
     inspectCard(drawn[drawn.length - 1]);
   }
@@ -1340,6 +1459,7 @@ function playerDrawMarket(idx) {
   G.hands[0].push(card);
   refillMarket();
   G.drawsLeft--;
+  SFX.draw();
   addLog(`You drafted ${cardShort(card)} from The Wilds.`, "you");
   inspectCard(card);
   if (G.drawsLeft <= 0) G.phase = "PLAY";
@@ -1358,11 +1478,13 @@ function playerClickDiscardPile(pileIdx) {
     G.discards[pileIdx].pop();
     G.hands[0].push(card);
     G.drawsLeft--;
+    SFX.draw();
     const pLabel = is2DiscMode() ? `Discard Pile ${pileIdx === 0 ? "A" : "B"}` : "the Discard Pile";
     addLog(`You drew ${cardShort(card)} from ${pLabel}.`, "you");
     if (G.drawsLeft <= 0) G.phase = "PLAY";
     render();
   } else if (G.phase === "PLAY") {
+    SFX.select();
     const src = pileIdx === 0 ? "discard0" : "discard1";
     if (G.selSource === src) clearSelection();
     else { G.selSource = src; G.selectedId = card.id; G.flashNotice = null; }
@@ -1374,11 +1496,13 @@ function playerClickCard(card, fromReserve = false) {
   inspectCard(card);
   if (G.turn !== 0) return;
   if (G.phase === "DRAW") {
+    SFX.warn();
     G.flashNotice = `Finish Draw Phase first! Pick ${G.drawsLeft} more card${G.drawsLeft > 1 ? "s" : ""} from ${is2DiscMode() ? "the Deck or Discard Pile A/B" : "the Deck or Discard Pile"}.`;
     render();
     return;
   }
   if (G.phase === "PLAY") {
+    SFX.select();
     const src = fromReserve ? "reserve" : "hand";
     if (G.selSource === src && G.selectedId === card.id) clearSelection();
     else { G.selSource = src; G.selectedId = card.id; G.flashNotice = null; }
@@ -1389,6 +1513,7 @@ function playerClickCard(card, fromReserve = false) {
       const [dc] = G.hands[0].splice(idx, 1);
       const pileIdx = nextDiscardTargetIdx();
       putToDiscard(dc);
+      SFX.discard();
       const pName = is2DiscMode() ? ` onto Discard ${pileIdx === 0 ? "A" : "B"}` : "";
       addLog(`You discarded ${cardShort(dc)}${pName}.`, "you");
       if (G.hands[0].length <= cfg.handLimit) endPlayerTurn();
@@ -1408,8 +1533,10 @@ function playerPlaceInSlot(slotIdx) {
   if (prev) {
     putToDiscard(prev);
     G.overwrites++;
+    SFX.overwrite();
     addLog(`You played ${cardShort(card)}${fromDisc ? ` (straight from ${discName}!)` : ""} ON TOP OF ${cardShort(prev)}.`, "you");
   } else {
+    SFX.play();
     addLog(`You played ${cardShort(card)}${fromDisc ? ` straight from ${discName}!` : " onto your board."}`, "you");
   }
   G.active[0][slotIdx] = card;
@@ -1429,6 +1556,7 @@ function handlePostBoardChange(p) {
         finishGame(p);
         return;
       }
+      SFX.setComplete();
     }
   }
   if (p === 0) finishPlayerPlayPhase();
@@ -1445,6 +1573,7 @@ function playerDisruptTarget(slotIdx) {
   G.active[1][slotIdx] = null;
   putToSpentStorms(tgt);
   G.breaks++;
+  SFX.disturb();
   const grantsExtra = !G.usedDisturbThisTurn;
   G.usedDisturbThisTurn = true;
   if (grantsExtra) {
@@ -1472,6 +1601,7 @@ function playerRefreshSelected() {
     if (c) { G.hands[0].push(c); drawn.push(c); }
   }
   G.refreshes++;
+  SFX.refresh();
   addLog(`🍃 Weather Passes: discarded ${cardShort(card)} to draw ${drawn.map(cardShort).join(" & ")}.`, "you");
   finishPlayerPlayPhase();
 }
@@ -1479,6 +1609,7 @@ function playerRefreshSelected() {
 function playerPassPlay() {
   if (G.phase !== "PLAY" || G.turn !== 0) return;
   clearSelection();
+  SFX.pass();
   addLog("You passed your Play Phase.", "you");
   finishPlayerPlayPhase();
 }
@@ -1555,6 +1686,7 @@ function npcStepDraw(rem) {
   if (!picked) picked = drawFromDeck();
   if (picked) {
     G.hands[1].push(picked);
+    SFX.draw(0.55);
     const txt = srcLabel === "the Deck" ? "NPC drew a card from the Deck." : `NPC took ${cardShort(picked)} from ${srcLabel}.`;
     addLog(txt, "npc");
     setNpcStatus(txt);
@@ -1784,7 +1916,10 @@ function npcStepDiscard() {
     putToDiscard(dc);
     dropped.push(dc);
   }
-  if (dropped.length) addLog(`NPC discarded ${dropped.map(cardShort).join(", ")}.`, "npc");
+  if (dropped.length) {
+    SFX.discard(0.55);
+    addLog(`NPC discarded ${dropped.map(cardShort).join(", ")}.`, "npc");
+  }
 
   G.turnsTaken++;
   if (G.turnsTaken % 2 === 0) G.round++;
@@ -2016,6 +2151,7 @@ function render() {
   document.getElementById("roundPill").textContent = `Round ${G.round}`;
   document.getElementById("btnStyle").textContent = cfg.cardStyle === "art" ? "Style: Wildlands Art" : "Style: Classic Poker";
   document.getElementById("btnHints").textContent = cfg.showHints ? "Hints: ON" : "Hints: OFF";
+  document.getElementById("btnSound").textContent = cfg.sound ? "🔊 Sound: ON" : "🔇 Sound: OFF";
 
   const showLocked = targetSetsCount() > 1 || G.locked[0].length > 0 || G.locked[1].length > 0;
   document.getElementById("npcLockedWrap").style.display = showLocked ? "flex" : "none";
@@ -2344,6 +2480,12 @@ document.getElementById("btnStyle").addEventListener("click", () => {
 });
 document.getElementById("btnHints").addEventListener("click", () => {
   cfg.showHints = !cfg.showHints;
+  closeMenu();
+  render();
+});
+document.getElementById("btnSound").addEventListener("click", () => {
+  cfg.sound = !cfg.sound;
+  if (cfg.sound) SFX.select();
   closeMenu();
   render();
 });
