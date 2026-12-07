@@ -58,10 +58,10 @@
   /* HEADER */
   header {
     display: flex; align-items: center; justify-content: space-between;
-    gap: 8px; padding: 4px 12px; min-height: 38px; flex-shrink: 0;
+    gap: 6px 8px; padding: 4px 12px; min-height: 38px; flex-shrink: 0;
     background: rgba(16, 20, 17, 0.94);
     border-bottom: 1px solid var(--border);
-    flex-wrap: nowrap; z-index: 30;
+    flex-wrap: wrap; z-index: 30;
     backdrop-filter: blur(8px);
   }
   .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -89,7 +89,7 @@
   .score-found { color: var(--green); }
   .score-muted { color: var(--muted); font-size: 0.74rem; }
 
-  .header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .header-actions { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; flex-shrink: 1; min-width: 0; }
   .menu-wrap { position: relative; }
   .menu-dropdown {
     position: absolute; right: 0; top: calc(100% + 6px);
@@ -102,6 +102,7 @@
   .menu-dropdown button { width: 100%; text-align: left; }
 
   button {
+    font-family: inherit;
     background: var(--bg-panel); color: var(--text);
     border: 1px solid var(--border); border-radius: 7px;
     padding: 4px 10px; font-size: clamp(0.68rem, 1.3vw, 0.8rem); font-weight: 600;
@@ -375,11 +376,20 @@
     justify-content: center;
     color: #7c8e81;
     font-size: clamp(0.5rem, 1.1dvh, 0.64rem);
+    font-weight: 600;
     text-align: center;
     padding: 3px;
     gap: 2px;
     transition: border-color 0.14s, background 0.14s, transform 0.14s;
     flex-shrink: 0;
+  }
+  button.card-slot:hover:not(:disabled) {
+    background: rgba(255,255,255,0.06);
+    border-color: #5a6d5f;
+  }
+  button.card-slot:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
   .card-slot.drop-ready {
     border-color: var(--green);
@@ -527,19 +537,37 @@
   @media (max-width: 900px) {
     .layout {
       grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr) auto;
     }
-    .sidebar { display: none; }
+    .layout.guide-hidden {
+      grid-template-rows: minmax(0, 1fr);
+    }
+    .sidebar {
+      max-height: 28dvh;
+      overflow-y: auto;
+    }
     .top-center { min-width: 54px; }
   }
   @media (max-width: 600px) {
     :root {
       --card-h: clamp(60px, 12.2dvh, 86px);
+      --top-card-h: clamp(54px, 11dvh, 78px);
       --cascade-step: clamp(18px, 3dvh, 24px);
     }
-    header { padding: 4px 8px; }
+    header { padding: 4px 6px; gap: 4px; }
     .scoreboard { gap: 5px; padding: 2px 7px; }
     .top-row { gap: 3px; }
-    .tableau { gap: 3px; }
+    .tableau {
+      grid-template-columns: repeat(8, minmax(44px, 1fr));
+      gap: 3px;
+      overflow-x: auto;
+    }
+    .card-rank-corner {
+      padding: 1px 3px;
+      gap: 1px;
+      font-size: clamp(0.64rem, 1.6dvh, 0.85rem);
+    }
+    .color-dot { display: none; }
   }
 </style>
 </head>
@@ -604,7 +632,7 @@
 
       <!-- Center Capacity Indicator -->
       <div class="top-center">
-        <div class="stack-cap-pill" id="maxStackPill" title="Maximum ordered sequence you can move at once">Max Stack: 5</div>
+        <div class="stack-cap-pill" id="maxStackPill" title="Max ordered stack movable to a non-empty column (an empty destination column does not count toward empty-column capacity)">Max Stack: 5</div>
         <span class="zone-sub-label">A → K</span>
       </div>
 
@@ -669,11 +697,11 @@
 
 <!-- DEAL NUMBER MODAL -->
 <div class="modal-backdrop" id="dealModal">
-  <div class="modal">
-    <h2>Choose Deal Number</h2>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="dealModalTitle">
+    <h2 id="dealModalTitle">Choose Deal Number</h2>
     <p>Enter any deal number (1 – 999999). Classic Microsoft FreeCell deals 1–32000 use the standard LCG shuffle so you can replay famous deals like #1, #617, or #11982.</p>
     <div class="deal-input-row">
-      <input type="number" id="dealNumInput" min="1" max="999999" value="1">
+      <input type="number" id="dealNumInput" min="1" max="999999" value="1" aria-label="Deal number">
       <button id="btnDealGo" class="btn-primary">Deal</button>
     </div>
     <div class="modal-actions">
@@ -684,8 +712,8 @@
 
 <!-- HOW TO PLAY MODAL -->
 <div class="modal-backdrop" id="rulesModal">
-  <div class="modal">
-    <h2>How to Play Wildlands FreeCell</h2>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="rulesModalTitle">
+    <h2 id="rulesModalTitle">How to Play Wildlands FreeCell</h2>
     <ul>
       <li><strong>Goal:</strong> Move all 52 Tonto Basin cards to the 4 <strong>Foundations</strong> (top right), building each suit from <strong>Ace (A) up to King (K)</strong>.</li>
       <li><strong>Tableau Stacking:</strong> Build columns downward by 1 rank (<code>K → Q → J → 10 → ... → 2 → A</code>) in <strong>alternating colors</strong>:
@@ -695,7 +723,7 @@
         </ul>
       </li>
       <li><strong>Free Cells (top left):</strong> 4 temporary slots that hold 1 card each.</li>
-      <li><strong>Supermoves:</strong> You can move an ordered alternating-color stack together if you have enough empty Free Cells and empty Tableau columns: <code>Max Stack = (1 + empty Free Cells) × 2^(empty Columns)</code>.</li>
+      <li><strong>Supermoves:</strong> You can move an ordered alternating-color stack together if you have enough empty Free Cells and empty Tableau columns: <code>Max Stack = (1 + empty Free Cells) × 2^(empty Columns)</code>. Note: the destination column does <em>not</em> count as an empty column when calculating capacity.</li>
       <li><strong>Controls:</strong> Click to select &amp; click destination, <strong>drag &amp; drop</strong>, or <strong>double-click</strong> any exposed card to quick-send it to its Foundation (or an empty Free Cell). Press <code>Z</code> to Undo and <code>H</code> for a Hint.</li>
     </ul>
     <div class="modal-actions">
@@ -706,8 +734,8 @@
 
 <!-- WIN MODAL -->
 <div class="modal-backdrop" id="winModal">
-  <div class="modal">
-    <h2>🏆 Ecosystem Restored — You Won!</h2>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="winModalTitle">
+    <h2 id="winModalTitle">🏆 Ecosystem Restored — You Won!</h2>
     <p id="winSummary">All 52 cards placed in Foundations.</p>
     <div class="modal-actions">
       <button id="btnWinReplay">Replay Deal</button>
@@ -743,7 +771,7 @@ const cfg = {
   cardStyle: "art",
   autoFound: true,
   sound: true,
-  showGuide: true
+  showGuide: window.innerWidth > 900
 };
 
 // === PROCEDURAL WEB AUDIO SFX ===
@@ -818,9 +846,20 @@ const SFX = (() => {
 // === STATE ===
 let G = null;
 let timerInterval = null;
-let autoTimer = null;
+let autoFoundTimer = null;
+let autoFinishTimer = null;
+let isAutoFinishing = false;
 let toastTimer = null;
 let dragPayload = null;
+let pendingFocusKey = null;
+
+function clearAutoTimers() {
+  clearTimeout(autoFoundTimer);
+  clearTimeout(autoFinishTimer);
+  autoFoundTimer = null;
+  autoFinishTimer = null;
+  isAutoFinishing = false;
+}
 
 function showToast(msg) {
   const el = document.getElementById("toast");
@@ -860,7 +899,8 @@ function msDealCards(dealNumber) {
 }
 
 function startDeal(dealNumber) {
-  clearTimeout(autoTimer);
+  clearAutoTimers();
+  pendingFocusKey = null;
   const cols = msDealCards(dealNumber);
   G = {
     dealNumber,
@@ -875,7 +915,7 @@ function startDeal(dealNumber) {
     hint: null,  // { from: ..., to: ... }
     undoStack: []
   };
-  document.getElementById("winModal").classList.remove("open");
+  closeModal(document.getElementById("winModal"), false);
   stopTimer();
   render();
   scheduleAutoFoundation();
@@ -917,7 +957,7 @@ function pushUndo() {
 
 function undoMove() {
   if (!G || G.undoStack.length === 0 || G.won) return;
-  clearTimeout(autoTimer);
+  clearAutoTimers();
   const prev = G.undoStack.pop();
   G.freeCells = prev.freeCells;
   G.foundations = prev.foundations;
@@ -1050,12 +1090,15 @@ function executeMove(from, to, recordUndo = true) {
   // Add to destination
   if (to.type === "fc") {
     G.freeCells[to.index] = moving[0];
+    pendingFocusKey = `card:${moving[0].id}`;
     SFX.place();
   } else if (to.type === "fn") {
     G.foundations[to.index].push(moving[0]);
+    pendingFocusKey = `card:${moving[0].id}`;
     SFX.found(moving[0].rank);
   } else {
     G.tableau[to.index].push(...moving);
+    pendingFocusKey = `card:${moving[0].id}`;
     SFX.place();
   }
 
@@ -1071,23 +1114,24 @@ function checkWinOrAuto() {
   const totalFound = G.foundations.reduce((s, f) => s + f.length, 0);
   if (totalFound === 52) {
     G.won = true;
+    clearAutoTimers();
     stopTimer();
     SFX.win();
     render();
     document.getElementById("winSummary").textContent =
       `Deal #${G.dealNumber} solved in ${G.moves} moves (${formatTime(G.seconds)}).`;
-    document.getElementById("winModal").classList.add("open");
+    openModal(document.getElementById("winModal"), document.getElementById("btnWinNext"));
     return;
   }
   render();
-  scheduleAutoFoundation();
+  if (!isAutoFinishing) scheduleAutoFoundation();
 }
 
 function scheduleAutoFoundation() {
-  if (!cfg.autoFound || G.won) return;
-  clearTimeout(autoTimer);
-  autoTimer = setTimeout(() => {
-    if (!G || G.won || !cfg.autoFound) return;
+  if (!cfg.autoFound || G.won || isAutoFinishing) return;
+  clearTimeout(autoFoundTimer);
+  autoFoundTimer = setTimeout(() => {
+    if (!G || G.won || !cfg.autoFound || isAutoFinishing) return;
     // Check free cells then tableau tops for a safe foundation move
     for (let i = 0; i < 4; i++) {
       const c = G.freeCells[i];
@@ -1111,9 +1155,13 @@ function scheduleAutoFoundation() {
 
 function runAutoFinish() {
   if (!G || G.won) return;
-  clearTimeout(autoTimer);
+  clearAutoTimers();
+  isAutoFinishing = true;
   function step() {
-    if (!G || G.won) return;
+    if (!G || G.won || !isAutoFinishing) {
+      isAutoFinishing = false;
+      return;
+    }
     let moved = false;
     for (let i = 0; i < 4 && !moved; i++) {
       const c = G.freeCells[i];
@@ -1132,7 +1180,9 @@ function runAutoFinish() {
       }
     }
     if (moved && !G.won) {
-      autoTimer = setTimeout(step, 65);
+      autoFinishTimer = setTimeout(step, 65);
+    } else {
+      isAutoFinishing = false;
     }
   }
   step();
@@ -1189,18 +1239,20 @@ function findHintMove() {
       }
     }
   }
-  // 3. Tableau stack -> non-empty tableau (only if it uncovers a card or empties a column meaningfully)
+  // 3. Tableau stack -> non-empty tableau (prefer non-split moves, keep partial split as fallback)
+  let fallbackSplit = null;
   for (let s = 0; s < 8; s++) {
     const col = G.tableau[s];
     for (let idx = 0; idx < col.length; idx++) {
       if (!isOrderedSequence(col, idx)) continue;
-      // Avoid pointless partial split of an already-ordered sequence unless moving whole ordered run
-      if (idx > 0 && isAlternating(col[idx - 1], col[idx]) && col[idx - 1].rank === col[idx].rank + 1) continue;
+      const isPartialSplit = idx > 0 && isAlternating(col[idx - 1], col[idx]) && col[idx - 1].rank === col[idx].rank + 1;
       const movingLen = col.length - idx;
       for (let d = 0; d < 8; d++) {
         if (d === s || G.tableau[d].length === 0) continue;
         if (movingLen <= maxMovableCount(false) && canStackOnTableau(col[idx], G.tableau[d])) {
-          return { from: { type: "tab", index: s, cardIdx: idx }, to: { type: "tab", index: d } };
+          const cand = { from: { type: "tab", index: s, cardIdx: idx }, to: { type: "tab", index: d } };
+          if (!isPartialSplit) return cand;
+          if (!fallbackSplit) fallbackSplit = cand;
         }
       }
     }
@@ -1228,7 +1280,7 @@ function findHintMove() {
       }
     }
   }
-  return null;
+  return fallbackSplit;
 }
 
 function triggerHint() {
@@ -1285,6 +1337,7 @@ function createCardEl(card, opts = {}) {
     div.tabIndex = 0;
     div.setAttribute("role", "button");
     div.setAttribute("aria-label", `${card.rankLabel}${sm.sym} ${card.name}`);
+    div.dataset.focusKey = opts.focusKey || `card:${card.id}`;
     div.addEventListener("focus", () => inspectCard(card));
     div.addEventListener("click", opts.onClick);
     div.addEventListener("dblclick", e => {
@@ -1394,6 +1447,10 @@ function handleEmptyTableauClick(colIdx) {
 // === RENDER ===
 function render() {
   if (!G) return;
+  const activeEl = document.activeElement;
+  const prevFocusKey = pendingFocusKey || (activeEl && activeEl.dataset ? activeEl.dataset.focusKey : null);
+  pendingFocusKey = null;
+
   const totalFound = G.foundations.reduce((s, f) => s + f.length, 0);
   document.getElementById("dealLabel").textContent = `Deal #${G.dealNumber}`;
   document.getElementById("foundLabel").textContent = `${totalFound}/52`;
@@ -1433,12 +1490,12 @@ function render() {
       }));
     } else {
       const canDrop = selCards.length === 1;
-      const slot = document.createElement("div");
+      const slot = document.createElement("button");
+      slot.type = "button";
       slot.className = "card-slot" + (canDrop ? " drop-ready" : "") + (isHintTo ? " hint-glow" : "");
       slot.innerHTML = `<span class="slot-icon">◇</span><span>Free</span>`;
-      slot.tabIndex = 0;
-      slot.setAttribute("role", "button");
       slot.setAttribute("aria-label", `Free Cell ${i + 1}`);
+      slot.dataset.focusKey = `fc:${i}`;
       slot.addEventListener("click", () => handleFreeCellClick(i));
       slot.addEventListener("dragover", e => { if (dragPayload) e.preventDefault(); });
       slot.addEventListener("drop", e => {
@@ -1471,12 +1528,12 @@ function render() {
       });
       mount.appendChild(cardEl);
     } else {
-      const slot = document.createElement("div");
+      const slot = document.createElement("button");
+      slot.type = "button";
       slot.className = `card-slot found-${suit}` + (canDrop ? " drop-ready" : "") + (isHintTo ? " hint-glow" : "");
       slot.innerHTML = `<span class="slot-icon" style="color:var(--suit-${suit})">${sm.sym}</span><span>A → K</span>`;
-      slot.tabIndex = 0;
-      slot.setAttribute("role", "button");
       slot.setAttribute("aria-label", `${sm.label} Foundation`);
+      slot.dataset.focusKey = `fn:${i}`;
       slot.addEventListener("click", () => handleFoundationClick(i));
       slot.addEventListener("dragover", e => { if (dragPayload) e.preventDefault(); });
       slot.addEventListener("drop", e => {
@@ -1507,12 +1564,12 @@ function render() {
     });
 
     if (col.length === 0) {
-      const empty = document.createElement("div");
+      const empty = document.createElement("button");
+      empty.type = "button";
       empty.className = "card-slot" + (canDropHere ? " drop-ready" : "") + (isHintTo ? " hint-glow" : "");
       empty.innerHTML = `<span class="slot-icon">○</span><span>Empty</span>`;
-      empty.tabIndex = 0;
-      empty.setAttribute("role", "button");
       empty.setAttribute("aria-label", `Empty Column ${cIdx + 1}`);
+      empty.dataset.focusKey = `tab-empty:${cIdx}`;
       empty.addEventListener("click", () => handleEmptyTableauClick(cIdx));
       colDiv.appendChild(empty);
     } else {
@@ -1538,6 +1595,17 @@ function render() {
       colDiv.appendChild(stack);
     }
     tabEl.appendChild(colDiv);
+  }
+
+  if (prevFocusKey && !isAnyModalOpen()) {
+    const escaped = prevFocusKey.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+    const nextEl = document.querySelector(`[data-focus-key="${escaped}"]`);
+    if (nextEl) {
+      nextEl.focus({ preventScroll: true });
+    } else {
+      const fallback = document.querySelector("#tableau .card.clickable, #tableau button.card-slot");
+      if (fallback) fallback.focus({ preventScroll: true });
+    }
   }
 }
 
@@ -1603,31 +1671,111 @@ document.getElementById("btnGoWildlands").addEventListener("click", () => {
   window.location.href = "./game.html";
 });
 
+// === ACCESSIBLE MODALS ===
+let lastFocusedBeforeModal = null;
+const MODAL_IDS = ["dealModal", "rulesModal", "winModal"];
+
+function getOpenModal() {
+  for (const id of MODAL_IDS) {
+    const el = document.getElementById(id);
+    if (el && el.classList.contains("open")) return el;
+  }
+  return null;
+}
+
+function isAnyModalOpen() {
+  return getOpenModal() !== null;
+}
+
+function getModalFocusables(modalBackdrop) {
+  return [...modalBackdrop.querySelectorAll('button:not([disabled]), input:not([disabled]), [href], select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')];
+}
+
+function openModal(modalBackdrop, initialFocusEl) {
+  if (!modalBackdrop.classList.contains("open")) {
+    lastFocusedBeforeModal = document.activeElement;
+  }
+  modalBackdrop.classList.add("open");
+  const focusables = getModalFocusables(modalBackdrop);
+  const target = initialFocusEl || focusables[0];
+  if (target) target.focus({ preventScroll: true });
+}
+
+function closeModal(modalBackdrop, restoreFocus = true) {
+  if (!modalBackdrop || !modalBackdrop.classList.contains("open")) return;
+  modalBackdrop.classList.remove("open");
+  if (restoreFocus && lastFocusedBeforeModal && typeof lastFocusedBeforeModal.focus === "function") {
+    lastFocusedBeforeModal.focus({ preventScroll: true });
+  }
+  lastFocusedBeforeModal = null;
+}
+
 // Deal # Modal
 const dealModal = document.getElementById("dealModal");
+const dealNumInput = document.getElementById("dealNumInput");
 document.getElementById("btnPickDeal").addEventListener("click", () => {
-  document.getElementById("dealNumInput").value = G ? G.dealNumber : 1;
-  dealModal.classList.add("open");
-  document.getElementById("dealNumInput").select();
+  dealNumInput.value = G ? G.dealNumber : 1;
+  openModal(dealModal, dealNumInput);
+  dealNumInput.select();
 });
-document.getElementById("btnCloseDeal").addEventListener("click", () => dealModal.classList.remove("open"));
-document.getElementById("btnDealGo").addEventListener("click", () => {
-  const n = Math.max(1, Math.min(999999, parseInt(document.getElementById("dealNumInput").value, 10) || 1));
-  dealModal.classList.remove("open");
+document.getElementById("btnCloseDeal").addEventListener("click", () => closeModal(dealModal));
+function submitDealModal() {
+  const n = Math.max(1, Math.min(999999, parseInt(dealNumInput.value, 10) || 1));
+  closeModal(dealModal);
   startDeal(n);
+}
+document.getElementById("btnDealGo").addEventListener("click", submitDealModal);
+dealNumInput.addEventListener("keydown", e => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    submitDealModal();
+  }
 });
 
 // Rules Modal
 const rulesModal = document.getElementById("rulesModal");
-document.getElementById("btnRules").addEventListener("click", () => rulesModal.classList.add("open"));
-document.getElementById("btnCloseRules").addEventListener("click", () => rulesModal.classList.remove("open"));
+document.getElementById("btnRules").addEventListener("click", () => {
+  openModal(rulesModal, document.getElementById("btnCloseRules"));
+});
+document.getElementById("btnCloseRules").addEventListener("click", () => closeModal(rulesModal));
 
 // Win Modal
-document.getElementById("btnWinReplay").addEventListener("click", () => startDeal(G.dealNumber));
-document.getElementById("btnWinNext").addEventListener("click", () => startDeal(Math.floor(Math.random() * 32000) + 1));
+const winModal = document.getElementById("winModal");
+document.getElementById("btnWinReplay").addEventListener("click", () => {
+  closeModal(winModal, false);
+  startDeal(G.dealNumber);
+});
+document.getElementById("btnWinNext").addEventListener("click", () => {
+  closeModal(winModal, false);
+  startDeal(Math.floor(Math.random() * 32000) + 1);
+});
 
-// Keyboard shortcuts
+// Keyboard shortcuts & Modal Focus Trap
 document.addEventListener("keydown", e => {
+  const openModalEl = getOpenModal();
+  if (openModalEl) {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      closeModal(openModalEl);
+      return;
+    }
+    if (e.key === "Tab") {
+      const focusables = getModalFocusables(openModalEl);
+      if (focusables.length > 0) {
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    }
+    return;
+  }
+
   if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
     e.preventDefault();
@@ -1639,8 +1787,6 @@ document.addEventListener("keydown", e => {
   } else if (e.key === "Escape") {
     G.sel = null;
     G.hint = null;
-    dealModal.classList.remove("open");
-    rulesModal.classList.remove("open");
     render();
   }
 });
