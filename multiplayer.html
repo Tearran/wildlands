@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#141815">
 <title>Wildlands — 2-Player Network Multiplayer</title>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
 <style>
   :root {
     color-scheme: dark;
@@ -1835,42 +1835,142 @@ function playerPassPlay() {
   dispatchAction({ type: "pass" });
 }
 
+function escapeHtml(str) {
+  return String(str ?? "").replace(/[&<>"']/g, ch => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[ch]));
+}
+
+const TRUSTED_CARDS = Object.create(null);
+BASE_CATALOG.forEach(c => { TRUSTED_CARDS[c.id] = c; });
+TRUSTED_CARDS.J1 = JOKER_DEFS.J1;
+TRUSTED_CARDS.J2 = JOKER_DEFS.J2;
+TRUSTED_CARDS.JP0 = { ...JOKER_DEFS.J1, id: "JP0" };
+TRUSTED_CARDS.JP1 = { ...JOKER_DEFS.J1, id: "JP1" };
+
+function resolveTrustedCard(c) {
+  if (!c || typeof c !== "object" || typeof c.id !== "string") return null;
+  return Object.prototype.hasOwnProperty.call(TRUSTED_CARDS, c.id) ? TRUSTED_CARDS[c.id] : null;
+}
+
+function resolveCardArray(arr) {
+  if (!Array.isArray(arr)) return [];
+  return arr.map(resolveTrustedCard).filter(Boolean);
+}
+
+function sanitizeIncomingState(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const validPhases = ["DRAW", "PLAY", "DISCARD", "OVER"];
+  if (!validPhases.includes(raw.phase)) return null;
+  const viewerIdx = raw.viewerIdx === 1 ? 1 : 0;
+  const inCfg = (raw.cfg && typeof raw.cfg === "object") ? raw.cfg : {};
+  const safeCfg = {
+    centerMode: ["1disc", "2disc", "2disc_all"].includes(inCfg.centerMode) ? inCfg.centerMode : "1disc",
+    setRule: "wildlands_pm1",
+    dRule: ["any", "pm1"].includes(inCfg.dRule) ? inCfg.dRule : "any",
+    jokerMode: ["symmetric", "deck_true_wild", "none"].includes(inCfg.jokerMode) ? inCfg.jokerMode : "symmetric",
+    winMode: ["2_lock", "1_instant", "1_survive"].includes(inCfg.winMode) ? inCfg.winMode : "2_lock",
+    handLimit: inCfg.handLimit === 4 ? 4 : 3,
+    turn1Draw: inCfg.turn1Draw === 1 ? 1 : 2,
+    playMode: ["one", "per_suit"].includes(inCfg.playMode) ? inCfg.playMode : "per_suit",
+    firstPlayer: inCfg.firstPlayer === 1 ? 1 : 0
+  };
+  const toInt = (v, def = 0) => (Number.isInteger(v) && v >= 0 && v < 10000) ? v : def;
+  const names = Array.isArray(raw.names)
+    ? [String(raw.names[0] || "Host").slice(0, 20), String(raw.names[1] || "Friend").slice(0, 20)]
+    : ["Host", "Friend"];
+  const mapBoard = b => Array.isArray(b) ? [0, 1, 2].map(i => resolveTrustedCard(b[i])) : [null, null, null];
+  const mapLocked = l => Array.isArray(l) ? l.map(s => resolveCardArray(s).slice(0, 3)) : [];
+  const discards = Array.isArray(raw.discards) ? raw.discards.map(resolveCardArray) : [[]];
+  const reserve = Array.isArray(raw.reserve) ? [resolveTrustedCard(raw.reserve[0]), resolveTrustedCard(raw.reserve[1])] : [null, null];
+  const logs = Array.isArray(raw.logs)
+    ? raw.logs.slice(0, 50).map(item => ({
+        msg: String(item && item.msg ? item.msg : "").slice(0, 200),
+        actor: (item && (item.actor === 0 || item.actor === 1)) ? item.actor : -1,
+        round: toInt(item && item.round, 1)
+      }))
+    : [];
+  const lastMove = (raw.lastMove && typeof raw.lastMove === "object")
+    ? {
+        actor: (raw.lastMove.actor === 0 || raw.lastMove.actor === 1) ? raw.lastMove.actor : -1,
+        text: String(raw.lastMove.text || "").slice(0, 200),
+        seq: toInt(raw.lastMove.seq, 0)
+      }
+    : null;
+  const validSuits = ["S", "C", "H", "D"];
+  const suitsPlayedThisTurn = Array.isArray(raw.suitsPlayedThisTurn)
+    ? raw.suitsPlayedThisTurn.filter(s => validSuits.includes(s))
+    : [];
+  const validSfx = ["draw", "select", "play", "overwrite", "discard", "disturb", "refresh", "pass", "warn", "shuffle", "setComplete", "win", "lose"];
+  return {
+    viewerIdx,
+    names,
+    cfg: safeCfg,
+    deckCount: toInt(raw.deckCount, 0),
+    spentStormsCount: toInt(raw.spentStormsCount, 0),
+    discards,
+    nextDiscardPile: raw.nextDiscardPile === 1 ? 1 : 0,
+    lastDiscardedPile: (raw.lastDiscardedPile === 0 || raw.lastDiscardedPile === 1) ? raw.lastDiscardedPile : -1,
+    myHand: resolveCardArray(raw.myHand),
+    oppHandCount: toInt(raw.oppHandCount, 0),
+    reserve,
+    active: Array.isArray(raw.active) ? [mapBoard(raw.active[0]), mapBoard(raw.active[1])] : [[null,null,null],[null,null,null]],
+    locked: Array.isArray(raw.locked) ? [mapLocked(raw.locked[0]), mapLocked(raw.locked[1])] : [[], []],
+    turn: raw.turn === 1 ? 1 : 0,
+    round: toInt(raw.round, 1),
+    turnsTaken: toInt(raw.turnsTaken, 0),
+    phase: raw.phase,
+    drawsLeft: toInt(raw.drawsLeft, 0),
+    usedDisturbThisTurn: Boolean(raw.usedDisturbThisTurn),
+    suitsPlayedThisTurn,
+    playsThisTurn: toInt(raw.playsThisTurn, 0),
+    winner: (raw.winner === 0 || raw.winner === 1) ? raw.winner : null,
+    breaks: toInt(raw.breaks, 0),
+    overwrites: toInt(raw.overwrites, 0),
+    refreshes: toInt(raw.refreshes, 0),
+    discardPlays: toInt(raw.discardPlays, 0),
+    logs,
+    lastMove,
+    sfx: validSfx.includes(raw.sfx) ? raw.sfx : null
+  };
+}
+
 // === RENDERING ===
 function inspectCard(card) {
   const el = document.getElementById("inspectorBody");
   if (!card || !el) return;
-  const sm = SUIT_META[card.suit];
+  const sm = SUIT_META[card.suit] || SUIT_META.J;
   el.innerHTML = `
     <div class="inspector-head">
-      <div class="inspector-title">${card.name}</div>
-      <div class="inspector-rank" style="background:${sm.color}">${card.rankLabel}${sm.svg} ${sm.label}</div>
+      <div class="inspector-title">${escapeHtml(card.name)}</div>
+      <div class="inspector-rank" style="background:${escapeHtml(sm.color)}">${escapeHtml(card.rankLabel)}${sm.svg} ${escapeHtml(sm.label)}</div>
     </div>
-    ${card.sub ? `<div class="inspector-sub">${card.sub}</div>` : ""}
+    ${card.sub ? `<div class="inspector-sub">${escapeHtml(card.sub)}</div>` : ""}
     <div class="inspector-art">
       ${cfg.cardStyle === "art"
-        ? `<img src="${card.img}" alt="${card.name}" onerror="this.style.display='none'">`
-        : `<span class="poker-pip" style="display:inline-flex;align-items:center;gap:4px;font-size:2.4rem;color:${sm.color}">${card.rankLabel}<span style="width:2.2rem;height:2.2rem;display:inline-flex;">${sm.svg}</span></span>`}
+        ? `<img src="${escapeHtml(card.img)}" alt="${escapeHtml(card.name)}" onerror="this.style.display='none'">`
+        : `<span class="poker-pip" style="display:inline-flex;align-items:center;gap:4px;font-size:2.4rem;color:${escapeHtml(sm.color)}">${escapeHtml(card.rankLabel)}<span style="width:2.2rem;height:2.2rem;display:inline-flex;">${sm.svg}</span></span>`}
     </div>
-    <div class="inspector-block"><strong>Scientific Natural History</strong>${card.fact}</div>
-    <div class="inspector-block"><strong>Ecological Role / Card Effect</strong>${card.ability}</div>
+    <div class="inspector-block"><strong>Scientific Natural History</strong>${escapeHtml(card.fact)}</div>
+    <div class="inspector-block"><strong>Ecological Role / Card Effect</strong>${escapeHtml(card.ability)}</div>
   `;
 }
 
 function createCardEl(card, opts = {}) {
-  const sm = SUIT_META[card.suit];
+  const sm = SUIT_META[card.suit] || SUIT_META.J;
   const div = document.createElement("div");
-  div.className = `card suit-${card.suit}` + (opts.size ? ` ${opts.size}` : "") + (opts.extraClass ? ` ${opts.extraClass}` : "");
+  div.className = `card suit-${escapeHtml(card.suit)}` + (opts.size ? ` ${opts.size}` : "") + (opts.extraClass ? ` ${opts.extraClass}` : "");
   const artHtml = (cfg.cardStyle === "art" && card.img)
-    ? `<img src="${card.img}" alt="${card.name}" loading="lazy">`
+    ? `<img src="${escapeHtml(card.img)}" alt="${escapeHtml(card.name)}" loading="lazy">`
     : `<div class="poker-pip">${sm.svg}</div>`;
   div.innerHTML = `
     <div class="card-top">
-      <span class="card-rank-corner"><span>${card.rankLabel}</span>${sm.svg}</span>
-      <span class="suit-tag">${sm.label}</span>
+      <span class="card-rank-corner"><span>${escapeHtml(card.rankLabel)}</span>${sm.svg}</span>
+      <span class="suit-tag">${escapeHtml(sm.label)}</span>
     </div>
     <div class="card-art">${artHtml}</div>
-    ${opts.badge ? `<div class="card-badge ${opts.badge.cls}">${opts.badge.text}</div>` : ""}
-    <div class="card-name">${card.name}</div>
+    ${opts.badge ? `<div class="card-badge ${escapeHtml(opts.badge.cls)}">${escapeHtml(opts.badge.text)}</div>` : ""}
+    <div class="card-name">${escapeHtml(card.name)}</div>
   `;
   div.addEventListener("mouseenter", () => inspectCard(card));
   if (opts.onClick) {
@@ -2249,12 +2349,12 @@ function render() {
   if (V.phase === "OVER") {
     prompt.innerHTML = `<strong>Match Complete.</strong> Click Rematch to play again.`;
   } else if (!isMyTurn) {
-    prompt.innerHTML = `<strong>${oppName}'s Turn:</strong> Waiting for ${oppName} to finish ${V.phase} phase...`;
+    prompt.innerHTML = `<strong>${escapeHtml(oppName)}'s Turn:</strong> Waiting for ${escapeHtml(oppName)} to finish ${escapeHtml(V.phase)} phase...`;
   } else if (V.phase === "DRAW") {
-    if (UI.flashNotice) prompt.innerHTML = `<strong>⚠ ${UI.flashNotice}</strong>`;
+    if (UI.flashNotice) prompt.innerHTML = `<strong>⚠ ${escapeHtml(UI.flashNotice)}</strong>`;
     else {
       const srcTxt = is2DiscMode() ? "the <em>Draw Deck</em> or <em>Discard Pile A / B</em>" : "the <em>Draw Deck</em> or <em>Discard Pile</em>";
-      prompt.innerHTML = `<strong>Draw Phase:</strong> Draw <strong>${V.drawsLeft}</strong> card${V.drawsLeft > 1 ? "s" : ""} from ${srcTxt}.`;
+      prompt.innerHTML = `<strong>Draw Phase:</strong> Draw <strong>${Number(V.drawsLeft)}</strong> card${V.drawsLeft > 1 ? "s" : ""} from ${srcTxt}.`;
     }
   } else if (V.phase === "DISCARD") {
     const needDrop = V.myHand.length - cfg.handLimit;
@@ -2263,13 +2363,13 @@ function render() {
     if (!selCard) {
       const discTip = is2DiscMode() ? ", OR click Discard A / B to play directly" : ", OR click the Discard Pile to play directly";
       const bonusTxt = isPerSuitMode()
-        ? ` <span class='hint-chip good'>1 per Suit (${V.playsThisTurn} played${V.suitsPlayedThisTurn.length ? ": " + V.suitsPlayedThisTurn.map(s => SUIT_META[s].sym).join(" ") : ""})</span>`
+        ? ` <span class='hint-chip good'>1 per Suit (${Number(V.playsThisTurn)} played${V.suitsPlayedThisTurn.length ? ": " + V.suitsPlayedThisTurn.map(s => escapeHtml(SUIT_META[s].sym)).join(" ") : ""})</span>`
         : (V.usedDisturbThisTurn ? " <span class='hint-chip good'>+1 Extra Play Ready!</span>" : "");
       prompt.innerHTML = `<strong>Play Phase:</strong> Select a card in your hand${V.reserve[me] ? " or your Wildlands Wild" : ""}${discTip}.${bonusTxt}`;
     } else if (isDisturbance(selCard)) {
       const targets = [0, 1, 2].filter(i => V.active[opp][i] && canDisruptTarget(selCard, V.active[opp][i], cfg.dRule));
-      const rangeNote = cfg.dRule === "any" ? `any ${oppName} card` : `ranks ${RANK_LABELS[Math.max(2, selCard.rank-1)]}–${RANK_LABELS[Math.min(14, selCard.rank+1)]}`;
-      prompt.innerHTML = `Selected <strong>${cardShort(selCard)}</strong> (discards ${rangeNote}):`;
+      const rangeNote = cfg.dRule === "any" ? `any ${escapeHtml(oppName)} card` : `ranks ${RANK_LABELS[Math.max(2, selCard.rank-1)]}–${RANK_LABELS[Math.min(14, selCard.rank+1)]}`;
+      prompt.innerHTML = `Selected <strong>${escapeHtml(cardShort(selCard))}</strong> (discards ${rangeNote}):`;
       targets.forEach(idx => {
         const b = document.createElement("button");
         b.className = "btn-danger";
@@ -2283,7 +2383,7 @@ function render() {
       br.addEventListener("click", playerRefreshSelected);
       btns.appendChild(br);
     } else if (isJoker(selCard)) {
-      prompt.innerHTML = `Selected True Wild <strong>${selCard.name}</strong> — play as <em>ANY</em> card!`;
+      prompt.innerHTML = `Selected True Wild <strong>${escapeHtml(selCard.name)}</strong> — play as <em>ANY</em> card!`;
       [0, 1, 2].forEach(idx => {
         const prev = V.active[me][idx];
         const comp = isBoardComplete(simulateSlotPlay(V.active[me], idx, selCard), cfg.setRule);
@@ -2309,7 +2409,7 @@ function render() {
       btns.appendChild(br);
     } else {
       const slots = validSlotsForCard(selCard);
-      prompt.innerHTML = `Selected <strong>${cardShort(selCard)}</strong> — click a glowing slot or button:`;
+      prompt.innerHTML = `Selected <strong>${escapeHtml(cardShort(selCard))}</strong> — click a glowing slot or button:`;
       slots.forEach(idx => {
         const prev = V.active[me][idx];
         const comp = isBoardComplete(simulateSlotPlay(V.active[me], idx, selCard), cfg.setRule);
@@ -2423,7 +2523,8 @@ function handleNetMessage(raw) {
     updateConnPill();
   }
   else if (msg.type === "state" && NET.role === "guest") {
-    const incoming = msg.state;
+    const incoming = sanitizeIncomingState(msg.state);
+    if (!incoming) return;
     Object.assign(cfg, incoming.cfg);
     V = incoming;
     NET.oppName = incoming.names[0] || "Host";
@@ -2471,8 +2572,14 @@ function disconnectAll() {
 }
 
 function genRoomCode() {
-  const num = Math.floor(1000 + Math.random() * 9000);
-  return `WILD-${num}`;
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const bytes = new Uint8Array(8);
+  crypto.getRandomValues(bytes);
+  let code = "";
+  for (let i = 0; i < bytes.length; i++) {
+    code += alphabet[bytes[i] % alphabet.length];
+  }
+  return `WILD-${code}`;
 }
 
 function createPeerHost() {
