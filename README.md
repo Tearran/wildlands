@@ -6,9 +6,11 @@
 
 ---
 
-## Playable 2-Player Game (`game.html`)
+## Playable 2-Player Games (`game.html` & `multiplayer.html`)
 
-This repository includes a standalone **2-player vs. NPC tabletop game** in [`game.html`](./game.html) built with all 52 Tonto Basin Alpha cards, SVG artwork, a live **Field Guide Inspector**, and a **Classic Poker** card-face toggle. *(Note: [`play.html`](./play.html) is deprecated and redirects to `game.html`.)*
+This repository includes:
+* [`game.html`](./game.html) — Standalone **2-player vs. NPC tabletop game** built with all 52 Tonto Basin Alpha cards, SVG artwork, a live **Field Guide Inspector**, and a **Classic Poker** card-face toggle. *(Note: [`play.html`](./play.html) is deprecated and redirects to `game.html`.)*
+* [`multiplayer.html`](./multiplayer.html) — **2-player network multiplayer** over WebRTC peer-to-peer so you can play with a friend using a Room Code / Invite Link (PeerJS) or Direct P2P Offer/Answer codes (no server required).
 
 The tabletop places both ecosystems above your larger, fanned hand, with phase controls in the right sidebar. Scroll the hand horizontally if it doesn't fit; hover, focus, or tap a card to inspect it. **Hide Guide** hides the field guide while keeping the phase controls available.
 
@@ -130,6 +132,7 @@ Each card's facts come first, and its place on the track follows from them.
 ## Project Structure
 
 * [`game.html`](./game.html) — Standalone 2-player vs. NPC playable tabletop game (replaces deprecated [`play.html`](./play.html)).
+* [`multiplayer.html`](./multiplayer.html) — 2-player peer-to-peer WebRTC network multiplayer tabletop game.
 * [`trailer.html`](./trailer.html) — 100% procedural 7-Act motion-graphics trailer with animated desert wildlife, real Wildlands SVG card showcases, live Web Audio orchestral score & SFX, and 1-click `.webm` video export.
 * [`SCIENTIFIC_AUDIT.md`](./SCIENTIFIC_AUDIT.md) — Full 52-card scientific audit across the `♥ → ♣ → ♠` dependency chain and cross-landscape `♦` disturbances (`2` through `A`), data-integrity notes, and realignment recommendations.
 * [`index.html`](./index.html) — Interactive SVG deck viewer & card downloader.
