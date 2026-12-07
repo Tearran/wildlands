@@ -1,0 +1,1798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#141815">
+<title>Wildlands — FreeCell Solitaire</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23e09f3e' d='M12 2L4.5 11.2c-2.2 2.7-.4 6.6 3.1 6.6 1.5 0 2.7-.7 3.4-1.7-.2 2.2-1 4.1-2.5 5.4h7c-1.5-1.3-2.3-3.2-2.5-5.4.7 1 1.9 1.7 3.4 1.7 3.5 0 5.3-3.9 3.1-6.6L12 2z'/%3E%3C/svg%3E">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #141815;
+    --bg-panel: #1c221e;
+    --bg-card: #f6efe2;
+    --border: #323c35;
+    --text: #eef1ea;
+    --muted: #9aa79c;
+    --accent: #e09f3e;
+    --accent-soft: rgba(224, 159, 62, 0.16);
+    --green: #4caf78;
+    --green-soft: rgba(76, 175, 120, 0.18);
+    --red: #e05a47;
+    --red-soft: rgba(224, 90, 71, 0.22);
+    --blue: #5aa9e6;
+    --blue-soft: rgba(90, 169, 230, 0.18);
+
+    /* Wildlands suit colors: Cool/Black (S, C) vs Warm/Red (H, D) */
+    --suit-S: #2f5d62;
+    --suit-C: #3b7a47;
+    --suit-H: #b54534;
+    --suit-D: #c46b1a;
+
+    /* Card sizing tuned for 8-column FreeCell with large readable art & numbers */
+    --card-max-w: 172px;
+    --top-card-h: clamp(76px, 16.5dvh, 152px);
+    --card-h: clamp(88px, 20.5dvh, 188px);
+    --cascade-step: clamp(26px, 4.1dvh, 36px);
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    background-color: var(--bg);
+  }
+  body {
+    background: radial-gradient(circle at 50% 0%, #232c25 0%, var(--bg) 68%);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* HEADER */
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 6px 8px; padding: 4px 12px; min-height: 38px; flex-shrink: 0;
+    background: rgba(16, 20, 17, 0.94);
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap; z-index: 30;
+    backdrop-filter: blur(8px);
+  }
+  .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .brand-title {
+    font-weight: 800; letter-spacing: 0.08em;
+    font-size: clamp(0.82rem, 1.8vw, 1rem);
+    color: var(--accent); white-space: nowrap;
+  }
+  .brand-sub {
+    display: none; font-size: 0.72rem; color: var(--muted);
+    border-left: 1px solid var(--border); padding-left: 8px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  @media (min-width: 1100px) { .brand-sub { display: inline; } }
+
+  .scoreboard {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--bg-panel); border: 1px solid var(--border);
+    padding: 3px 10px; border-radius: 999px;
+    font-size: clamp(0.68rem, 1.3vw, 0.8rem);
+    white-space: nowrap; flex-shrink: 0;
+  }
+  .score-pill { font-weight: 700; }
+  .score-deal { color: var(--accent); }
+  .score-found { color: var(--green); }
+  .score-muted { color: var(--muted); font-size: 0.74rem; }
+
+  .header-actions { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; flex-shrink: 1; min-width: 0; }
+  .menu-wrap { position: relative; }
+  .menu-dropdown {
+    position: absolute; right: 0; top: calc(100% + 6px);
+    background: #1b221d; border: 1px solid #445348; border-radius: 12px;
+    padding: 8px; min-width: 210px; z-index: 80;
+    box-shadow: 0 14px 32px rgba(0,0,0,0.65);
+    display: none; flex-direction: column; gap: 6px;
+  }
+  .menu-dropdown.open { display: flex; }
+  .menu-dropdown button { width: 100%; text-align: left; }
+
+  button {
+    font-family: inherit;
+    background: var(--bg-panel); color: var(--text);
+    border: 1px solid var(--border); border-radius: 7px;
+    padding: 4px 10px; font-size: clamp(0.68rem, 1.3vw, 0.8rem); font-weight: 600;
+    cursor: pointer; transition: transform 0.12s, background 0.15s, border-color 0.15s;
+    white-space: nowrap;
+  }
+  button:hover:not(:disabled) { background: #28322b; border-color: #536658; }
+  button:active:not(:disabled) { transform: scale(0.97); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-primary { background: #2c6e49; border-color: var(--green); color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: #348357; }
+  .btn-blue { background: #225478; border-color: var(--blue); color: #fff; }
+  .btn-blue:hover:not(:disabled) { background: #2b6996; }
+  .btn-amber { background: #7c5419; border-color: var(--accent); color: #fff; }
+  .btn-amber:hover:not(:disabled) { background: #986720; }
+
+  /* MAIN LAYOUT */
+  .layout {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(200px, 20vw, 265px);
+    gap: clamp(4px, 0.6vw, 8px);
+    padding: clamp(4px, 0.55dvh, 7px) clamp(5px, 0.7vw, 10px);
+    width: 100%;
+    margin: 0 auto;
+    position: relative;
+  }
+  .layout.guide-hidden {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .layout.guide-hidden .sidebar {
+    display: none;
+  }
+
+  /* TABLETOP */
+  .tabletop {
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(4px, 0.75dvh, 8px);
+    background: radial-gradient(ellipse at 50% 42%, rgba(56, 46, 32, 0.55) 0%, rgba(20, 26, 22, 0.92) 74%);
+    border: 2px solid #3c3426;
+    border-radius: 12px;
+    padding: clamp(5px, 0.75dvh, 9px) clamp(6px, 0.8vw, 10px);
+    box-shadow: inset 0 0 50px rgba(0,0,0,0.55), 0 10px 28px rgba(0,0,0,0.45);
+    overflow: hidden;
+  }
+
+  /* TOP ROW: 4 FREE CELLS + STATUS + 4 FOUNDATIONS */
+  .top-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) auto repeat(4, minmax(0, 1fr));
+    align-items: center;
+    gap: clamp(3px, 0.55vw, 8px);
+    padding-bottom: clamp(4px, 0.6dvh, 7px);
+    border-bottom: 1px solid rgba(224, 159, 62, 0.16);
+    flex-shrink: 0;
+  }
+  .top-row .card,
+  .top-row .card-slot {
+    height: var(--top-card-h);
+  }
+  .top-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 0 4px;
+    min-width: 68px;
+  }
+  .stack-cap-pill {
+    font-size: clamp(0.58rem, 1.15dvh, 0.7rem);
+    font-weight: 700;
+    color: #ffe5b8;
+    background: var(--accent-soft);
+    border: 1px solid rgba(224, 159, 62, 0.45);
+    border-radius: 999px;
+    padding: 2px 8px;
+    white-space: nowrap;
+    text-align: center;
+  }
+  .zone-sub-label {
+    font-size: clamp(0.5rem, 1dvh, 0.6rem);
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    text-align: center;
+  }
+
+  .slot-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+  }
+  .slot-mount {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+  }
+  .slot-label {
+    font-size: clamp(0.48rem, 0.95dvh, 0.58rem);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    text-transform: uppercase;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  /* TABLEAU: 8 COLUMNS */
+  .tableau {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: clamp(3px, 0.55vw, 8px);
+    align-items: start;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-top: 2px;
+    padding-bottom: 6px;
+  }
+  .tableau-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+    min-height: calc(var(--card-h) + 8px);
+    border-radius: 8px;
+    padding: 1px;
+    transition: background 0.14s, box-shadow 0.14s;
+  }
+  .tableau-col.drop-target {
+    background: rgba(76, 175, 120, 0.12);
+    box-shadow: inset 0 0 0 2px rgba(76, 175, 120, 0.65);
+  }
+  .tableau-col.hint-col {
+    background: rgba(90, 169, 230, 0.12);
+    box-shadow: inset 0 0 0 2px rgba(90, 169, 230, 0.65);
+  }
+  .col-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+  }
+  .col-stack .card {
+    margin-top: calc(-1 * var(--card-h) + var(--col-step, var(--cascade-step)));
+    position: relative;
+  }
+  .col-stack .card:first-child {
+    margin-top: 0;
+  }
+
+  /* CARD & SLOT STYLING (matching game.html) */
+  .card {
+    width: 100%;
+    max-width: var(--card-max-w);
+    height: var(--card-h);
+    border-radius: 7px;
+    background: #ffffff;
+    color: #1f2420;
+    border: 2px solid #0d0f0d;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.48);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+    user-select: none;
+    padding: 2px;
+    transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+    flex-shrink: 0;
+  }
+  .card.clickable { cursor: pointer; }
+  .card.clickable:hover,
+  .card.clickable:focus-visible {
+    border-color: #3f5243;
+    box-shadow: 0 6px 14px rgba(0,0,0,0.6);
+  }
+  .card.clickable:focus-visible,
+  .card-slot[role="button"]:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .card.selected {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(224,159,62,0.85), 0 10px 20px rgba(0,0,0,0.65);
+    transform: translateY(-3px);
+  }
+  .card.hint-glow {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 2px rgba(90,169,230,0.85), 0 0 14px rgba(90,169,230,0.5);
+  }
+  .card.locked-order {
+    border-color: #1c241e;
+  }
+
+  .card-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 2px;
+    padding: 0; background: #2d3a2e; color: #fff;
+    border: 1px solid #1b221c; border-radius: 3px 3px 0 0;
+    flex-shrink: 0; overflow: hidden;
+  }
+  .card-rank-corner {
+    display: inline-flex; align-items: center; gap: 3px;
+    background: #ffffff; color: #1a1f1b; font-weight: 900;
+    padding: 2px 6px; border-right: 1px solid #1b221c;
+    font-size: clamp(0.76rem, 1.9dvh, 1.1rem); line-height: 1.05; flex-shrink: 0;
+  }
+  .suit-svg { width: 0.92em; height: 0.92em; display: inline-block; vertical-align: middle; flex-shrink: 0; }
+
+  .suit-S .card-rank-corner { color: var(--suit-S); }
+  .suit-C .card-rank-corner { color: var(--suit-C); }
+  .suit-H .card-rank-corner { color: var(--suit-H); }
+  .suit-D .card-rank-corner { color: var(--suit-D); }
+
+  .suit-S .card-top { border-bottom: 2px solid var(--suit-S); }
+  .suit-C .card-top { border-bottom: 2px solid var(--suit-C); }
+  .suit-H .card-top { border-bottom: 2px solid var(--suit-H); }
+  .suit-D .card-top { border-bottom: 2px solid var(--suit-D); }
+
+  .color-dot {
+    width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; margin-right: 4px;
+    border: 1px solid rgba(255,255,255,0.45);
+  }
+  .suit-S .color-dot, .suit-C .color-dot { background: #1e2a2c; }
+  .suit-H .color-dot, .suit-D .color-dot { background: #e05a47; }
+
+  .suit-tag {
+    font-size: clamp(0.42rem, 0.95dvh, 0.54rem); font-weight: 700; opacity: 0.92;
+    letter-spacing: 0.02em; padding-left: 3px; color: #e9e4d8;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    flex: 1;
+  }
+  @media (max-width: 980px) { .suit-tag { display: none; } }
+
+  .card-art {
+    flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center;
+    padding: 1px; margin: 1px 0; overflow: hidden;
+    background: #d0c9bc; border: 1px solid #8c7a6b; position: relative;
+  }
+  .card-art img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+  .card-art .poker-pip { width: 52%; height: 52%; display: flex; align-items: center; justify-content: center; }
+  .card-art .poker-pip svg { width: 100%; height: 100%; }
+  .suit-S .poker-pip { color: var(--suit-S); }
+  .suit-C .poker-pip { color: var(--suit-C); }
+  .suit-H .poker-pip { color: var(--suit-H); }
+  .suit-D .poker-pip { color: var(--suit-D); }
+
+  .card-name {
+    padding: 2px 4px; font-size: clamp(0.52rem, 1.2dvh, 0.72rem); font-weight: 700; text-align: center;
+    line-height: 1.12; background: #2d3a2e; border: 1px solid #1b221c; border-radius: 0 0 3px 3px;
+    color: #f4efe4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0;
+  }
+
+  .card-slot {
+    width: 100%;
+    max-width: var(--card-max-w);
+    height: var(--card-h);
+    border-radius: 8px;
+    border: 2px dashed #3e4c42;
+    background: rgba(255,255,255,0.03);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #7c8e81;
+    font-size: clamp(0.5rem, 1.1dvh, 0.64rem);
+    font-weight: 600;
+    text-align: center;
+    padding: 3px;
+    gap: 2px;
+    transition: border-color 0.14s, background 0.14s, transform 0.14s;
+    flex-shrink: 0;
+  }
+  button.card-slot:hover:not(:disabled) {
+    background: rgba(255,255,255,0.06);
+    border-color: #5a6d5f;
+  }
+  button.card-slot:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .card-slot.drop-ready {
+    border-color: var(--green);
+    background: rgba(76,175,120,0.16);
+    color: #c7f7db;
+    cursor: pointer;
+  }
+  .card-slot.drop-ready:hover { transform: translateY(-2px); }
+  .card-slot.hint-glow {
+    border-color: var(--blue);
+    background: rgba(90,169,230,0.16);
+    color: #c8e7ff;
+  }
+  .card-slot .slot-icon { font-size: clamp(0.95rem, 2.2dvh, 1.35rem); opacity: 0.8; }
+
+  .found-S { border-color: rgba(47, 93, 98, 0.7); }
+  .found-C { border-color: rgba(59, 122, 71, 0.7); }
+  .found-H { border-color: rgba(181, 69, 52, 0.7); }
+  .found-D { border-color: rgba(196, 107, 26, 0.7); }
+
+  /* SIDEBAR: FIELD GUIDE & LEGEND */
+  .sidebar {
+    min-height: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow: hidden;
+  }
+  .panel {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .inspector {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .panel-title {
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .inspect-hero {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .inspect-thumb {
+    width: 64px;
+    height: 64px;
+    border-radius: 8px;
+    background: #d0c9bc;
+    border: 1px solid #8c7a6b;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+    flex-shrink: 0;
+  }
+  .inspect-thumb img { width: 100%; height: 100%; object-fit: contain; }
+  .inspect-meta h3 { margin: 0; font-size: 0.92rem; color: var(--text); }
+  .inspect-sub { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+  .inspect-text { font-size: 0.76rem; line-height: 1.42; color: #d3ddd5; margin: 0; }
+  .inspect-box {
+    background: rgba(0,0,0,0.22);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 9px;
+  }
+  .inspect-box-label {
+    font-size: 0.62rem; font-weight: 800; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--muted); margin-bottom: 3px;
+  }
+
+  .legend-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    font-size: 0.72rem;
+  }
+  .legend-item {
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(0,0,0,0.2); border: 1px solid var(--border);
+    border-radius: 7px; padding: 5px 7px;
+  }
+  .legend-swatch {
+    width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+  }
+
+  .status-toast {
+    position: fixed;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(20, 26, 22, 0.95);
+    border: 1px solid var(--accent);
+    color: #ffe5b8;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    z-index: 60;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+  }
+  .status-toast.show { opacity: 1; }
+
+  /* MODALS */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(6, 9, 7, 0.78);
+    display: none; align-items: center; justify-content: center;
+    padding: 16px; z-index: 90; backdrop-filter: blur(4px);
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--bg-panel); border: 1px solid #445348; border-radius: 14px;
+    padding: 18px 20px; max-width: 520px; width: 100%;
+    box-shadow: 0 18px 48px rgba(0,0,0,0.65);
+    max-height: 90dvh; overflow-y: auto;
+  }
+  .modal h2 { margin: 0 0 10px; font-size: 1.08rem; color: var(--accent); }
+  .modal p, .modal li { font-size: 0.84rem; line-height: 1.48; color: #dbe4dc; }
+  .modal ul { padding-left: 18px; margin: 8px 0; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .deal-input-row { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+  .deal-input-row input {
+    flex: 1; background: #121714; color: var(--text);
+    border: 1px solid var(--border); border-radius: 7px;
+    padding: 7px 10px; font-size: 0.9rem;
+  }
+
+  @media (max-width: 900px) {
+    .layout {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr) auto;
+    }
+    .layout.guide-hidden {
+      grid-template-rows: minmax(0, 1fr);
+    }
+    .sidebar {
+      max-height: 28dvh;
+      overflow-y: auto;
+    }
+    .top-center { min-width: 54px; }
+  }
+  @media (max-width: 600px) {
+    :root {
+      --card-h: clamp(60px, 12.2dvh, 86px);
+      --top-card-h: clamp(54px, 11dvh, 78px);
+      --cascade-step: clamp(18px, 3dvh, 24px);
+    }
+    header { padding: 4px 6px; gap: 4px; }
+    .scoreboard { gap: 5px; padding: 2px 7px; }
+    .top-row { gap: 3px; }
+    .tableau {
+      grid-template-columns: repeat(8, minmax(44px, 1fr));
+      gap: 3px;
+      overflow-x: auto;
+    }
+    .card-rank-corner {
+      padding: 1px 3px;
+      gap: 1px;
+      font-size: clamp(0.64rem, 1.6dvh, 0.85rem);
+    }
+    .color-dot { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span class="brand-title">WILDLANDS · FREECELL</span>
+    <span class="brand-sub">Tonto Basin 52-Card Solitaire</span>
+  </div>
+
+  <div class="scoreboard" aria-live="polite">
+    <span class="score-pill score-deal" id="dealLabel">Deal #1</span>
+    <span class="score-pill score-found" id="foundLabel">0/52</span>
+    <span class="score-muted" id="movesLabel">0 moves</span>
+    <span class="score-muted" id="timerLabel">00:00</span>
+  </div>
+
+  <div class="header-actions">
+    <button id="btnNewDeal" class="btn-primary" title="Deal a new random FreeCell game">New Deal</button>
+    <button id="btnPickDeal" title="Enter a specific deal number (1–999999)">Deal #</button>
+    <button id="btnRestart" title="Restart the current deal from move 0">Restart</button>
+    <button id="btnUndo" title="Undo last move (Z / Ctrl+Z)" disabled>Undo</button>
+    <button id="btnHint" title="Highlight a legal move (H)">Hint</button>
+    <button id="btnAutoFinish" class="btn-amber" title="Auto-complete solved foundations" style="display:none;">Auto-Finish</button>
+    <button id="btnDrawer" class="btn-blue" title="Hide or Show Field Guide">📖 Hide Guide</button>
+    <button id="btnFullscreen" title="Toggle Fullscreen">⛶ Full</button>
+    <div class="menu-wrap">
+      <button id="btnMenu" aria-expanded="false" aria-controls="menuDropdown">☰ Menu</button>
+      <div class="menu-dropdown" id="menuDropdown">
+        <button id="btnStyle">Style: Wildlands Art</button>
+        <button id="btnAutoFound">Auto-Foundation: ON</button>
+        <button id="btnSound">🔊 Sound: ON</button>
+        <button id="btnToggleGuide">Field Guide: ON</button>
+        <button id="btnRules">How to Play</button>
+        <button id="btnGoWildlands">Play 2P Wildlands →</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="layout" id="mainLayout">
+  <main class="tabletop" aria-label="FreeCell Solitaire Board">
+    <section class="top-row" aria-label="Free Cells and Foundations">
+      <!-- 4 Free Cells -->
+      <div class="slot-wrap">
+        <span class="slot-label">Free 1</span>
+        <div id="fc0" class="slot-mount"></div>
+      </div>
+      <div class="slot-wrap">
+        <span class="slot-label">Free 2</span>
+        <div id="fc1" class="slot-mount"></div>
+      </div>
+      <div class="slot-wrap">
+        <span class="slot-label">Free 3</span>
+        <div id="fc2" class="slot-mount"></div>
+      </div>
+      <div class="slot-wrap">
+        <span class="slot-label">Free 4</span>
+        <div id="fc3" class="slot-mount"></div>
+      </div>
+
+      <!-- Center Capacity Indicator -->
+      <div class="top-center">
+        <div class="stack-cap-pill" id="maxStackPill" title="Max ordered stack movable to a non-empty column (an empty destination column does not count toward empty-column capacity)">Max Stack: 5</div>
+        <span class="zone-sub-label">A → K</span>
+      </div>
+
+      <!-- 4 Foundations -->
+      <div class="slot-wrap">
+        <span class="slot-label">♠ Found.</span>
+        <div id="fn0" class="slot-mount"></div>
+      </div>
+      <div class="slot-wrap">
+        <span class="slot-label">♣ Res.</span>
+        <div id="fn1" class="slot-mount"></div>
+      </div>
+      <div class="slot-wrap">
+        <span class="slot-label">♥ Cons.</span>
+        <div id="fn2" class="slot-mount"></div>
+      </div>
+      <div class="slot-wrap">
+        <span class="slot-label">♦ Dist.</span>
+        <div id="fn3" class="slot-mount"></div>
+      </div>
+    </section>
+
+    <!-- 8 Tableau Columns -->
+    <section class="tableau" id="tableau" aria-label="Tableau Columns"></section>
+  </main>
+
+  <aside class="sidebar" aria-label="Field Guide and Suit Legend">
+    <div class="panel">
+      <div class="panel-title"><span>Color Pairing</span><span>Alternating</span></div>
+      <div class="legend-grid">
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--suit-S)"></span><span><strong>♠</strong> Cool / Black</span></div>
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--suit-H)"></span><span><strong>♥</strong> Warm / Red</span></div>
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--suit-C)"></span><span><strong>♣</strong> Cool / Black</span></div>
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--suit-D)"></span><span><strong>♦</strong> Warm / Red</span></div>
+      </div>
+    </div>
+
+    <div class="panel inspector" id="inspectorPanel">
+      <div class="panel-title"><span>Field Guide</span><span id="inspectSuitTag" style="color:var(--muted)">Tonto Basin</span></div>
+      <div class="inspect-hero">
+        <div class="inspect-thumb" id="inspectThumb">
+          <span style="color:#5c6b5f;font-size:1.4rem;">♠</span>
+        </div>
+        <div class="inspect-meta">
+          <h3 id="inspectName">Hover or Select a Card</h3>
+          <div class="inspect-sub" id="inspectSub">Click a card to move · Double-click to send to Foundation or Free Cell</div>
+        </div>
+      </div>
+      <div class="inspect-box">
+        <div class="inspect-box-label">Ecological Fact</div>
+        <p class="inspect-text" id="inspectFact">Stack tableau cards in descending rank (K → Q → J → 10 → … → A) alternating Cool (♠ ♣) and Warm (♥ ♦) suits.</p>
+      </div>
+      <div class="inspect-box">
+        <div class="inspect-box-label">Ecosystem Role</div>
+        <p class="inspect-text" id="inspectAbility">Build all four Foundations from Ace (A) up to King (K) by suit. Use the 4 Free Cells as temporary holding spots.</p>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<div class="status-toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- DEAL NUMBER MODAL -->
+<div class="modal-backdrop" id="dealModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="dealModalTitle">
+    <h2 id="dealModalTitle">Choose Deal Number</h2>
+    <p>Enter any deal number (1 – 999999). Classic Microsoft FreeCell deals 1–32000 use the standard LCG shuffle so you can replay famous deals like #1, #617, or #11982.</p>
+    <div class="deal-input-row">
+      <input type="number" id="dealNumInput" min="1" max="999999" value="1" aria-label="Deal number">
+      <button id="btnDealGo" class="btn-primary">Deal</button>
+    </div>
+    <div class="modal-actions">
+      <button id="btnCloseDeal">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- HOW TO PLAY MODAL -->
+<div class="modal-backdrop" id="rulesModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="rulesModalTitle">
+    <h2 id="rulesModalTitle">How to Play Wildlands FreeCell</h2>
+    <ul>
+      <li><strong>Goal:</strong> Move all 52 Tonto Basin cards to the 4 <strong>Foundations</strong> (top right), building each suit from <strong>Ace (A) up to King (K)</strong>.</li>
+      <li><strong>Tableau Stacking:</strong> Build columns downward by 1 rank (<code>K → Q → J → 10 → ... → 2 → A</code>) in <strong>alternating colors</strong>:
+        <ul>
+          <li><strong>Cool / Black:</strong> <code>♠ Foundation</code> &amp; <code>♣ Resource</code></li>
+          <li><strong>Warm / Red:</strong> <code>♥ Consumer</code> &amp; <code>♦ Disturbance</code></li>
+        </ul>
+      </li>
+      <li><strong>Free Cells (top left):</strong> 4 temporary slots that hold 1 card each.</li>
+      <li><strong>Supermoves:</strong> You can move an ordered alternating-color stack together if you have enough empty Free Cells and empty Tableau columns: <code>Max Stack = (1 + empty Free Cells) × 2^(empty Columns)</code>. Note: the destination column does <em>not</em> count as an empty column when calculating capacity.</li>
+      <li><strong>Controls:</strong> Click to select &amp; click destination, <strong>drag &amp; drop</strong>, or <strong>double-click</strong> any exposed card to quick-send it to its Foundation (or an empty Free Cell). Press <code>Z</code> to Undo and <code>H</code> for a Hint.</li>
+    </ul>
+    <div class="modal-actions">
+      <button id="btnCloseRules" class="btn-primary">Got It</button>
+    </div>
+  </div>
+</div>
+
+<!-- WIN MODAL -->
+<div class="modal-backdrop" id="winModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="winModalTitle">
+    <h2 id="winModalTitle">🏆 Ecosystem Restored — You Won!</h2>
+    <p id="winSummary">All 52 cards placed in Foundations.</p>
+    <div class="modal-actions">
+      <button id="btnWinReplay">Replay Deal</button>
+      <button id="btnWinNext" class="btn-primary">Next Random Deal</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SUIT_META = {
+  S: {
+    sym: "♠", label: "Foundation", colorGroup: "black",
+    svg: `<svg class="suit-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2L4.5 11.2c-2.2 2.7-.4 6.6 3.1 6.6 1.5 0 2.7-.7 3.4-1.7-.2 2.2-1 4.1-2.5 5.4h7c-1.5-1.3-2.3-3.2-2.5-5.4.7 1 1.9 1.7 3.4 1.7 3.5 0 5.3-3.9 3.1-6.6L12 2zm0 4.6l4.1 5.1c.9 1.1.1 2.7-1.3 2.7-1.1 0-2-.8-2.3-1.8h-1c-.3 1-1.2 1.8-2.3 1.8-1.4 0-2.2-1.6-1.3-2.7L12 6.6z"/></svg>`
+  },
+  C: {
+    sym: "♣", label: "Resource", colorGroup: "black",
+    svg: `<svg class="suit-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.5a4.2 4.2 0 0 0-4.2 4.2c0 1.4.7 2.6 1.7 3.4a4.2 4.2 0 0 0-6.5 3.5 4.2 4.2 0 0 0 4.2 4.2c1.4 0 2.6-.7 3.4-1.7-.3 2.1-1.1 4-2.5 5.4h7.8c-1.4-1.4-2.2-3.3-2.5-5.4.8 1 2 1.7 3.4 1.7a4.2 4.2 0 0 0 4.2-4.2 4.2 4.2 0 0 0-6.5-3.5c1-.8 1.7-2 1.7-3.4A4.2 4.2 0 0 0 12 2.5z"/></svg>`
+  },
+  H: {
+    sym: "♥", label: "Consumer", colorGroup: "red",
+    svg: `<svg class="suit-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21.3l-1.4-1.3C5.4 15.4 2 12.3 2 8.4 2 5.3 4.4 3 7.4 3c1.8 0 3.5.9 4.6 2.3C13.1 3.9 14.8 3 16.6 3 19.6 3 22 5.3 22 8.4c0 3.9-3.4 7-8.6 11.6L12 21.3z"/></svg>`
+  },
+  D: {
+    sym: "♦", label: "Disturbance", colorGroup: "red",
+    svg: `<svg class="suit-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.5L21 12l-9 10.5L3 12 12 1.5zm0 4.4L6.8 12 12 18.1 17.2 12 12 5.9zm-1.1 2.6h2.8l-1.6 3h2.2l-3.4 4.5.9-3.2H9.6l1.3-4.3z"/></svg>`
+  }
+};
+
+const FOUND_SUITS = ["S", "C", "H", "D"];
+const BASE_CATALOG = [{"id": "2D", "rank": 2, "rankLabel": "2", "suit": "D", "name": "Climate Shift", "sub": "Ecosystem reset", "img": "assets/svg/disturbances_mega_drought.svg", "fact": "Climate shifts can change temperature and rainfall patterns, altering when plants grow, flower, and produce seeds. Even small changes can affect water availability and seasonal events.", "ability": "Changes in climate can shift the conditions an ecosystem can support. Prolonged heat or changing rainfall can stress plants, reduce water supplies, and alter where species can survive."}, {"id": "2S", "rank": 2, "rankLabel": "2", "suit": "S", "name": "Sonoran Desert Scrub", "sub": "", "img": "assets/svg/foundations_sonoran_desert_scrub.svg", "fact": "Sonoran Desert Scrub mixes cacti, trees, shrubs, and flowers. Plants use different strategies to survive cycles of rain and drought. Some store water, while others rely on deep or shallow roots.", "ability": "This community provides living space and resources for desert wildlife. Plants offer food, cover, nesting sites, and shelter across the landscape."}, {"id": "2C", "rank": 2, "rankLabel": "2", "suit": "C", "name": "desert grass", "sub": "plant biomass", "img": "assets/svg/biomass_desert_grass.svg", "fact": "Native grasses occur across Tonto's semidesert grasslands and other plant communities. Their growth varies with rainfall, soil, elevation, and season. Grasses help stabilize soil and provide food for many desert animals.", "ability": "Grass leaves and seeds provide food for herbivores, birds, and rodents. Roots help hold soil in place and can reduce erosion from wind and water."}, {"id": "2H", "rank": 2, "rankLabel": "2", "suit": "H", "name": "Kangaroo Rat", "sub": "", "img": "assets/svg/consumers_kangaroo_rat.svg", "fact": "They can survive without drinking water. Moisture from the seeds they eat provides what they need, while their kidneys conserve water by producing highly concentrated urine.", "ability": "Their powerful hind legs let them leap several feet in a single bound. Their long tails act like rudders, helping them change direction in midair while escaping predators."}, {"id": "3D", "rank": 3, "rankLabel": "3", "suit": "D", "name": "Flash flood", "sub": "Ecosystem reset", "img": "assets/svg/disturbances_flash_flood.svg", "fact": "Tonto Basin receives rain in two main seasons, but intense summer thunderstorms can drop large amounts of water in a short time. Dry desert ground can quickly become flooded.", "ability": "Flash floods can rapidly move water, rocks, soil, and debris through normally dry washes. They can rearrange drainages and create temporary floodplains."}, {"id": "3S", "rank": 3, "rankLabel": "3", "suit": "S", "name": "Semidesert Grassland", "sub": "", "img": "assets/svg/foundations_semidesert_grassland.svg", "fact": "Open grasslands occur higher on the slopes where desert vegetation gives way to grasses. They can include saguaro, cholla, sotol, agave, globemallow, snakeweed, jojoba, and many native grasses.", "ability": "The open vegetation provides space for foraging animals and supports grasses, wildflowers, shrubs, and desert wildlife."}, {"id": "3C", "rank": 3, "rankLabel": "3", "suit": "C", "name": "Bermuda Grass", "sub": "plant biomass", "img": "assets/svg/biomass_bermuda_grass.svg", "fact": "Bermuda grass is a warm-season perennial that spreads by aboveground stolons and underground rhizomes. In Arizona it grows especially well where moisture collects, including stream banks and disturbed areas.", "ability": "It can spread rapidly from stems and rhizomes that root where they grow. It can provide forage where moisture allows dense growth."}, {"id": "3H", "rank": 3, "rankLabel": "3", "suit": "H", "name": "Cottontail", "sub": "Sylvilagus audubonii", "img": "assets/svg/consumers_desert_cottontail.svg", "fact": "Most of their water comes from the plants they eat, and they rarely drink free water. They can eat grasses, weeds, twigs, and even cactus when other foods are scarce.", "ability": "They can produce several litters each year. Young are born helpless but develop quickly, becoming independent at about three weeks old."}, {"id": "4D", "rank": 4, "rankLabel": "4", "suit": "D", "name": "Monsoon", "sub": "Ecosystem refresh", "img": "assets/svg/disturbances_monsoon_storm.svg", "fact": "The Arizona monsoon is part of a seasonal shift in wind patterns that brings moisture into the Southwest. In the Tonto Basin, monsoon storms provide a major portion of annual rainfall.", "ability": "Monsoon thunderstorms can produce intense rainfall, lightning, strong winds, and flash flooding. Their rainfall can rapidly transform dry desert washes into flowing waterways."}, {"id": "4S", "rank": 4, "rankLabel": "4", "suit": "S", "name": "Mesquite Bosque", "sub": "", "img": "assets/svg/foundations_mesquite_bosque.svg", "fact": "Mesquite bosques are small woodlands that reach their greatest development near rivers or where deep roots can reach groundwater. They support many insects, birds, and mammals.", "ability": "Deep roots help mesquite survive dry conditions. Their flowers provide nectar and pollen, while their pods feed many animals."}, {"id": "4C", "rank": 4, "rankLabel": "4", "suit": "C", "name": "mesquite beans", "sub": "plant biomass", "img": "assets/svg/biomass_mesquite_beans.svg", "fact": "Velvet mesquite produces long seedpods after flowering. The beans inside are a major food resource for desert wildlife. Mesquite beans were also an important traditional food, and the seeds contain about 35 percent protein.", "ability": "Pods provide food for mammals and other animals when they are available. The tree's flowers also provide nectar and pollen for insects."}, {"id": "4H", "rank": 4, "rankLabel": "4", "suit": "H", "name": "Jackrabbit", "sub": "", "img": "assets/svg/consumers_black_tailed_jackrabbit.svg", "fact": "They live in open areas with little cover and may travel several miles at night to find food before returning to their home range during the day.", "ability": "They can reach speeds of up to 35 miles per hour and use powerful leaps, speed, and excellent hearing to escape predators."}, {"id": "5D", "rank": 5, "rankLabel": "5", "suit": "D", "name": "Landslide", "sub": "Ecosystem reset", "img": "assets/svg/disturbances_landslide.svg", "fact": "Landslides occur when rock, soil, or debris moves downhill. In Arizona, intense rainfall can trigger slope failures and debris flows, especially on steep terrain.", "ability": "A debris flow can race downhill at more than 35 miles per hour, carrying mud, rocks, trees, and other large objects with enormous force."}, {"id": "5S", "rank": 5, "rankLabel": "5", "suit": "S", "name": "Interior Chaparral", "sub": "", "img": "assets/svg/foundations_interior_chaparral.svg", "fact": "Interior chaparral is dominated by woody evergreen shrubs on mountain foothills and lower slopes. Mountain mahogany, manzanita, ceanothus, and cliffrose are common plants.", "ability": "Dense shrubs provide cover and nesting places while their roots help hold soil on slopes."}, {"id": "5C", "rank": 5, "rankLabel": "5", "suit": "C", "name": "Prickly pear", "sub": "plant biomass", "img": "assets/svg/biomass_prickly_pear_tuna.svg", "fact": "Prickly pear pads are modified branches that store water and perform photosynthesis. Flowers develop into red or purple fruits called tunas. Both pads and fruit can provide food and moisture in the desert. The fruit ripens during the warmer season.", "ability": "Fleshy pads store water for the plant and continue photosynthesis. Fruit provides moisture and energy to animals when other food is scarce."}, {"id": "5H", "rank": 5, "rankLabel": "5", "suit": "H", "name": "Javelina", "sub": "", "img": "assets/svg/consumers_javelina.svg", "fact": "They look like pigs, but they are not pigs or wild boars. They belong to a different family and are smaller, with different teeth and no large tusks.", "ability": "They live in family groups of three to twenty animals. Each herd has its own scent from musk secretions, helping members recognize one another."}, {"id": "6D", "rank": 6, "rankLabel": "6", "suit": "D", "name": "Wild Fires", "sub": "Ecosystem reset", "img": "assets/svg/disturbances_brush_fire.svg", "fact": "The Sonoran Desert did not evolve with frequent large wildfires. Native cacti, shrubs, and trees can be vulnerable when fires burn through desert vegetation.", "ability": "Fire can rapidly consume dry vegetation and spread across a landscape. Repeated fires can favor nonnative grasses that grow quickly and provide more continuous fuel."}, {"id": "6S", "rank": 6, "rankLabel": "6", "suit": "S", "name": "Riparian Deciduous Forest", "sub": "", "img": "assets/svg/foundations_riparian_deciduous_forest.svg", "fact": "A small riparian forest survives where permanent water is available in Cave Canyon. Netleaf hackberry, Arizona sycamore, ash, and walnut grow there, creating a leafy desert oasis.", "ability": "Permanent water supports tall trees, shade-loving plants, and animals that could not survive in the surrounding dry desert."}, {"id": "6C", "rank": 6, "rankLabel": "6", "suit": "C", "name": "Jojoba Nut", "sub": "plant biomass", "img": "assets/svg/biomass_jojoba_nut.svg", "fact": "Jojoba is a drought-resistant evergreen shrub found in Sonoran Desert scrub. Its nuts are eaten by ground squirrels, mice, rabbits, birds, and other mammals. Jojoba foliage also provides forage for mule deer, especially in fall and winter.", "ability": "Nuts provide concentrated food for rodents, birds, rabbits, and mammals. Evergreen foliage remains available as forage through dry periods."}, {"id": "6H", "rank": 6, "rankLabel": "6", "suit": "H", "name": "Ground Squirrel", "sub": "", "img": "assets/svg/consumers_round_tailed_ground_squirrel.svg", "fact": "They prefer flat, open desert with sandy soil, where they dig burrows. They are abundant in desert regions and live in colonies similar to prairie dogs.", "ability": "When summer days become too hot and vegetation dries out, they enter a resting state called aestivation and sleep through the hottest part of summer."}, {"id": "7D", "rank": 7, "rankLabel": "7", "suit": "D", "name": "Drought", "sub": "Ecosystem reset", "img": "assets/svg/disturbances_mega_drought.svg", "fact": "Tonto Basin has experienced severe droughts throughout its history. A prolonged drought in the past reduced available resources and contributed to major changes in how people lived in the basin.", "ability": "Drought reduces available water and can stress plants and animals. When drought persists, vegetation may die back and water-dependent resources can become scarce."}, {"id": "7S", "rank": 7, "rankLabel": "7", "suit": "S", "name": "Open Desert Wash Systems", "sub": "Arroyo Networks", "img": "assets/svg/foundations_desert_wash.svg", "fact": "Desert washes are normally dry channels that can carry water during storms. They are important pathways through the desert and can support more vegetation where water collects or passes through.", "ability": "Stormwater can rapidly move through washes, carrying water, soil, rocks, and organic debris while reshaping the channel."}, {"id": "7C", "rank": 7, "rankLabel": "7", "suit": "C", "name": "Insects", "sub": "Insect Biomass", "img": "assets/svg/biomass_insects.svg", "fact": "Insects are among the most diverse animals in the Sonoran Desert. Tonto National Monument documented more than 340 terrestrial invertebrate species in one survey, with insects and arachnids forming a major part.", "ability": "Insects pollinate plants and transfer pollen between flowers. They also provide food for reptiles, birds, mammals, and other animals."}, {"id": "7H", "rank": 7, "rankLabel": "7", "suit": "H", "name": "Striped Skunk", "sub": "", "img": "assets/svg/consumers_skunk.svg", "fact": "They are nocturnal and eat seeds, roots, berries, and small mammals. They are one of the most widespread and common mammals in North America.", "ability": "They can spray a strong-smelling defensive fluid up to about 12 feet. They usually have enough fluid for five or six separate volleys."}, {"id": "8D", "rank": 8, "rankLabel": "8", "suit": "D", "name": "Population Boom", "sub": "Ecosystem reset", "img": "assets/svg/disturbances_population_boom.svg", "fact": "When conditions are favorable, animal populations can increase quickly. More food, water, shelter, or fewer predators can allow a population to grow beyond its usual level.", "ability": "A rapidly growing population can consume available food and water faster than those resources are replaced. Competition can increase as resources become scarce."}, {"id": "8S", "rank": 8, "rankLabel": "8", "suit": "S", "name": "Desert Slope", "sub": "", "img": "assets/svg/foundations_desert_slope.svg", "fact": "North- and south-facing slopes can have very different plant communities because they receive different amounts of sunlight. These differences create local microclimates across the same mountain.", "ability": "Slope direction changes sunlight and moisture, helping determine which plants can grow and where animals can find suitable conditions."}, {"id": "8C", "rank": 8, "rankLabel": "8", "suit": "C", "name": "Bird eggs", "sub": "fowl Biomass", "img": "assets/svg/biomass_bird_eggs.svg", "fact": "Bird eggs contain the nutrients needed for an embryo to develop before hatching. At Tonto, eggs are part of the food web and are eaten by predators including Gila monsters and snakes. Nesting birds can therefore become food before hatching.", "ability": "Eggs store nutrients that support embryonic growth until hatching. They can also transfer energy through the food web when predators eat them."}, {"id": "8H", "rank": 8, "rankLabel": "8", "suit": "H", "name": "Gila monster", "sub": "", "img": "assets/svg/consumers_gila_monster.svg", "fact": "They are the largest lizard native to the United States and one of only a few venomous lizards in the world. They spend most of their time underground.", "ability": "They store fat in their tails, allowing them to survive for an entire year on only three to four meals."}, {"id": "9D", "rank": 9, "rankLabel": "9", "suit": "D", "name": "Desert Rain", "sub": "Ecosystem refresh", "img": "assets/svg/disturbances_desert_rainfall.svg", "fact": "The Tonto Basin receives most of its precipitation during winter and the summer monsoon. Rainfall is highly variable, and some storms produce only brief, intense bursts.", "ability": "Rain can rapidly wet dry desert soil and washes. When enough rain falls, dormant seeds can germinate and temporary pools and flowing water can appear."}, {"id": "9S", "rank": 9, "rankLabel": "9", "suit": "S", "name": "Roosevelt Lake Dam", "sub": "Reservoir", "img": "assets/svg/foundations_roosevelt_lake_dam.svg", "fact": "Roosevelt Dam was completed in 1911 and created Lake Roosevelt. The reservoir can hold more than 1.6 million acre-feet of water. Changing water levels continually reshape riparian vegetation around the lake.", "ability": "The reservoir stores water and controls river flow. Its changing water levels create and remove riparian habitat, while providing aquatic and shoreline environments for wildlife."}, {"id": "9C", "rank": 9, "rankLabel": "9", "suit": "C", "name": "", "sub": "Reptile biomass", "img": "assets/svg/biomass_lizards.svg", "fact": "Reptiles are an important part of the Sonoran Desert food web. Tonto National Monument has at least 32 reptile species. Lizards and snakes help control insect and rodent populations, while reptiles also become food for birds and mammals.", "ability": "Reptile biomass transfers energy from insects and rodents to larger predators. Lizards and snakes can help regulate populations of their prey."}, {"id": "9H", "rank": 9, "rankLabel": "9", "suit": "H", "name": "Ringtail", "sub": "", "img": "assets/svg/consumers_ringtail.svg", "fact": "Their long tail has 14 to 16 black and white rings. They are nocturnal and spend the day resting in caves, crevices, and hollow trees.", "ability": "They can rotate their hind feet 180 degrees, allowing them to climb down steep rocks, cliffs, and tree trunks headfirst."}, {"id": "10D", "rank": 10, "rankLabel": "10", "suit": "D", "name": "Floral Blooms", "sub": "", "img": "assets/svg/disterbances_bloom.svg", "fact": "Good wildflower years depend on the right combination of rain and temperature. Some desert seeds can remain dormant for a decade or more while waiting for suitable conditions.", "ability": "A favorable season can trigger widespread flowering across the desert. Flowers provide food for insects and other animals, while seeds can later be spread by wind, water, and animals."}, {"id": "10S", "rank": 10, "rankLabel": "10", "suit": "S", "name": "Mountain Crags", "sub": "Montane Apex Wilderness", "img": "assets/svg/foundations_mountain_crags.svg", "fact": "The Tonto Basin is surrounded by rugged mountains, including the Mazatzal, Sierra Ancha, Superstition Mountains, and Mogollon Rim. Elevation creates strong changes in climate and vegetation.", "ability": "Higher elevations can provide cooler and wetter conditions than the desert basin below, allowing different plant communities and wildlife to occur."}, {"id": "10C", "rank": 10, "rankLabel": "10", "suit": "C", "name": "Desert Mice", "sub": "Mammal Biomass", "img": "assets/svg/biomass_peromyscus.svg", "fact": "Peromyscus is a genus of small mice found in desert environments. Species in this group eat seeds, fruits, vegetation, and sometimes insects. They are prey for larger animals and help move energy through food webs.", "ability": "These mice convert seeds and other plant foods into animal biomass. Their bodies provide food for snakes, raptors, foxes, and other predators."}, {"id": "10H", "rank": 10, "rankLabel": "10", "suit": "H", "name": "Roadrunner", "sub": "", "img": "assets/svg/consumers_roadrunner.svg", "fact": "They are built for life on the ground, with long legs and a long tail that helps them balance while running. They can reach speeds of about 20 miles per hour.", "ability": "They can catch and kill young rattlesnakes\ndespite having no immunity to the venom.\nThey use their speed and agility to avoid\nthe snake's strikes before grabbing it."}, {"id": "JD", "rank": 11, "rankLabel": "J", "suit": "D", "name": "Morning Frost", "sub": "Ecosystem refresh", "img": "assets/svg/disturbances_morning_frost.svg", "fact": "Cold temperatures can limit where some Sonoran Desert plants grow. Saguaro, for example, are restricted by elevation and freezing temperatures and are more common on warmer south-facing slopes.", "ability": "Frost can damage plants that are not adapted to freezing temperatures. A cold microclimate can prevent warm-desert species from growing even when the surrounding landscape is suitable."}, {"id": "JS", "rank": 11, "rankLabel": "J", "suit": "S", "name": "Rocky Canyons", "sub": "Chaparral Transition Zone", "img": "assets/svg/foundations_rocky_canyon.svg", "fact": "Canyons provide shelter from extreme heat and create cooler microclimates. Their rocks formed from ancient sediments and have been shaped by erosion over very long periods.", "ability": "Steep cliffs and caves provide shelter, while canyon walls create shaded areas where plants and animals can avoid the hottest conditions."}, {"id": "JC", "rank": 11, "rankLabel": "J", "suit": "C", "name": "Seed Mice", "sub": "Mammal Biomass", "img": "assets/svg/biomass_heteromyidae.svg", "fact": "Heteromyidae includes pocket mice, kangaroo rats, and related rodents. Many species eat seeds and store food in burrows or caches. Their activity can move seeds through desert habitats and make them available to other animals.", "ability": "They harvest and transport seeds through desert environments. Cached seeds can be moved away from parent plants and later become food."}, {"id": "JH", "rank": 11, "rankLabel": "J", "suit": "H", "name": "Gray Fox", "sub": "Urocyon cinereoargenteus", "img": "assets/svg/consumers_gray_fox.svg", "fact": "They are smaller than coyotes and eat rodents, birds, eggs, fruit, and nuts. Their gray coat has reddish fur around the ears, neck, legs, and underside.", "ability": "They are the only canid known to climb trees. Their strong, hooked claws help them climb trunks to escape danger or reach fruit."}, {"id": "QD", "rank": 12, "rankLabel": "Q", "suit": "D", "name": "Dust Devil", "sub": "Ecosystem refresh", "img": "assets/svg/disturbances_dust_devil.svg", "fact": "Dust devils are small rotating columns of air that form when strong surface heating makes warm air rise. They are not associated with thunderstorms.", "ability": "Dust devils can lift and carry loose dust and debris. In Arizona, some have produced winds strong enough to break branches and cause minor to moderate damage."}, {"id": "QS", "rank": 12, "rankLabel": "Q", "suit": "S", "name": "Saguaro Cactus Forest", "sub": "Low Desert Basins", "img": "assets/svg/foundations_saguaro.svg", "fact": "Saguaro forests are found only in the Sonoran Desert. Their range is limited by elevation and winter freezing temperatures, so they grow more commonly on warm, sun-facing slopes.", "ability": "Saguaros provide food, nesting cavities, and hunting platforms for many animals. Birds excavate cavities that other animals later use."}, {"id": "QC", "rank": 12, "rankLabel": "Q", "suit": "C", "name": "Ground Squirrels", "sub": "Mammal Biomass", "img": "assets/svg/biomass_ground_squirrel.svg", "fact": "Ground squirrels eat seeds, vegetation, insects, and other available foods. Several species occur in the Tonto region. They can be important prey for larger predators while also consuming plant material and invertebrates.", "ability": "They convert plant and animal foods into living animal biomass. They also transfer energy to predators that feed on them."}, {"id": "QH", "rank": 12, "rankLabel": "Q", "suit": "H", "name": "Bobcat", "sub": "Lynx rufus", "img": "assets/svg/consumers_bobcat.svg", "fact": "They are the only wild cats in Arizona with naturally short tails. They are common across the state but are seldom seen because they are mostly nocturnal.", "ability": "They hunt by stealth, often hiding beside a game trail and waiting for prey to approach. They can also climb trees and leap onto prey from above."}, {"id": "KD", "rank": 13, "rankLabel": "K", "suit": "D", "name": "Dust Storm", "sub": "Ecosystem refresh", "img": "assets/svg/disturbances_dust_storm.svg", "fact": "Arizona dust storms are especially common during the summer monsoon season. Strong outflow winds from thunderstorms can lift loose soil and create walls of dust.", "ability": "Dust storms can reduce visibility to near zero and produce strong winds. The moving dust can travel across large areas, making roads and outdoor conditions hazardous."}, {"id": "KS", "rank": 13, "rankLabel": "K", "suit": "S", "name": "Desert Riparian Scrub", "sub": "", "img": "assets/svg/foundations_desert_riparian_scrub.svg", "fact": "Riparian scrub grows in canyon bottoms and washes where water passes through or collects. It can support mesquite, jojoba, and cat-claw acacia in an otherwise dry landscape.", "ability": "Stored or flowing water allows larger plants to grow and creates cooler, shaded places used by wildlife."}, {"id": "KC", "rank": 13, "rankLabel": "K", "suit": "C", "name": "Leporidae", "sub": "Mammal Biomass", "img": "assets/svg/biomass_leporidae.svg", "fact": "Leporidae is the family containing rabbits and hares. Tonto's cottontails and jackrabbits feed mainly on green vegetation. They are common herbivores and important prey for predators in the Sonoran Desert.", "ability": "They convert green vegetation into animal biomass available to predators. Their grazing transfers plant energy through the desert food web."}, {"id": "KH", "rank": 13, "rankLabel": "K", "suit": "H", "name": "Coyote", "sub": "Canis latrans", "img": "assets/svg/consumers_desert_coyote.svg", "fact": "They can live in almost any habitat, from cactus forests to cities. Their diet is equally varied, including mammals, birds, fruit, carrion, and even saguaro fruit.", "ability": "They are excellent runners and can reach about 40 miles per hour. They can also leap up to 14 feet in a single bound."}, {"id": "AD", "rank": 1, "rankLabel": "A", "suit": "D", "name": "Arundo Invasion", "sub": "Ecosystem reset", "img": "assets/svg/disturbances_arundo_donax_reeds.svg", "fact": "Giant reed is a nonnative invasive plant found along the Verde and Lower Salt Rivers. Dense stands can crowd riverbanks and alter habitat used by native plants.", "ability": "Giant reed can spread from pieces of its stems and rhizomes. Floodwaters can carry these pieces downstream, helping new stands become established."}, {"id": "AS", "rank": 1, "rankLabel": "A", "suit": "S", "name": "Diversion Dam", "sub": "Riparian corridor", "img": "assets/svg/foundations_diversion_dam.svg", "fact": "Riparian corridors form where water meets the surrounding land. They support more plant and animal biomass than most upland areas and provide water, food, shelter, and travel routes for wildlife.", "ability": "The diversion dam alters the flow and availability of water. This creates a managed aquatic and riparian setting that can support wildlife while also changing how water moves through the corridor."}, {"id": "AC", "rank": 1, "rankLabel": "A", "suit": "C", "name": "Ground Birds", "sub": "fowl Biomass", "img": "assets/svg/biomass_gambels_quail.svg", "fact": "Ground-feeding birds are common across the desert. Gambel's quail feed on seeds, leaves, and insects. In fall, large coveys can gather to feed on seeds, especially those produced by grasses.", "ability": "They convert seeds, leaves, and insects into animal biomass. Their feeding also moves plant energy into the animal food web."}, {"id": "AH", "rank": 1, "rankLabel": "A", "suit": "H", "name": "Desert Bald Eagle", "sub": "", "img": "assets/svg/consumers_bald_eagle.svg", "fact": "They are found near lakes and rivers in Arizona, where they feed mainly on fish and waterfowl. They also eat carrion when it is available.", "ability": "They can spot prey from high above and use powerful talons to catch it. They are also capable of carrying prey while flying."}];
+
+const cfg = {
+  cardStyle: "art",
+  autoFound: true,
+  sound: true,
+  showGuide: window.innerWidth > 900
+};
+
+// === PROCEDURAL WEB AUDIO SFX ===
+let hasUserGesture = false;
+window.addEventListener("pointerdown", () => { hasUserGesture = true; }, { once: true });
+window.addEventListener("keydown", () => { hasUserGesture = true; }, { once: true });
+
+const SFX = (() => {
+  let ctx = null;
+  let noiseBuf = null;
+  function ensureCtx() {
+    if (!cfg.sound || !hasUserGesture) return null;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!ctx) ctx = new AC();
+      if (ctx.state === "suspended") ctx.resume().catch(() => {});
+      if (!noiseBuf) {
+        const len = Math.floor(ctx.sampleRate * 0.25);
+        noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const data = noiseBuf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      }
+      return ctx;
+    } catch { return null; }
+  }
+  function tone(f1, f2, dur, type = "sine", vol = 0.08, delay = 0) {
+    const c = ensureCtx();
+    if (!c) return;
+    const t = c.currentTime + delay;
+    const osc = c.createOscillator();
+    const g = c.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(f1, t);
+    if (f2 !== f1) osc.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(g).connect(c.destination);
+    osc.start(t);
+    osc.stop(t + dur + 0.01);
+  }
+  function noise(f1, f2, dur, vol = 0.05) {
+    const c = ensureCtx();
+    if (!c || !noiseBuf) return;
+    const t = c.currentTime;
+    const src = c.createBufferSource();
+    src.buffer = noiseBuf;
+    const flt = c.createBiquadFilter();
+    flt.type = "bandpass";
+    flt.Q.value = 1.6;
+    flt.frequency.setValueAtTime(f1, t);
+    flt.frequency.exponentialRampToValueAtTime(Math.max(80, f2), t + dur);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(flt).connect(g).connect(c.destination);
+    src.start(t);
+    src.stop(t + dur + 0.01);
+  }
+  return {
+    select() { tone(440, 320, 0.03, "triangle", 0.045); },
+    place() { noise(1200, 650, 0.05, 0.05); tone(190, 95, 0.07, "sine", 0.09); },
+    found(rank) { const f = 360 + rank * 28; tone(f, f * 1.12, 0.11, "triangle", 0.075); },
+    undo() { tone(300, 210, 0.06, "sine", 0.05); },
+    warn() { tone(280, 220, 0.07, "triangle", 0.055); },
+    win() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, f, 0.24, "triangle", 0.09, i * 0.09)); }
+  };
+})();
+
+// === STATE ===
+let G = null;
+let timerInterval = null;
+let autoFoundTimer = null;
+let autoFinishTimer = null;
+let isAutoFinishing = false;
+let toastTimer = null;
+let dragPayload = null;
+let pendingFocusKey = null;
+
+function clearAutoTimers() {
+  clearTimeout(autoFoundTimer);
+  clearTimeout(autoFinishTimer);
+  autoFoundTimer = null;
+  autoFinishTimer = null;
+  isAutoFinishing = false;
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 1800);
+}
+
+// Standard Microsoft FreeCell LCG shuffle
+function msDealCards(dealNumber) {
+  const byKey = {};
+  BASE_CATALOG.forEach(c => { byKey[`${c.rank}-${c.suit}`] = c; });
+  // MS FreeCell deck order: A..K across C, D, H, S
+  const suitOrder = ["C", "D", "H", "S"];
+  const deck = [];
+  for (let r = 1; r <= 13; r++) {
+    for (let s = 0; s < 4; s++) {
+      deck.push(byKey[`${r}-${suitOrder[s]}`]);
+    }
+  }
+  let seed = dealNumber >>> 0;
+  function rand() {
+    seed = (Math.imul(seed, 214013) + 2531011) >>> 0;
+    return (seed >>> 16) & 0x7fff;
+  }
+  const cols = Array.from({ length: 8 }, () => []);
+  let remaining = 52;
+  for (let i = 0; i < 52; i++) {
+    const j = rand() % remaining;
+    const card = deck[j];
+    deck[j] = deck[remaining - 1];
+    remaining--;
+    cols[i % 8].push(card);
+  }
+  return cols;
+}
+
+function startDeal(dealNumber) {
+  clearAutoTimers();
+  pendingFocusKey = null;
+  const cols = msDealCards(dealNumber);
+  G = {
+    dealNumber,
+    freeCells: [null, null, null, null],
+    foundations: [[], [], [], []], // S, C, H, D
+    tableau: cols,
+    moves: 0,
+    seconds: 0,
+    started: false,
+    won: false,
+    sel: null,   // { type: 'fc'|'tab', index: number, cardIdx?: number }
+    hint: null,  // { from: ..., to: ... }
+    undoStack: []
+  };
+  closeModal(document.getElementById("winModal"), false);
+  stopTimer();
+  render();
+  scheduleAutoFoundation();
+}
+
+function startTimer() {
+  if (G.started) return;
+  G.started = true;
+  timerInterval = setInterval(() => {
+    if (!G || G.won) return;
+    G.seconds++;
+    document.getElementById("timerLabel").textContent = formatTime(G.seconds);
+  }, 1000);
+}
+
+function stopTimer() {
+  clearInterval(timerInterval);
+  timerInterval = null;
+}
+
+function formatTime(sec) {
+  const m = String(Math.floor(sec / 60)).padStart(2, "0");
+  const s = String(sec % 60).padStart(2, "0");
+  return `${m}:${s}`;
+}
+
+function cloneStateForUndo() {
+  return {
+    freeCells: G.freeCells.slice(),
+    foundations: G.foundations.map(f => f.slice()),
+    tableau: G.tableau.map(c => c.slice()),
+    moves: G.moves
+  };
+}
+
+function pushUndo() {
+  G.undoStack.push(cloneStateForUndo());
+}
+
+function undoMove() {
+  if (!G || G.undoStack.length === 0 || G.won) return;
+  clearAutoTimers();
+  const prev = G.undoStack.pop();
+  G.freeCells = prev.freeCells;
+  G.foundations = prev.foundations;
+  G.tableau = prev.tableau;
+  G.moves = prev.moves;
+  G.sel = null;
+  G.hint = null;
+  SFX.undo();
+  render();
+}
+
+// === FREECELL RULES ===
+function isAlternating(topCard, bottomCard) {
+  return SUIT_META[topCard.suit].colorGroup !== SUIT_META[bottomCard.suit].colorGroup;
+}
+
+function canStackOnTableau(movingTop, targetCol) {
+  if (targetCol.length === 0) return true;
+  const dest = targetCol[targetCol.length - 1];
+  return isAlternating(movingTop, dest) && dest.rank === movingTop.rank + 1;
+}
+
+function canMoveToFoundation(card, fIdx) {
+  if (!card || card.suit !== FOUND_SUITS[fIdx]) return false;
+  const pile = G.foundations[fIdx];
+  const need = pile.length + 1;
+  return card.rank === need;
+}
+
+function foundationIndexForSuit(suit) {
+  return FOUND_SUITS.indexOf(suit);
+}
+
+function isOrderedSequence(col, startIdx) {
+  for (let i = startIdx; i < col.length - 1; i++) {
+    const a = col[i], b = col[i + 1];
+    if (!isAlternating(a, b) || a.rank !== b.rank + 1) return false;
+  }
+  return true;
+}
+
+function maxMovableCount(toEmptyCol = false) {
+  const emptyFC = G.freeCells.filter(c => c === null).length;
+  let emptyCols = G.tableau.filter(col => col.length === 0).length;
+  if (toEmptyCol && emptyCols > 0) emptyCols--;
+  return (1 + emptyFC) * Math.pow(2, emptyCols);
+}
+
+function isSafeFoundationMove(card) {
+  const fIdx = foundationIndexForSuit(card.suit);
+  if (!canMoveToFoundation(card, fIdx)) return false;
+  if (card.rank <= 2) return true;
+  const oppGroup = SUIT_META[card.suit].colorGroup === "red" ? "black" : "red";
+  let minOppRank = 13;
+  FOUND_SUITS.forEach((s, idx) => {
+    if (SUIT_META[s].colorGroup === oppGroup) {
+      minOppRank = Math.min(minOppRank, G.foundations[idx].length);
+    }
+  });
+  return card.rank <= minOppRank + 1;
+}
+
+function isAutoFinishReady() {
+  if (G.won) return false;
+  const totalFound = G.foundations.reduce((s, f) => s + f.length, 0);
+  if (totalFound === 52) return false;
+  // Ready if every tableau column is strictly descending (no card blocks a lower-rank card of same/any suit)
+  return G.tableau.every(col => {
+    for (let i = 0; i < col.length - 1; i++) {
+      if (col[i].rank <= col[i + 1].rank) return false;
+    }
+    return true;
+  });
+}
+
+// === MOVE EXECUTION ===
+function getSelectionCards() {
+  if (!G.sel) return [];
+  if (G.sel.type === "fc") {
+    const c = G.freeCells[G.sel.index];
+    return c ? [c] : [];
+  }
+  if (G.sel.type === "tab") {
+    const col = G.tableau[G.sel.index];
+    return col.slice(G.sel.cardIdx);
+  }
+  return [];
+}
+
+function executeMove(from, to, recordUndo = true) {
+  if (!G || G.won) return false;
+  let moving = [];
+  if (from.type === "fc") {
+    const c = G.freeCells[from.index];
+    if (!c) return false;
+    moving = [c];
+  } else if (from.type === "tab") {
+    const col = G.tableau[from.index];
+    if (from.cardIdx < 0 || from.cardIdx >= col.length) return false;
+    if (!isOrderedSequence(col, from.cardIdx)) return false;
+    moving = col.slice(from.cardIdx);
+  }
+  if (moving.length === 0) return false;
+
+  // Validate target
+  if (to.type === "fc") {
+    if (moving.length !== 1 || G.freeCells[to.index] !== null) return false;
+  } else if (to.type === "fn") {
+    if (moving.length !== 1 || !canMoveToFoundation(moving[0], to.index)) return false;
+  } else if (to.type === "tab") {
+    if (from.type === "tab" && from.index === to.index) return false;
+    const destCol = G.tableau[to.index];
+    const toEmpty = destCol.length === 0;
+    if (moving.length > maxMovableCount(toEmpty)) return false;
+    if (!canStackOnTableau(moving[0], destCol)) return false;
+  } else {
+    return false;
+  }
+
+  if (recordUndo) pushUndo();
+  startTimer();
+
+  // Remove from source
+  if (from.type === "fc") {
+    G.freeCells[from.index] = null;
+  } else {
+    G.tableau[from.index].splice(from.cardIdx, moving.length);
+  }
+
+  // Add to destination
+  if (to.type === "fc") {
+    G.freeCells[to.index] = moving[0];
+    pendingFocusKey = `card:${moving[0].id}`;
+    SFX.place();
+  } else if (to.type === "fn") {
+    G.foundations[to.index].push(moving[0]);
+    pendingFocusKey = `card:${moving[0].id}`;
+    SFX.found(moving[0].rank);
+  } else {
+    G.tableau[to.index].push(...moving);
+    pendingFocusKey = `card:${moving[0].id}`;
+    SFX.place();
+  }
+
+  G.moves++;
+  G.sel = null;
+  G.hint = null;
+
+  checkWinOrAuto();
+  return true;
+}
+
+function checkWinOrAuto() {
+  const totalFound = G.foundations.reduce((s, f) => s + f.length, 0);
+  if (totalFound === 52) {
+    G.won = true;
+    clearAutoTimers();
+    stopTimer();
+    SFX.win();
+    render();
+    document.getElementById("winSummary").textContent =
+      `Deal #${G.dealNumber} solved in ${G.moves} moves (${formatTime(G.seconds)}).`;
+    openModal(document.getElementById("winModal"), document.getElementById("btnWinNext"));
+    return;
+  }
+  render();
+  if (!isAutoFinishing) scheduleAutoFoundation();
+}
+
+function scheduleAutoFoundation() {
+  if (!cfg.autoFound || G.won || isAutoFinishing) return;
+  clearTimeout(autoFoundTimer);
+  autoFoundTimer = setTimeout(() => {
+    if (!G || G.won || !cfg.autoFound || isAutoFinishing) return;
+    // Check free cells then tableau tops for a safe foundation move
+    for (let i = 0; i < 4; i++) {
+      const c = G.freeCells[i];
+      if (c && isSafeFoundationMove(c)) {
+        executeMove({ type: "fc", index: i }, { type: "fn", index: foundationIndexForSuit(c.suit) }, true);
+        return;
+      }
+    }
+    for (let cIdx = 0; cIdx < 8; cIdx++) {
+      const col = G.tableau[cIdx];
+      if (col.length > 0) {
+        const c = col[col.length - 1];
+        if (isSafeFoundationMove(c)) {
+          executeMove({ type: "tab", index: cIdx, cardIdx: col.length - 1 }, { type: "fn", index: foundationIndexForSuit(c.suit) }, true);
+          return;
+        }
+      }
+    }
+  }, 140);
+}
+
+function runAutoFinish() {
+  if (!G || G.won) return;
+  clearAutoTimers();
+  isAutoFinishing = true;
+  function step() {
+    if (!G || G.won || !isAutoFinishing) {
+      isAutoFinishing = false;
+      return;
+    }
+    let moved = false;
+    for (let i = 0; i < 4 && !moved; i++) {
+      const c = G.freeCells[i];
+      if (c && canMoveToFoundation(c, foundationIndexForSuit(c.suit))) {
+        moved = executeMove({ type: "fc", index: i }, { type: "fn", index: foundationIndexForSuit(c.suit) }, true);
+      }
+    }
+    for (let cIdx = 0; cIdx < 8 && !moved; cIdx++) {
+      const col = G.tableau[cIdx];
+      if (col.length > 0) {
+        const c = col[col.length - 1];
+        const fIdx = foundationIndexForSuit(c.suit);
+        if (canMoveToFoundation(c, fIdx)) {
+          moved = executeMove({ type: "tab", index: cIdx, cardIdx: col.length - 1 }, { type: "fn", index: fIdx }, true);
+        }
+      }
+    }
+    if (moved && !G.won) {
+      autoFinishTimer = setTimeout(step, 65);
+    } else {
+      isAutoFinishing = false;
+    }
+  }
+  step();
+}
+
+function quickSendCard(from) {
+  let card = null;
+  if (from.type === "fc") card = G.freeCells[from.index];
+  else if (from.type === "tab") {
+    const col = G.tableau[from.index];
+    if (from.cardIdx !== col.length - 1) return false;
+    card = col[col.length - 1];
+  }
+  if (!card) return false;
+  const fIdx = foundationIndexForSuit(card.suit);
+  if (canMoveToFoundation(card, fIdx)) {
+    return executeMove(from, { type: "fn", index: fIdx });
+  }
+  if (from.type === "tab") {
+    const emptyFC = G.freeCells.findIndex(x => x === null);
+    if (emptyFC !== -1) {
+      return executeMove(from, { type: "fc", index: emptyFC });
+    }
+  }
+  return false;
+}
+
+// === HINTS ===
+function findHintMove() {
+  // 1. Any foundation move
+  for (let i = 0; i < 4; i++) {
+    const c = G.freeCells[i];
+    if (c && canMoveToFoundation(c, foundationIndexForSuit(c.suit))) {
+      return { from: { type: "fc", index: i }, to: { type: "fn", index: foundationIndexForSuit(c.suit) } };
+    }
+  }
+  for (let cIdx = 0; cIdx < 8; cIdx++) {
+    const col = G.tableau[cIdx];
+    if (col.length > 0) {
+      const c = col[col.length - 1];
+      const fIdx = foundationIndexForSuit(c.suit);
+      if (canMoveToFoundation(c, fIdx)) {
+        return { from: { type: "tab", index: cIdx, cardIdx: col.length - 1 }, to: { type: "fn", index: fIdx } };
+      }
+    }
+  }
+  // 2. FreeCell -> non-empty tableau
+  for (let i = 0; i < 4; i++) {
+    const c = G.freeCells[i];
+    if (!c) continue;
+    for (let d = 0; d < 8; d++) {
+      if (G.tableau[d].length > 0 && canStackOnTableau(c, G.tableau[d])) {
+        return { from: { type: "fc", index: i }, to: { type: "tab", index: d } };
+      }
+    }
+  }
+  // 3. Tableau stack -> non-empty tableau (prefer non-split moves, keep partial split as fallback)
+  let fallbackSplit = null;
+  for (let s = 0; s < 8; s++) {
+    const col = G.tableau[s];
+    for (let idx = 0; idx < col.length; idx++) {
+      if (!isOrderedSequence(col, idx)) continue;
+      const isPartialSplit = idx > 0 && isAlternating(col[idx - 1], col[idx]) && col[idx - 1].rank === col[idx].rank + 1;
+      const movingLen = col.length - idx;
+      for (let d = 0; d < 8; d++) {
+        if (d === s || G.tableau[d].length === 0) continue;
+        if (movingLen <= maxMovableCount(false) && canStackOnTableau(col[idx], G.tableau[d])) {
+          const cand = { from: { type: "tab", index: s, cardIdx: idx }, to: { type: "tab", index: d } };
+          if (!isPartialSplit) return cand;
+          if (!fallbackSplit) fallbackSplit = cand;
+        }
+      }
+    }
+  }
+  // 4. Tableau -> empty tableau (only if idx > 0)
+  const emptyCol = G.tableau.findIndex(col => col.length === 0);
+  if (emptyCol !== -1) {
+    for (let s = 0; s < 8; s++) {
+      const col = G.tableau[s];
+      for (let idx = 1; idx < col.length; idx++) {
+        if (!isOrderedSequence(col, idx)) continue;
+        if (col.length - idx <= maxMovableCount(true)) {
+          return { from: { type: "tab", index: s, cardIdx: idx }, to: { type: "tab", index: emptyCol } };
+        }
+      }
+    }
+  }
+  // 5. Tableau -> empty FreeCell
+  const emptyFC = G.freeCells.findIndex(x => x === null);
+  if (emptyFC !== -1) {
+    for (let s = 0; s < 8; s++) {
+      const col = G.tableau[s];
+      if (col.length > 0) {
+        return { from: { type: "tab", index: s, cardIdx: col.length - 1 }, to: { type: "fc", index: emptyFC } };
+      }
+    }
+  }
+  return fallbackSplit;
+}
+
+function triggerHint() {
+  if (!G || G.won) return;
+  const h = findHintMove();
+  if (!h) {
+    SFX.warn();
+    showToast("No moves left — try Undo or Restart");
+    return;
+  }
+  G.hint = h;
+  G.sel = null;
+  SFX.select();
+  render();
+}
+
+// === INSPECTOR ===
+function inspectCard(card) {
+  if (!card) return;
+  const sm = SUIT_META[card.suit];
+  document.getElementById("inspectSuitTag").textContent = `${card.rankLabel}${sm.sym} · ${sm.label}`;
+  document.getElementById("inspectName").textContent = card.name;
+  document.getElementById("inspectSub").textContent = card.sub ? `${card.sub} · ${sm.colorGroup === "black" ? "Cool / Black" : "Warm / Red"}` : (sm.colorGroup === "black" ? "Cool / Black" : "Warm / Red");
+  document.getElementById("inspectFact").textContent = card.fact || "Tonto Basin ecosystem card.";
+  document.getElementById("inspectAbility").textContent = card.ability || "Part of the Tonto Basin 52-card deck.";
+  const thumb = document.getElementById("inspectThumb");
+  if (cfg.cardStyle === "art" && card.img) {
+    thumb.innerHTML = `<img src="${card.img}" alt="${card.name}">`;
+  } else {
+    thumb.innerHTML = `<span style="color:var(--suit-${card.suit});width:38px;height:38px;display:flex;">${sm.svg}</span>`;
+  }
+}
+
+// === CARD ELEMENT FACTORY ===
+function createCardEl(card, opts = {}) {
+  const sm = SUIT_META[card.suit];
+  const div = document.createElement("div");
+  div.className = `card suit-${card.suit}` + (opts.extraClass ? ` ${opts.extraClass}` : "");
+  const artHtml = (cfg.cardStyle === "art" && card.img)
+    ? `<img src="${card.img}" alt="${card.name}" loading="lazy">`
+    : `<div class="poker-pip">${sm.svg}</div>`;
+  div.innerHTML = `
+    <div class="card-top">
+      <span class="card-rank-corner"><span>${card.rankLabel}</span>${sm.svg}</span>
+      <span class="suit-tag">${sm.label}</span>
+      <span class="color-dot" title="${sm.colorGroup === "black" ? "Cool / Black" : "Warm / Red"}"></span>
+    </div>
+    <div class="card-art">${artHtml}</div>
+    <div class="card-name">${card.name}</div>
+  `;
+  div.addEventListener("mouseenter", () => inspectCard(card));
+  if (opts.onClick) {
+    div.classList.add("clickable");
+    div.tabIndex = 0;
+    div.setAttribute("role", "button");
+    div.setAttribute("aria-label", `${card.rankLabel}${sm.sym} ${card.name}`);
+    div.dataset.focusKey = opts.focusKey || `card:${card.id}`;
+    div.addEventListener("focus", () => inspectCard(card));
+    div.addEventListener("click", opts.onClick);
+    div.addEventListener("dblclick", e => {
+      if (opts.onDblClick) {
+        e.stopPropagation();
+        opts.onDblClick(e);
+      }
+    });
+    div.addEventListener("keydown", e => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        opts.onClick(e);
+      }
+    });
+  }
+  if (opts.draggableFrom) {
+    div.draggable = true;
+    div.addEventListener("dragstart", e => {
+      dragPayload = opts.draggableFrom;
+      G.sel = opts.draggableFrom;
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", JSON.stringify(opts.draggableFrom));
+    });
+    div.addEventListener("dragend", () => {
+      dragPayload = null;
+    });
+  }
+  return div;
+}
+
+// === INTERACTION HANDLERS ===
+function handleFreeCellClick(idx) {
+  if (G.won) return;
+  const c = G.freeCells[idx];
+  if (G.sel) {
+    if (G.sel.type === "fc" && G.sel.index === idx) {
+      G.sel = null;
+      render();
+      return;
+    }
+    if (c === null) {
+      if (executeMove(G.sel, { type: "fc", index: idx })) return;
+    }
+  }
+  if (c) {
+    G.sel = { type: "fc", index: idx };
+    G.hint = null;
+    inspectCard(c);
+    SFX.select();
+    render();
+  }
+}
+
+function handleFoundationClick(fIdx) {
+  if (G.won) return;
+  if (G.sel) {
+    if (executeMove(G.sel, { type: "fn", index: fIdx })) return;
+    SFX.warn();
+    showToast("Card cannot go on that Foundation yet");
+  }
+}
+
+function handleTableauCardClick(colIdx, cardIdx, e) {
+  if (e) e.stopPropagation();
+  if (G.won) return;
+  const col = G.tableau[colIdx];
+  const clickedCard = col[cardIdx];
+
+  // If something is already selected, try moving to this column first
+  if (G.sel) {
+    if (G.sel.type === "tab" && G.sel.index === colIdx && G.sel.cardIdx === cardIdx) {
+      G.sel = null;
+      render();
+      return;
+    }
+    // Try moving selected stack onto this column
+    if (executeMove(G.sel, { type: "tab", index: colIdx })) return;
+  }
+
+  // Otherwise select this card/sequence if it is a valid movable sequence
+  if (!isOrderedSequence(col, cardIdx)) {
+    SFX.warn();
+    showToast("Only alternating descending stacks can be picked up");
+    return;
+  }
+  const len = col.length - cardIdx;
+  if (len > maxMovableCount(false) && len > maxMovableCount(true)) {
+    SFX.warn();
+    showToast(`Stack of ${len} exceeds current max (${maxMovableCount(false)})`);
+    return;
+  }
+  G.sel = { type: "tab", index: colIdx, cardIdx };
+  G.hint = null;
+  inspectCard(clickedCard);
+  SFX.select();
+  render();
+}
+
+function handleEmptyTableauClick(colIdx) {
+  if (G.won || !G.sel) return;
+  if (!executeMove(G.sel, { type: "tab", index: colIdx })) {
+    SFX.warn();
+    showToast("Cannot move stack there (check Max Stack limit)");
+  }
+}
+
+// === RENDER ===
+function render() {
+  if (!G) return;
+  const activeEl = document.activeElement;
+  const prevFocusKey = pendingFocusKey || (activeEl && activeEl.dataset ? activeEl.dataset.focusKey : null);
+  pendingFocusKey = null;
+
+  const totalFound = G.foundations.reduce((s, f) => s + f.length, 0);
+  document.getElementById("dealLabel").textContent = `Deal #${G.dealNumber}`;
+  document.getElementById("foundLabel").textContent = `${totalFound}/52`;
+  document.getElementById("movesLabel").textContent = `${G.moves} move${G.moves === 1 ? "" : "s"}`;
+  document.getElementById("timerLabel").textContent = formatTime(G.seconds);
+  document.getElementById("btnUndo").disabled = G.undoStack.length === 0 || G.won;
+
+  const autoBtn = document.getElementById("btnAutoFinish");
+  autoBtn.style.display = isAutoFinishReady() ? "inline-block" : "none";
+
+  const maxStack = maxMovableCount(false);
+  document.getElementById("maxStackPill").textContent = `Max Stack: ${maxStack}`;
+
+  document.getElementById("btnStyle").textContent = cfg.cardStyle === "art" ? "Style: Wildlands Art" : "Style: Classic Poker";
+  document.getElementById("btnAutoFound").textContent = `Auto-Foundation: ${cfg.autoFound ? "ON" : "OFF"}`;
+  document.getElementById("btnSound").textContent = cfg.sound ? "🔊 Sound: ON" : "🔇 Sound: OFF";
+  document.getElementById("btnToggleGuide").textContent = `Field Guide: ${cfg.showGuide ? "ON" : "OFF"}`;
+  document.getElementById("btnDrawer").textContent = cfg.showGuide ? "📖 Hide Guide" : "📖 Guide";
+  document.getElementById("mainLayout").classList.toggle("guide-hidden", !cfg.showGuide);
+
+  const selCards = getSelectionCards();
+
+  // Render 4 Free Cells
+  for (let i = 0; i < 4; i++) {
+    const mount = document.getElementById(`fc${i}`);
+    mount.innerHTML = "";
+    const c = G.freeCells[i];
+    const isHintFrom = G.hint && G.hint.from.type === "fc" && G.hint.from.index === i;
+    const isHintTo = G.hint && G.hint.to.type === "fc" && G.hint.to.index === i;
+    if (c) {
+      const isSel = G.sel && G.sel.type === "fc" && G.sel.index === i;
+      mount.appendChild(createCardEl(c, {
+        extraClass: (isSel ? "selected" : "") + (isHintFrom ? " hint-glow" : ""),
+        draggableFrom: { type: "fc", index: i },
+        onClick: () => handleFreeCellClick(i),
+        onDblClick: () => quickSendCard({ type: "fc", index: i })
+      }));
+    } else {
+      const canDrop = selCards.length === 1;
+      const slot = document.createElement("button");
+      slot.type = "button";
+      slot.className = "card-slot" + (canDrop ? " drop-ready" : "") + (isHintTo ? " hint-glow" : "");
+      slot.innerHTML = `<span class="slot-icon">◇</span><span>Free</span>`;
+      slot.setAttribute("aria-label", `Free Cell ${i + 1}`);
+      slot.dataset.focusKey = `fc:${i}`;
+      slot.addEventListener("click", () => handleFreeCellClick(i));
+      slot.addEventListener("dragover", e => { if (dragPayload) e.preventDefault(); });
+      slot.addEventListener("drop", e => {
+        e.preventDefault();
+        if (dragPayload) executeMove(dragPayload, { type: "fc", index: i });
+      });
+      mount.appendChild(slot);
+    }
+  }
+
+  // Render 4 Foundations
+  for (let i = 0; i < 4; i++) {
+    const mount = document.getElementById(`fn${i}`);
+    mount.innerHTML = "";
+    const pile = G.foundations[i];
+    const suit = FOUND_SUITS[i];
+    const sm = SUIT_META[suit];
+    const canDrop = selCards.length === 1 && canMoveToFoundation(selCards[0], i);
+    const isHintTo = G.hint && G.hint.to.type === "fn" && G.hint.to.index === i;
+    if (pile.length > 0) {
+      const top = pile[pile.length - 1];
+      const cardEl = createCardEl(top, {
+        extraClass: (canDrop ? "selected" : "") + (isHintTo ? " hint-glow" : ""),
+        onClick: () => handleFoundationClick(i)
+      });
+      cardEl.addEventListener("dragover", e => { if (dragPayload) e.preventDefault(); });
+      cardEl.addEventListener("drop", e => {
+        e.preventDefault();
+        if (dragPayload) executeMove(dragPayload, { type: "fn", index: i });
+      });
+      mount.appendChild(cardEl);
+    } else {
+      const slot = document.createElement("button");
+      slot.type = "button";
+      slot.className = `card-slot found-${suit}` + (canDrop ? " drop-ready" : "") + (isHintTo ? " hint-glow" : "");
+      slot.innerHTML = `<span class="slot-icon" style="color:var(--suit-${suit})">${sm.sym}</span><span>A → K</span>`;
+      slot.setAttribute("aria-label", `${sm.label} Foundation`);
+      slot.dataset.focusKey = `fn:${i}`;
+      slot.addEventListener("click", () => handleFoundationClick(i));
+      slot.addEventListener("dragover", e => { if (dragPayload) e.preventDefault(); });
+      slot.addEventListener("drop", e => {
+        e.preventDefault();
+        if (dragPayload) executeMove(dragPayload, { type: "fn", index: i });
+      });
+      mount.appendChild(slot);
+    }
+  }
+
+  // Render 8 Tableau Columns
+  const tabEl = document.getElementById("tableau");
+  tabEl.innerHTML = "";
+  for (let cIdx = 0; cIdx < 8; cIdx++) {
+    const col = G.tableau[cIdx];
+    const colDiv = document.createElement("div");
+    const canDropHere = selCards.length > 0 &&
+      !(G.sel && G.sel.type === "tab" && G.sel.index === cIdx) &&
+      selCards.length <= maxMovableCount(col.length === 0) &&
+      canStackOnTableau(selCards[0], col);
+    const isHintTo = G.hint && G.hint.to.type === "tab" && G.hint.to.index === cIdx;
+
+    colDiv.className = "tableau-col" + (canDropHere ? " drop-target" : "") + (isHintTo ? " hint-col" : "");
+    colDiv.addEventListener("dragover", e => { if (dragPayload) e.preventDefault(); });
+    colDiv.addEventListener("drop", e => {
+      e.preventDefault();
+      if (dragPayload) executeMove(dragPayload, { type: "tab", index: cIdx });
+    });
+
+    if (col.length === 0) {
+      const empty = document.createElement("button");
+      empty.type = "button";
+      empty.className = "card-slot" + (canDropHere ? " drop-ready" : "") + (isHintTo ? " hint-glow" : "");
+      empty.innerHTML = `<span class="slot-icon">○</span><span>Empty</span>`;
+      empty.setAttribute("aria-label", `Empty Column ${cIdx + 1}`);
+      empty.dataset.focusKey = `tab-empty:${cIdx}`;
+      empty.addEventListener("click", () => handleEmptyTableauClick(cIdx));
+      colDiv.appendChild(empty);
+    } else {
+      const stack = document.createElement("div");
+      stack.className = "col-stack";
+      // Compress cascade step slightly on tall columns so everything stays visible
+      if (col.length > 10) {
+        stack.style.setProperty("--col-step", "clamp(20px, 2.9dvh, 27px)");
+      }
+      col.forEach((card, cardIdx) => {
+        const isSel = G.sel && G.sel.type === "tab" && G.sel.index === cIdx && cardIdx >= G.sel.cardIdx;
+        const isHintFrom = G.hint && G.hint.from.type === "tab" && G.hint.from.index === cIdx && cardIdx >= G.hint.from.cardIdx;
+        const canPick = isOrderedSequence(col, cardIdx) && (col.length - cardIdx) <= maxMovableCount(false);
+        const isTopCard = cardIdx === col.length - 1;
+        const cardEl = createCardEl(card, {
+          extraClass: (isSel ? "selected" : "") + (isHintFrom ? " hint-glow" : ""),
+          draggableFrom: canPick ? { type: "tab", index: cIdx, cardIdx } : null,
+          onClick: e => handleTableauCardClick(cIdx, cardIdx, e),
+          onDblClick: isTopCard ? () => quickSendCard({ type: "tab", index: cIdx, cardIdx }) : null
+        });
+        stack.appendChild(cardEl);
+      });
+      colDiv.appendChild(stack);
+    }
+    tabEl.appendChild(colDiv);
+  }
+
+  if (prevFocusKey && !isAnyModalOpen()) {
+    const escaped = prevFocusKey.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+    const nextEl = document.querySelector(`[data-focus-key="${escaped}"]`);
+    if (nextEl) {
+      nextEl.focus({ preventScroll: true });
+    } else {
+      const fallback = document.querySelector("#tableau .card.clickable, #tableau button.card-slot");
+      if (fallback) fallback.focus({ preventScroll: true });
+    }
+  }
+}
+
+// === MENU & CONTROLS ===
+const menuBtn = document.getElementById("btnMenu");
+const menuDrop = document.getElementById("menuDropdown");
+menuBtn.addEventListener("click", e => {
+  e.stopPropagation();
+  const open = menuDrop.classList.toggle("open");
+  menuBtn.setAttribute("aria-expanded", String(open));
+});
+document.addEventListener("click", () => {
+  menuDrop.classList.remove("open");
+  menuBtn.setAttribute("aria-expanded", "false");
+});
+
+document.getElementById("btnNewDeal").addEventListener("click", () => {
+  startDeal(Math.floor(Math.random() * 32000) + 1);
+});
+document.getElementById("btnRestart").addEventListener("click", () => {
+  if (G) startDeal(G.dealNumber);
+});
+document.getElementById("btnUndo").addEventListener("click", undoMove);
+document.getElementById("btnHint").addEventListener("click", triggerHint);
+document.getElementById("btnAutoFinish").addEventListener("click", runAutoFinish);
+
+document.getElementById("btnStyle").addEventListener("click", () => {
+  cfg.cardStyle = cfg.cardStyle === "art" ? "poker" : "art";
+  render();
+});
+document.getElementById("btnAutoFound").addEventListener("click", () => {
+  cfg.autoFound = !cfg.autoFound;
+  render();
+  if (cfg.autoFound) scheduleAutoFoundation();
+});
+document.getElementById("btnSound").addEventListener("click", () => {
+  cfg.sound = !cfg.sound;
+  render();
+});
+document.getElementById("btnToggleGuide").addEventListener("click", () => {
+  cfg.showGuide = !cfg.showGuide;
+  render();
+});
+document.getElementById("btnDrawer").addEventListener("click", () => {
+  cfg.showGuide = !cfg.showGuide;
+  render();
+});
+
+const btnFullscreen = document.getElementById("btnFullscreen");
+function syncFullscreenBtn() {
+  btnFullscreen.textContent = document.fullscreenElement ? "⛶ Exit" : "⛶ Full";
+}
+btnFullscreen.addEventListener("click", async () => {
+  try {
+    if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+    else await document.exitFullscreen();
+  } catch (err) { /* ignore if browser blocks fullscreen */ }
+  syncFullscreenBtn();
+});
+document.addEventListener("fullscreenchange", syncFullscreenBtn);
+
+document.getElementById("btnGoWildlands").addEventListener("click", () => {
+  window.location.href = "./game.html";
+});
+
+// === ACCESSIBLE MODALS ===
+let lastFocusedBeforeModal = null;
+const MODAL_IDS = ["dealModal", "rulesModal", "winModal"];
+
+function getOpenModal() {
+  for (const id of MODAL_IDS) {
+    const el = document.getElementById(id);
+    if (el && el.classList.contains("open")) return el;
+  }
+  return null;
+}
+
+function isAnyModalOpen() {
+  return getOpenModal() !== null;
+}
+
+function getModalFocusables(modalBackdrop) {
+  return [...modalBackdrop.querySelectorAll('button:not([disabled]), input:not([disabled]), [href], select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')];
+}
+
+function openModal(modalBackdrop, initialFocusEl) {
+  if (!modalBackdrop.classList.contains("open")) {
+    lastFocusedBeforeModal = document.activeElement;
+  }
+  modalBackdrop.classList.add("open");
+  const focusables = getModalFocusables(modalBackdrop);
+  const target = initialFocusEl || focusables[0];
+  if (target) target.focus({ preventScroll: true });
+}
+
+function closeModal(modalBackdrop, restoreFocus = true) {
+  if (!modalBackdrop || !modalBackdrop.classList.contains("open")) return;
+  modalBackdrop.classList.remove("open");
+  if (restoreFocus && lastFocusedBeforeModal && typeof lastFocusedBeforeModal.focus === "function") {
+    lastFocusedBeforeModal.focus({ preventScroll: true });
+  }
+  lastFocusedBeforeModal = null;
+}
+
+// Deal # Modal
+const dealModal = document.getElementById("dealModal");
+const dealNumInput = document.getElementById("dealNumInput");
+document.getElementById("btnPickDeal").addEventListener("click", () => {
+  dealNumInput.value = G ? G.dealNumber : 1;
+  openModal(dealModal, dealNumInput);
+  dealNumInput.select();
+});
+document.getElementById("btnCloseDeal").addEventListener("click", () => closeModal(dealModal));
+function submitDealModal() {
+  const n = Math.max(1, Math.min(999999, parseInt(dealNumInput.value, 10) || 1));
+  closeModal(dealModal);
+  startDeal(n);
+}
+document.getElementById("btnDealGo").addEventListener("click", submitDealModal);
+dealNumInput.addEventListener("keydown", e => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    submitDealModal();
+  }
+});
+
+// Rules Modal
+const rulesModal = document.getElementById("rulesModal");
+document.getElementById("btnRules").addEventListener("click", () => {
+  openModal(rulesModal, document.getElementById("btnCloseRules"));
+});
+document.getElementById("btnCloseRules").addEventListener("click", () => closeModal(rulesModal));
+
+// Win Modal
+const winModal = document.getElementById("winModal");
+document.getElementById("btnWinReplay").addEventListener("click", () => {
+  closeModal(winModal, false);
+  startDeal(G.dealNumber);
+});
+document.getElementById("btnWinNext").addEventListener("click", () => {
+  closeModal(winModal, false);
+  startDeal(Math.floor(Math.random() * 32000) + 1);
+});
+
+// Keyboard shortcuts & Modal Focus Trap
+document.addEventListener("keydown", e => {
+  const openModalEl = getOpenModal();
+  if (openModalEl) {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      closeModal(openModalEl);
+      return;
+    }
+    if (e.key === "Tab") {
+      const focusables = getModalFocusables(openModalEl);
+      if (focusables.length > 0) {
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    }
+    return;
+  }
+
+  if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+    e.preventDefault();
+    undoMove();
+  } else if (e.key.toLowerCase() === "z" && !e.ctrlKey && !e.metaKey) {
+    undoMove();
+  } else if (e.key.toLowerCase() === "h") {
+    triggerHint();
+  } else if (e.key === "Escape") {
+    G.sel = null;
+    G.hint = null;
+    render();
+  }
+});
+
+// Start Deal #1 (or random) on load
+startDeal(Math.floor(Math.random() * 32000) + 1);
+</script>
+</body>
+</html>

@@ -832,6 +832,14 @@
       </select>
     </div>
 
+    <div class="setting-row">
+      <label for="optPlayMode">Plays Per Turn</label>
+      <select id="optPlayMode">
+        <option value="one">1 Card per Turn</option>
+        <option value="per_suit" selected>Up to 1 per Suit (♠ ♣ ♥ ♦) — Must play ≥ 1</option>
+      </select>
+    </div>
+
     <div class="modal-actions">
       <button id="btnCloseSettings">Cancel</button>
       <button id="btnStartNew" class="btn-primary">Deal New Game</button>
@@ -1079,6 +1087,7 @@ let cfg = {
   winMode: "2_lock",       // First to 2 Complete Sets!
   handLimit: 3,
   turn1Draw: 2,            // Always Draw 2 by default
+  playMode: "per_suit",    // "per_suit" (default) | "one"
   npcLevel: "smart",
   firstPlayer: 0,
   cardStyle: "art",
@@ -1275,6 +1284,8 @@ function startNewGame() {
     phase: "DRAW",
     drawsLeft: cfg.turn1Draw,
     usedDisturbThisTurn: false,
+    suitsPlayedThisTurn: new Set(),
+    playsThisTurn: 0,
     selSource: null,     // "hand" | "reserve" | "discard0" | "discard1" | null
     selectedId: null,
     flashNotice: null,
@@ -1522,10 +1533,44 @@ function playerClickCard(card, fromReserve = false) {
   }
 }
 
+function isPerSuitMode() { return cfg.playMode === "per_suit"; }
+
+function isSuitUsedThisTurn(suit) {
+  return isPerSuitMode() && G && G.suitsPlayedThisTurn && G.suitsPlayedThisTurn.has(suit);
+}
+
+function hasAnyPlayerPlay() {
+  if (!G || G.phase !== "PLAY" || G.turn !== 0) return false;
+  const candidates = [...G.hands[0]];
+  if (G.reserve[0]) candidates.push(G.reserve[0]);
+  const pileIndices = is2DiscMode() ? [0, 1] : [0];
+  pileIndices.forEach(pi => {
+    const top = topOfDiscard(pi);
+    if (top && canPickFromDiscard(top)) candidates.push(top);
+  });
+  for (const c of candidates) {
+    if (isJoker(c)) {
+      if (!isPerSuitMode() || ["S", "C", "H", "D"].some(s => !isSuitUsedThisTurn(s))) return true;
+    } else if (isDisturbance(c)) {
+      if (!isSuitUsedThisTurn("D")) return true; // can always Refresh or Disrupt
+    } else if (isEco(c)) {
+      if (!isSuitUsedThisTurn(c.suit) && validSlotsForCard(c, cfg.setRule).length > 0) return true;
+    }
+  }
+  return false;
+}
+
 function playerPlaceInSlot(slotIdx) {
   if (G.phase !== "PLAY" || G.turn !== 0) return;
   const card = getSelectedCard();
   if (!card || !validSlotsForCard(card, cfg.setRule).includes(slotIdx)) return;
+  const suitKey = isJoker(card) ? SLOT_KEYS[slotIdx] : card.suit;
+  if (isSuitUsedThisTurn(suitKey)) {
+    SFX.warn();
+    G.flashNotice = `You already played a ${SUIT_META[suitKey].sym} ${SUIT_META[suitKey].label} card this turn!`;
+    render();
+    return;
+  }
   const fromDisc = G.selSource === "discard0" || G.selSource === "discard1";
   const discName = is2DiscMode() ? (G.selSource === "discard0" ? "Discard A" : "Discard B") : "the Discard Pile";
   removeSelectedCard();
@@ -1540,6 +1585,8 @@ function playerPlaceInSlot(slotIdx) {
     addLog(`You played ${cardShort(card)}${fromDisc ? ` straight from ${discName}!` : " onto your board."}`, "you");
   }
   G.active[0][slotIdx] = card;
+  G.suitsPlayedThisTurn.add(suitKey);
+  G.playsThisTurn++;
   handlePostBoardChange(0);
 }
 
@@ -1559,7 +1606,14 @@ function handlePostBoardChange(p) {
       SFX.setComplete();
     }
   }
-  if (p === 0) finishPlayerPlayPhase();
+  if (p === 0) {
+    if (isPerSuitMode()) {
+      clearSelection();
+      render();
+    } else {
+      finishPlayerPlayPhase();
+    }
+  }
 }
 
 function playerDisruptTarget(slotIdx) {
@@ -1567,6 +1621,12 @@ function playerDisruptTarget(slotIdx) {
   const atk = getSelectedCard();
   const tgt = G.active[1][slotIdx];
   if (!atk || !tgt || !canDisruptTarget(atk, tgt, cfg.dRule)) return;
+  if (isSuitUsedThisTurn("D")) {
+    SFX.warn();
+    G.flashNotice = "You already played a ♦ Disturbance this turn!";
+    render();
+    return;
+  }
   removeSelectedCard();
   if (isDisturbance(atk)) putToSpentStorms(atk);
   else putToDiscard(atk);
@@ -1574,11 +1634,13 @@ function playerDisruptTarget(slotIdx) {
   putToSpentStorms(tgt);
   G.breaks++;
   SFX.disturb();
+  G.suitsPlayedThisTurn.add("D");
+  G.playsThisTurn++;
   const grantsExtra = !G.usedDisturbThisTurn;
   G.usedDisturbThisTurn = true;
-  if (grantsExtra) {
+  if (grantsExtra || isPerSuitMode()) {
     clearSelection();
-    addLog(`⚡ You played ${cardShort(atk)} to DISCARD NPC's ${cardShort(tgt)} — +1 Extra Card Play!`, "you");
+    addLog(`⚡ You played ${cardShort(atk)} to DISCARD NPC's ${cardShort(tgt)}${isPerSuitMode() ? "" : " — +1 Extra Card Play!"}`, "you");
     setNpcStatus(`Disturbed! Your ${cardShort(atk)} discarded NPC's ${cardShort(tgt)}.`);
     render();
   } else {
@@ -1592,6 +1654,12 @@ function playerRefreshSelected() {
   if (G.phase !== "PLAY" || G.turn !== 0) return;
   const card = getSelectedCard();
   if (!card || (!isDisturbance(card) && !isJoker(card))) return;
+  if (isSuitUsedThisTurn("D")) {
+    SFX.warn();
+    G.flashNotice = "You already used ♦ Disturbance this turn!";
+    render();
+    return;
+  }
   removeSelectedCard();
   if (isDisturbance(card)) putToSpentStorms(card);
   else putToDiscard(card);
@@ -1602,15 +1670,28 @@ function playerRefreshSelected() {
   }
   G.refreshes++;
   SFX.refresh();
+  G.suitsPlayedThisTurn.add("D");
+  G.playsThisTurn++;
   addLog(`🍃 Weather Passes: discarded ${cardShort(card)} to draw ${drawn.map(cardShort).join(" & ")}.`, "you");
-  finishPlayerPlayPhase();
+  if (isPerSuitMode()) {
+    clearSelection();
+    render();
+  } else {
+    finishPlayerPlayPhase();
+  }
 }
 
 function playerPassPlay() {
   if (G.phase !== "PLAY" || G.turn !== 0) return;
+  if (isPerSuitMode() && G.playsThisTurn === 0 && hasAnyPlayerPlay()) {
+    SFX.warn();
+    G.flashNotice = "You must play at least 1 card this turn before ending Play Phase!";
+    render();
+    return;
+  }
   clearSelection();
   SFX.pass();
-  addLog("You passed your Play Phase.", "you");
+  addLog(isPerSuitMode() && G.playsThisTurn > 0 ? `You finished your Play Phase (${G.playsThisTurn} played).` : "You passed your Play Phase.", "you");
   finishPlayerPlayPhase();
 }
 
@@ -1879,6 +1960,45 @@ function npcStepPlay() {
     setNpcStatus("NPC passed Play Phase.");
   }
 
+  // Up to 1 per Suit mode: allow NPC to play additional beneficial eco suits from hand
+  if (isPerSuitMode() && G.phase !== "OVER") {
+    const npcUsed = new Set();
+    if (usedDisturb) npcUsed.add("D");
+    mySl.forEach((c, idx) => { /* track only newly played this turn below */ });
+    // Greedily play any remaining eco card in hand that improves or fills an empty slot of an unused suit
+    let more = true;
+    while (more && G.phase !== "OVER") {
+      more = false;
+      const curSc2 = boardScore(mySl, cfg.setRule);
+      let best2 = null, bestGain2 = 0;
+      for (const c of hand.filter(isEco)) {
+        if (npcUsed.has(c.suit)) continue;
+        for (const idx of validSlotsForCard(c, cfg.setRule)) {
+          const nxt = simulateSlotPlay(mySl, idx, c);
+          const gain = boardScore(nxt, cfg.setRule) - curSc2 + (mySl[idx] === null ? 2 : 0);
+          if (isBoardComplete(nxt, cfg.setRule) || gain > bestGain2) {
+            bestGain2 = isBoardComplete(nxt, cfg.setRule) ? 999 : gain;
+            best2 = { c, idx };
+          }
+        }
+      }
+      if (best2) {
+        hand.splice(hand.indexOf(best2.c), 1);
+        const prev = mySl[best2.idx];
+        if (prev) { putToDiscard(prev); G.overwrites++; }
+        mySl[best2.idx] = best2.c;
+        npcUsed.add(best2.c.suit);
+        const msg = prev
+          ? `NPC also played ${cardShort(best2.c)} on top of ${cardShort(prev)}.`
+          : `NPC also played ${cardShort(best2.c)} onto its board.`;
+        addLog(msg, "npc"); setNpcStatus(msg);
+        handlePostBoardChange(1);
+        if (G.phase === "OVER") return;
+        more = true;
+      }
+    }
+  }
+
   render();
   scheduleNpc(npcStepDiscard, 780);
 }
@@ -1928,6 +2048,8 @@ function npcStepDiscard() {
   G.phase = "DRAW";
   G.drawsLeft = 2;
   G.usedDisturbThisTurn = false;
+  G.suitsPlayedThisTurn = new Set();
+  G.playsThisTurn = 0;
   render();
 }
 
@@ -2141,6 +2263,7 @@ function render() {
     "2P",
     is2DiscMode() ? "2-Card Discard Market" : "1-Card Discard Market",
     cfg.setRule === "wildlands_pm1" ? "Wildlands ±1" : "Rummy",
+    cfg.playMode === "per_suit" ? "1 per Suit/Turn" : "1 Play/Turn",
     cfg.dRule === "any" ? "Any ♦ Discards" : "♦ ±1 Rank",
     { symmetric: "1 True Wild Each", deck_true_wild: "2 True Wilds in Deck", none: "Pure 52" }[cfg.jokerMode],
     { "1_instant": "1 Set Win", "2_lock": "First to 2", "1_survive": "1 Set (Survive)" }[cfg.winMode]
@@ -2329,7 +2452,9 @@ function render() {
   } else if (G.phase === "PLAY" && G.turn === 0) {
     if (!selCard) {
       const discTip = is2DiscMode() ? ", OR click Discard A / B to play directly from discard" : ", OR click the Discard Pile to play directly from discard";
-      const bonusTxt = G.usedDisturbThisTurn ? " <span class='hint-chip good'>+1 Extra Play Ready!</span>" : "";
+      const bonusTxt = isPerSuitMode()
+        ? ` <span class='hint-chip good'>1 per Suit (${G.playsThisTurn} played${G.suitsPlayedThisTurn.size ? ": " + [...G.suitsPlayedThisTurn].map(s => SUIT_META[s].sym).join(" ") : ""})</span>`
+        : (G.usedDisturbThisTurn ? " <span class='hint-chip good'>+1 Extra Play Ready!</span>" : "");
       prompt.innerHTML = `<strong>Play Phase:</strong> Select a card in your hand${G.reserve[0] ? " or your Wildlands Wild" : ""}${discTip}.${bonusTxt}`;
     } else if (isDisturbance(selCard)) {
       const targets = [0, 1, 2].filter(i => G.active[1][i] && canDisruptTarget(selCard, G.active[1][i], cfg.dRule));
@@ -2390,7 +2515,19 @@ function render() {
       });
     }
     const passBtn = document.createElement("button");
-    passBtn.textContent = "Pass Play";
+    if (isPerSuitMode()) {
+      if (G.playsThisTurn > 0) {
+        passBtn.className = "btn-primary";
+        passBtn.textContent = "Done Playing →";
+      } else {
+        const mustPlay = hasAnyPlayerPlay();
+        passBtn.textContent = mustPlay ? "Play ≥ 1 Card" : "Pass Play";
+        passBtn.disabled = mustPlay;
+        if (mustPlay) passBtn.title = "You must play at least 1 card this turn";
+      }
+    } else {
+      passBtn.textContent = "Pass Play";
+    }
     passBtn.addEventListener("click", playerPassPlay);
     btns.appendChild(passBtn);
   }
@@ -2500,6 +2637,7 @@ document.getElementById("btnSettings").addEventListener("click", () => {
   document.getElementById("optNpcLevel").value = cfg.npcLevel;
   document.getElementById("optFirst").value = String(cfg.firstPlayer);
   document.getElementById("optTurn1Nerf").value = String(cfg.turn1Draw);
+  document.getElementById("optPlayMode").value = cfg.playMode;
   document.getElementById("settingsModal").classList.add("open");
 });
 document.getElementById("btnChangeRules").addEventListener("click", () => document.getElementById("btnSettings").click());
@@ -2514,6 +2652,7 @@ document.getElementById("btnStartNew").addEventListener("click", () => {
   cfg.npcLevel = document.getElementById("optNpcLevel").value;
   cfg.firstPlayer = parseInt(document.getElementById("optFirst").value, 10);
   cfg.turn1Draw = parseInt(document.getElementById("optTurn1Nerf").value, 10);
+  cfg.playMode = document.getElementById("optPlayMode").value;
   document.getElementById("settingsModal").classList.remove("open");
   startNewGame();
 });
