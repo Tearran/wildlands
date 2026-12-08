@@ -179,11 +179,11 @@
 
     .modes {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 16px;
     }
 
-    @media (max-width: 780px) {
+    @media (max-width: 700px) {
       .modes { grid-template-columns: 1fr; }
     }
 
@@ -305,7 +305,6 @@
     <nav>
       <a href="./trailer.html">Trailer</a>
       <a href="./deck.html">Deck</a>
-      <a href="./editor.html">Editor</a>
       <a href="./docs.html">Rules &amp; Docs</a>
     </nav>
   </header>
@@ -329,29 +328,38 @@
       <div class="modes">
         <a class="mode-card" href="./game.html">
           <div>
-            <div class="mode-meta">1 Player vs. AI</div>
+            <div class="mode-meta">Wildlands · 1 Player vs. AI</div>
             <h2>Solo / NPC Tabletop</h2>
             <p>Complete 3-card ecosystem sets while disrupting your opponent with weather events.</p>
           </div>
           <span class="mode-go">Start Match →</span>
         </a>
 
+        <a class="mode-card" href="./multiplayer.html">
+          <div>
+            <div class="mode-meta">Wildlands · 2 Players Online</div>
+            <h2>Multiplayer</h2>
+            <p>Challenge a friend head-to-head using a simple room code or invite link.</p>
+          </div>
+          <span class="mode-go">Open Lobby →</span>
+        </a>
+
         <a class="mode-card" href="./freecell.html">
           <div>
-            <div class="mode-meta">1 Player Solitaire</div>
+            <div class="mode-meta">Classic · 1 Player Solitaire</div>
             <h2>FreeCell</h2>
             <p>Classic 8-column solitaire with numbered deals, undo, hints, and card field notes.</p>
           </div>
           <span class="mode-go">Play Solitaire →</span>
         </a>
 
-        <a class="mode-card" href="./multiplayer.html">
+        <a class="mode-card" href="./poker.html">
           <div>
-            <div class="mode-meta">2 Players Online</div>
-            <h2>Multiplayer</h2>
-            <p>Challenge a friend head-to-head using a simple room code or invite link.</p>
+            <div class="mode-meta">Classic · 52-Card Poker</div>
+            <h2>Texas Hold'em</h2>
+            <p>Play no-limit Texas Hold'em against Coyote &amp; Bobcat NPCs using the Tonto Basin deck.</p>
           </div>
-          <span class="mode-go">Open Lobby →</span>
+          <span class="mode-go">Take a Seat →</span>
         </a>
       </div>
     </section>

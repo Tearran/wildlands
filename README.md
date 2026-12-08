@@ -134,6 +134,7 @@ Each card's facts come first, and its place on the track follows from them.
 * [`index.html`](./index.html) — **Wildlands Portal / Start Screen** linking all game modes, trailer, deck tools, and docs.
 * [`game.html`](./game.html) — Standalone 2-player vs. NPC playable tabletop game (replaces deprecated [`play.html`](./play.html)).
 * [`freecell.html`](./freecell.html) — Single-player 52-card Tonto Basin FreeCell Solitaire.
+* [`poker.html`](./poker.html) — Texas Hold'em Poker vs. NPCs using the 52-card Tonto Basin deck.
 * [`multiplayer.html`](./multiplayer.html) — 2-player peer-to-peer WebRTC network multiplayer tabletop game.
 * [`trailer.html`](./trailer.html) — 100% procedural 7-Act motion-graphics trailer with animated desert wildlife, real Wildlands SVG card showcases, live Web Audio orchestral score & SFX, and 1-click `.webm` video export.
 * [`deck.html`](./deck.html) — Interactive SVG deck viewer & card downloader.
