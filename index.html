@@ -5,581 +5,384 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#141815">
-  <title>WILDLANDS — Tonto Basin Ecological Card Game</title>
+  <title>Wildlands — Tonto Basin Card Game</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23e09f3e' d='M12 2L4.5 11.2c-2.2 2.7-.4 6.6 3.1 6.6 1.5 0 2.7-.7 3.4-1.7-.2 2.2-1 4.1-2.5 5.4h7c-1.5-1.3-2.3-3.2-2.5-5.4.7 1 1.9 1.7 3.4 1.7 3.5 0 5.3-3.9 3.1-6.6L12 2z'/%3E%3C/svg%3E">
   <style>
     :root {
       color-scheme: dark;
-      --bg: #141815;
-      --bg-panel: #1c221e;
-      --bg-card: #f6efe2;
-      --border: #323c35;
+      --bg: #121613;
+      --surface: #1a201c;
+      --surface-hover: #212924;
+      --border: #2c362f;
       --text: #eef1ea;
-      --muted: #9aa79c;
+      --muted: #98a59a;
       --accent: #e09f3e;
-      --accent-soft: rgba(224, 159, 62, 0.16);
-      --green: #4caf78;
-      --green-soft: rgba(76, 175, 120, 0.16);
-      --blue: #5aa9e6;
-      --blue-soft: rgba(90, 169, 230, 0.16);
-      --purple: #b884e6;
-      --purple-soft: rgba(184, 132, 230, 0.16);
-      --red: #e05a47;
+      --green: #3c8d5c;
+      --green-hover: #46a36b;
     }
 
     * { box-sizing: border-box; }
 
     body {
       margin: 0;
-      padding: 0;
-      background: radial-gradient(circle at 50% 0%, #243027 0%, var(--bg) 62%);
+      background: radial-gradient(ellipse 80% 50% at 50% 0%, #1f2a22 0%, var(--bg) 70%);
       color: var(--text);
       font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
       min-height: 100vh;
-      line-height: 1.5;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.55;
     }
 
+    /* Minimal Top Bar */
     header {
-      position: sticky;
-      top: 0;
-      z-index: 30;
+      max-width: 1040px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px 24px;
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-      padding: 10px 24px;
-      background: rgba(16, 20, 17, 0.92);
-      border-bottom: 1px solid var(--border);
-      backdrop-filter: blur(8px);
+      justify-content: space-between;
+      gap: 16px;
     }
 
     .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .brand-title {
       font-weight: 800;
-      letter-spacing: 0.12em;
-      font-size: 1.05rem;
+      letter-spacing: 0.14em;
+      font-size: 0.95rem;
       color: var(--accent);
-    }
-
-    .brand-sub {
-      font-size: 0.78rem;
-      color: var(--muted);
-      border-left: 1px solid var(--border);
-      padding-left: 10px;
+      text-decoration: none;
     }
 
     nav {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 22px;
       flex-wrap: wrap;
     }
 
-    .nav-link {
-      color: var(--text);
+    nav a {
+      color: var(--muted);
       text-decoration: none;
-      font-size: 0.8rem;
-      font-weight: 600;
-      padding: 5px 12px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--bg-panel);
-      transition: background 0.15s, border-color 0.15s;
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: color 0.15s;
     }
 
-    .nav-link:hover {
-      background: #28322b;
-      border-color: #536658;
-    }
+    nav a:hover { color: var(--text); }
 
-    .nav-link.primary {
-      background: #2c6e49;
-      border-color: var(--green);
-      color: #fff;
-    }
-
-    .page {
-      max-width: 1220px;
+    /* Main Container */
+    main {
+      max-width: 1040px;
+      width: 100%;
       margin: 0 auto;
-      padding: 28px 20px 56px;
+      padding: 24px 24px 56px;
+      flex: 1;
       display: flex;
       flex-direction: column;
-      gap: 36px;
+      gap: 52px;
     }
 
-    /* HERO */
+    /* Clean Centered Hero */
     .hero {
-      display: grid;
-      grid-template-columns: 1.15fr 0.85fr;
-      gap: 28px;
+      text-align: center;
+      padding: 28px 0 8px;
+      display: flex;
+      flex-direction: column;
       align-items: center;
-      background: linear-gradient(145deg, rgba(28, 34, 30, 0.96), rgba(18, 23, 19, 0.96));
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 32px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+      gap: 18px;
     }
 
-    @media (max-width: 900px) {
-      .hero {
-        grid-template-columns: 1fr;
-        padding: 22px;
-      }
-    }
-
-    .eyebrow {
-      display: inline-block;
-      font-size: 0.74rem;
-      font-weight: 700;
+    .hero-kicker {
+      font-size: 0.78rem;
       letter-spacing: 0.14em;
       text-transform: uppercase;
       color: var(--accent);
-      background: var(--accent-soft);
-      border: 1px solid rgba(224, 159, 62, 0.35);
-      padding: 4px 10px;
-      border-radius: 999px;
-      margin-bottom: 12px;
+      font-weight: 600;
     }
 
     .hero h1 {
-      margin: 0 0 10px 0;
+      margin: 0;
       font-family: Georgia, "Times New Roman", serif;
-      font-size: clamp(2.1rem, 4.5vw, 3.2rem);
-      letter-spacing: 0.08em;
+      font-size: clamp(2.4rem, 5.5vw, 3.8rem);
+      font-weight: 700;
+      letter-spacing: 0.06em;
       color: #fff;
       line-height: 1.08;
     }
 
-    .hero-lead {
-      margin: 0 0 22px 0;
-      font-size: 1.02rem;
-      color: #cfd8cf;
-      max-width: 58ch;
+    .hero p {
+      margin: 0;
+      max-width: 52ch;
+      font-size: 1.08rem;
+      color: var(--muted);
     }
 
-    .hero-actions {
+    .hero-cta {
       display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
       flex-wrap: wrap;
-      gap: 10px;
+      margin-top: 6px;
     }
 
-    .cta {
+    .btn-primary {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 11px 18px;
+      padding: 13px 26px;
       border-radius: 10px;
-      font-size: 0.9rem;
+      background: var(--green);
+      color: #fff;
+      font-size: 0.98rem;
       font-weight: 700;
       text-decoration: none;
-      border: 1px solid var(--border);
-      background: #232c26;
-      color: var(--text);
-      transition: transform 0.12s, background 0.15s, border-color 0.15s;
+      transition: background 0.15s, transform 0.12s;
+      box-shadow: 0 10px 26px rgba(60, 141, 92, 0.25);
     }
 
-    .cta:hover {
+    .btn-primary:hover {
+      background: var(--green-hover);
       transform: translateY(-1px);
-      background: #2b372f;
-      border-color: #536658;
     }
 
-    .cta.play {
-      background: linear-gradient(135deg, #2f7a50, #235c3c);
-      border-color: var(--green);
-      color: #fff;
-    }
-
-    .cta.trailer {
-      background: linear-gradient(135deg, #e09f3e, #b87324);
-      border-color: #f3c87a;
-      color: #161108;
-    }
-
-    /* SUIT CHAIN SHOWCASE */
-    .chain-box {
-      background: #121714;
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .chain-title {
-      font-size: 0.76rem;
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
-      color: var(--muted);
-      font-weight: 700;
-      text-align: center;
-    }
-
-    .chain-cards {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 10px;
-    }
-
-    @media (max-width: 480px) {
-      .chain-cards { grid-template-columns: repeat(2, 1fr); }
-    }
-
-    .mini-card {
-      background: var(--bg-card);
-      color: #1d241e;
-      border-radius: 10px;
-      padding: 8px 6px;
-      display: flex;
-      flex-direction: column;
+    .btn-ghost {
+      display: inline-flex;
       align-items: center;
-      text-align: center;
-      gap: 5px;
-      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
+      gap: 8px;
+      padding: 12px 20px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text);
+      font-size: 0.94rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: background 0.15s, border-color 0.15s;
     }
 
-    .mini-card img {
-      width: 56px;
-      height: 56px;
-      object-fit: contain;
+    .btn-ghost:hover {
+      background: var(--surface);
+      border-color: #46574b;
     }
 
-    .mini-suit {
-      font-size: 0.7rem;
-      font-weight: 800;
-      letter-spacing: 0.04em;
-    }
-
-    .mini-name {
-      font-size: 0.72rem;
-      font-weight: 700;
-      line-height: 1.2;
-    }
-
-    .chain-note {
+    /* Play Modes */
+    .section-label {
       font-size: 0.78rem;
-      color: var(--muted);
-      text-align: center;
-      margin: 0;
-    }
-
-    /* SECTION HEADINGS */
-    .section-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      gap: 12px;
-      margin-bottom: 14px;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 8px;
-    }
-
-    .section-head h2 {
-      margin: 0;
-      font-size: 1.15rem;
-      letter-spacing: 0.06em;
       text-transform: uppercase;
-      color: var(--accent);
-    }
-
-    .section-head span {
-      font-size: 0.82rem;
+      letter-spacing: 0.12em;
       color: var(--muted);
+      font-weight: 700;
+      margin: 0 0 14px 0;
     }
 
-    /* PORTAL GRIDS */
-    .grid-3 {
+    .modes {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 16px;
     }
 
-    @media (max-width: 860px) {
-      .grid-3 { grid-template-columns: 1fr; }
+    @media (max-width: 780px) {
+      .modes { grid-template-columns: 1fr; }
     }
 
-    .portal-card {
-      background: var(--bg-panel);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 20px;
+    .mode-card {
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 14px;
-      transition: transform 0.14s, border-color 0.15s;
-    }
-
-    .portal-card:hover {
-      transform: translateY(-2px);
-      border-color: #536658;
-    }
-
-    .card-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .badge {
-      font-size: 0.72rem;
-      font-weight: 700;
-      padding: 3px 9px;
-      border-radius: 999px;
+      gap: 16px;
+      padding: 24px;
+      border-radius: 14px;
+      background: var(--surface);
       border: 1px solid var(--border);
-      background: #141815;
-      color: var(--muted);
-    }
-
-    .badge.green { border-color: var(--green); background: var(--green-soft); color: #b4f0cd; }
-    .badge.blue { border-color: var(--blue); background: var(--blue-soft); color: #b7dfff; }
-    .badge.amber { border-color: var(--accent); background: var(--accent-soft); color: #ffe2ad; }
-    .badge.purple { border-color: var(--purple); background: var(--purple-soft); color: #ead2ff; }
-
-    .portal-card h3 {
-      margin: 8px 0 6px 0;
-      font-size: 1.15rem;
-      color: #fff;
-    }
-
-    .portal-card p {
-      margin: 0;
-      font-size: 0.88rem;
-      color: #b7c3b8;
-    }
-
-    .card-link {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      padding: 9px 14px;
-      border-radius: 9px;
       text-decoration: none;
-      font-weight: 700;
-      font-size: 0.85rem;
-      border: 1px solid var(--border);
-      background: #232c26;
-      color: var(--text);
-      transition: background 0.15s, border-color 0.15s;
+      color: inherit;
+      transition: background 0.15s, border-color 0.15s, transform 0.14s;
     }
 
-    .card-link:hover {
-      background: #2c3830;
-      border-color: var(--accent);
+    .mode-card:hover {
+      background: var(--surface-hover);
+      border-color: #4d6053;
+      transform: translateY(-2px);
     }
 
-    .card-link.primary {
-      background: #2c6e49;
-      border-color: var(--green);
+    .mode-meta {
+      font-size: 0.78rem;
+      color: var(--accent);
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .mode-card h2 {
+      margin: 0 0 8px 0;
+      font-size: 1.2rem;
       color: #fff;
     }
 
-    footer {
-      text-align: center;
-      font-size: 0.8rem;
+    .mode-card p {
+      margin: 0;
+      font-size: 0.9rem;
       color: var(--muted);
-      padding-top: 12px;
+    }
+
+    .mode-go {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #b4f0cd;
+    }
+
+    /* Secondary Links Strip */
+    .extras {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      padding-top: 28px;
       border-top: 1px solid var(--border);
     }
 
+    @media (max-width: 780px) {
+      .extras { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 460px) {
+      .extras { grid-template-columns: 1fr; }
+    }
+
+    .extra-link {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 16px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      background: rgba(255, 255, 255, 0.02);
+      text-decoration: none;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .extra-link:hover {
+      background: var(--surface);
+      border-color: var(--border);
+    }
+
+    .extra-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .extra-desc {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    footer {
+      max-width: 1040px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 18px 24px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
     footer a {
-      color: var(--accent);
+      color: var(--muted);
       text-decoration: none;
     }
+
+    footer a:hover { color: var(--text); }
   </style>
 </head>
 <body>
   <header>
-    <div class="brand">
-      <span class="brand-title">WILDLANDS</span>
-      <span class="brand-sub">Tonto Basin · Portal</span>
-    </div>
+    <a class="brand" href="./index.html">WILDLANDS</a>
     <nav>
-      <a class="nav-link primary" href="./game.html">🃏 Solo / NPC</a>
-      <a class="nav-link" href="./freecell.html">♠ FreeCell</a>
-      <a class="nav-link" href="./multiplayer.html">🌐 Multiplayer</a>
-      <a class="nav-link" href="./trailer.html">🎬 Trailer</a>
-      <a class="nav-link" href="./deck.html">🗂️ Deck Viewer</a>
-      <a class="nav-link" href="./editor.html">✏️ Editor</a>
-      <a class="nav-link" href="./docs.html">📖 Docs</a>
+      <a href="./trailer.html">Trailer</a>
+      <a href="./deck.html">Deck</a>
+      <a href="./editor.html">Editor</a>
+      <a href="./docs.html">Rules &amp; Docs</a>
     </nav>
   </header>
 
-  <main class="page">
+  <main>
     <section class="hero">
-      <div>
-        <span class="eyebrow">Tonto Basin Ranger District · 52-Card Ecological Deck</span>
-        <h1>WILDLANDS</h1>
-        <p class="hero-lead">
-          Collect the world's wildlands and discover nature's connections. Every card in the 52-card core deck
-          represents a real species, resource guild, habitat, or climate disturbance from Arizona's Tonto National Forest.
-        </p>
-        <div class="hero-actions">
-          <a class="cta play" href="./game.html">▶ Play Solo vs. NPC</a>
-          <a class="cta trailer" href="./trailer.html">🎬 Watch Motion Trailer</a>
-          <a class="cta" href="./freecell.html">♠ FreeCell Solitaire</a>
-          <a class="cta" href="./multiplayer.html">🌐 2P Multiplayer</a>
-        </div>
-      </div>
-
-      <div class="chain-box">
-        <div class="chain-title">The ±1 Ecosystem Chain &amp; Cross-Landscape Disturbances</div>
-        <div class="chain-cards">
-          <div class="mini-card">
-            <img src="./assets/svg/consumers_kangaroo_rat.svg" alt="Kangaroo Rat">
-            <span class="mini-suit" style="color:#b54534;">2♥ Consumer</span>
-            <span class="mini-name">Kangaroo Rat</span>
-          </div>
-          <div class="mini-card">
-            <img src="./assets/svg/biomass_desert_grass.svg" alt="Desert Grass">
-            <span class="mini-suit" style="color:#3b7a47;">2♣ Resource</span>
-            <span class="mini-name">Desert Grass</span>
-          </div>
-          <div class="mini-card">
-            <img src="./assets/svg/foundations_sonoran_desert_scrub.svg" alt="Sonoran Desert Scrub">
-            <span class="mini-suit" style="color:#2f5d62;">2♠ Foundation</span>
-            <span class="mini-name">Desert Scrub</span>
-          </div>
-          <div class="mini-card">
-            <img src="./assets/svg/disturbances_mega_drought.svg" alt="Climate Shift">
-            <span class="mini-suit" style="color:#c46b1a;">2♦ Dynamic</span>
-            <span class="mini-name">Climate Shift</span>
-          </div>
-        </div>
-        <p class="chain-note">
-          <strong>♥ Consumers</strong> eat <strong>♣ Resources</strong> that live in <strong>♠ Foundations</strong>,
-          while <strong>♦ Disturbances</strong> reshape the basin.
-        </p>
+      <div class="hero-kicker">Tonto Basin · 52-Card Ecological Deck</div>
+      <h1>WILDLANDS</h1>
+      <p>
+        Build living desert ecosystems from real species, habitats, and weather events —
+        in your browser or with any standard 52-card deck.
+      </p>
+      <div class="hero-cta">
+        <a class="btn-primary" href="./game.html">Play vs. NPC</a>
+        <a class="btn-ghost" href="./trailer.html">Watch Trailer</a>
       </div>
     </section>
 
     <section>
-      <div class="section-head">
-        <h2>Game Modes</h2>
-        <span>Zero-install browser play — works offline or with a standard 52-card deck</span>
-      </div>
-      <div class="grid-3">
-        <article class="portal-card">
+      <h2 class="section-label">Choose a Mode</h2>
+      <div class="modes">
+        <a class="mode-card" href="./game.html">
           <div>
-            <div class="card-top">
-              <span class="badge green">1 Player vs. AI</span>
-              <span class="badge">52 Cards + Wilds</span>
-            </div>
-            <h3>Solo / vs. NPC Tabletop</h3>
-            <p>
-              Build 3-slot ecosystems (♠ + ♣ + ♥ within ±1 rank) against a Tactical or Casual NPC, disrupt rivals with ♦
-              weather events, and inspect live ecological field notes.
-            </p>
+            <div class="mode-meta">1 Player vs. AI</div>
+            <h2>Solo / NPC Tabletop</h2>
+            <p>Complete 3-card ecosystem sets while disrupting your opponent with weather events.</p>
           </div>
-          <a class="card-link primary" href="./game.html">Play Solo / vs. NPC →</a>
-        </article>
+          <span class="mode-go">Start Match →</span>
+        </a>
 
-        <article class="portal-card">
+        <a class="mode-card" href="./freecell.html">
           <div>
-            <div class="card-top">
-              <span class="badge amber">1 Player Solitaire</span>
-              <span class="badge">Numbered Deals</span>
-            </div>
-            <h3>Wildlands FreeCell</h3>
-            <p>
-              Classic 8-column FreeCell strategy using all 52 Tonto Basin cards. Includes deal picker, undo, move hints,
-              auto-finish, and Classic Poker face toggle.
-            </p>
+            <div class="mode-meta">1 Player Solitaire</div>
+            <h2>FreeCell</h2>
+            <p>Classic 8-column solitaire with numbered deals, undo, hints, and card field notes.</p>
           </div>
-          <a class="card-link" href="./freecell.html">Play FreeCell Solitaire →</a>
-        </article>
+          <span class="mode-go">Play Solitaire →</span>
+        </a>
 
-        <article class="portal-card">
+        <a class="mode-card" href="./multiplayer.html">
           <div>
-            <div class="card-top">
-              <span class="badge blue">2 Players Online</span>
-              <span class="badge">WebRTC P2P</span>
-            </div>
-            <h3>Network Multiplayer</h3>
-            <p>
-              Play head-to-head with a friend over peer-to-peer WebRTC using a Room Code / Invite Link or direct
-              Offer/Answer exchange with no game server needed.
-            </p>
+            <div class="mode-meta">2 Players Online</div>
+            <h2>Multiplayer</h2>
+            <p>Challenge a friend head-to-head using a simple room code or invite link.</p>
           </div>
-          <a class="card-link" href="./multiplayer.html">Open Multiplayer Lobby →</a>
-        </article>
+          <span class="mode-go">Open Lobby →</span>
+        </a>
       </div>
     </section>
 
-    <section>
-      <div class="section-head">
-        <h2>Trailer, Deck Tools &amp; Documentation</h2>
-        <span>Explore the artwork, edit card data, and read the ecological science</span>
-      </div>
-      <div class="grid-3">
-        <article class="portal-card">
-          <div>
-            <div class="card-top">
-              <span class="badge amber">Motion Film</span>
-              <span class="badge">Web Audio + .webm</span>
-            </div>
-            <h3>Procedural Motion Trailer</h3>
-            <p>
-              Watch the 7-Act procedural Wildlands trailer featuring animated desert wildlife, real SVG cards,
-              synthesized orchestral score, and 1-click video export.
-            </p>
-          </div>
-          <a class="card-link" href="./trailer.html">Watch Trailer →</a>
-        </article>
-
-        <article class="portal-card">
-          <div>
-            <div class="card-top">
-              <span class="badge purple">Creative Suite</span>
-              <span class="badge">SVG + JSON</span>
-            </div>
-            <h3>Deck Viewer &amp; Card Editor</h3>
-            <p>
-              Browse and download all 52 rendered SVG cards in the Deck Viewer, or open the live Editor to customize
-              card text, ranks, and illustrations and export JSON.
-            </p>
-          </div>
-          <div style="display:flex; gap:8px;">
-            <a class="card-link" style="flex:1;" href="./deck.html">Deck Viewer →</a>
-            <a class="card-link" style="flex:1;" href="./editor.html">Card Editor →</a>
-          </div>
-        </article>
-
-        <article class="portal-card">
-          <div>
-            <div class="card-top">
-              <span class="badge green">Field Guide &amp; Science</span>
-              <span class="badge">README + Audit</span>
-            </div>
-            <h3>Rules &amp; Scientific Audit</h3>
-            <p>
-              Read the complete 2-player rules, deck architecture, and the 52-card scientific verification audit
-              documenting every ecological link.
-            </p>
-          </div>
-          <div style="display:flex; gap:8px;">
-            <a class="card-link" style="flex:1;" href="./docs.html#readme">Rules &amp; Docs →</a>
-            <a class="card-link" style="flex:1;" href="./docs.html#audit">Scientific Audit →</a>
-          </div>
-        </article>
-      </div>
+    <section class="extras" aria-label="Tools and Documentation">
+      <a class="extra-link" href="./trailer.html">
+        <span class="extra-title">Motion Trailer</span>
+        <span class="extra-desc">7-act animated film with live synth score</span>
+      </a>
+      <a class="extra-link" href="./deck.html">
+        <span class="extra-title">Deck Viewer</span>
+        <span class="extra-desc">Browse &amp; download all 52 SVG cards</span>
+      </a>
+      <a class="extra-link" href="./editor.html">
+        <span class="extra-title">Card Editor</span>
+        <span class="extra-desc">Customize card text, ranks &amp; export JSON</span>
+      </a>
+      <a class="extra-link" href="./docs.html">
+        <span class="extra-title">Rules &amp; Science</span>
+        <span class="extra-desc">How to play &amp; 52-card ecological audit</span>
+      </a>
     </section>
-
-    <footer>
-      Wildlands · Tonto Basin Alpha ·
-      <a href="./data/tonto_basin_alpha.json">Deck JSON</a> ·
-      <a href="./card_template.svg">SVG Template</a> ·
-      <a href="./docs.html#readme">Documentation</a>
-    </footer>
   </main>
+
+  <footer>
+    <span>Wildlands · Tonto Basin Alpha</span>
+    <span>
+      <a href="./docs.html#readme">Game Rules</a> ·
+      <a href="./docs.html#audit">Scientific Audit</a> ·
+      <a href="./data/tonto_basin_alpha.json">Deck JSON</a>
+    </span>
+  </footer>
 </body>
 </html>
