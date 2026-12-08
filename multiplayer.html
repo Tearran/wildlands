@@ -2606,6 +2606,7 @@ function onChannelOpen(role) {
 }
 
 function onChannelClose() {
+  try { if (NET.pc) NET.pc.close(); } catch {}
   NET.conn = null;
   NET.dc = null;
   NET.pc = null;
@@ -2671,10 +2672,28 @@ function createPeerHost() {
     if (NET.peer !== peer) { try { conn.close(); } catch {} return; }
     if (NET.conn) { try { conn.close(); } catch {} return; }
     NET.conn = conn;
-    conn.on("open", () => { if (NET.conn === conn) onChannelOpen("host"); });
+    const pendingTimer = setTimeout(() => {
+      if (NET.conn === conn && !conn.open) {
+        try { conn.close(); } catch {}
+        if (NET.conn === conn) {
+          NET.conn = null;
+          setLobbyStatus("Pending connection timed out. Ready for a friend to join.", "warn");
+        }
+      }
+    }, 15000);
+    conn.on("open", () => {
+      clearTimeout(pendingTimer);
+      if (NET.conn === conn) onChannelOpen("host");
+    });
     conn.on("data", (d) => { if (NET.conn === conn) handleNetMessage(d); });
-    conn.on("close", () => { if (NET.conn === conn) onChannelClose(); });
-    conn.on("error", () => { if (NET.conn === conn) onChannelClose(); });
+    conn.on("close", () => {
+      clearTimeout(pendingTimer);
+      if (NET.conn === conn) onChannelClose();
+    });
+    conn.on("error", () => {
+      clearTimeout(pendingTimer);
+      if (NET.conn === conn) onChannelClose();
+    });
   });
 
   peer.on("error", (err) => {
