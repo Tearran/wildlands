@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#141815">
+  <title>Wildlands — Card &amp; Deck Editor</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #141815;
+      --bg-panel: #1c221e;
+      --bg-input: #121714;
+      --border: #323c35;
+      --text: #eef1ea;
+      --muted: #9aa79c;
+      --accent: #e09f3e;
+      --green: #4caf78;
+      --blue: #5aa9e6;
+      --red: #e05a47;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: radial-gradient(circle at 50% 0%, #232c25 0%, var(--bg) 68%);
+      color: var(--text);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 10px 20px;
+      background: rgba(16, 20, 17, 0.94);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo {
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      font-size: 1rem;
+      color: var(--accent);
+      text-decoration: none;
+    }
+    .brand-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      border-left: 1px solid var(--border);
+      padding-left: 10px;
+    }
+
+    nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .nav-link {
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-panel);
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .nav-link:hover { background: #28322b; border-color: #536658; }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 270px minmax(280px, 340px) minmax(320px, 1fr);
+      gap: 16px;
+      padding: 16px 20px;
+      max-width: 1520px;
+      width: 100%;
+      margin: 0 auto;
+      flex: 1;
+      align-items: start;
+    }
+
+    @media (max-width: 1060px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .panel-title {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      font-weight: 700;
+      margin: 0 0 10px 0;
+    }
+
+    /* Card List */
+    .list-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .list-controls input,
+    .list-controls select {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.82rem;
+    }
+
+    .card-list {
+      max-height: 68vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .card-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      text-align: left;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text);
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.82rem;
+    }
+
+    .card-item:hover { background: rgba(255, 255, 255, 0.05); }
+    .card-item.active {
+      background: rgba(224, 159, 62, 0.16);
+      border-color: var(--accent);
+      color: #ffe3b0;
+    }
+
+    .rank-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 36px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: #121714;
+      border: 1px solid var(--border);
+      font-weight: 700;
+      font-size: 0.75rem;
+    }
+
+    /* Preview Column */
+    .preview-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      position: sticky;
+      top: 66px;
+    }
+
+    @media (max-width: 1060px) {
+      .preview-panel { position: static; }
+    }
+
+    #previewBox {
+      width: 280px;
+      height: 392px;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #0e120f;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
+    }
+
+    #previewBox svg {
+      display: block;
+      width: 280px;
+      height: 392px;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      width: 100%;
+    }
+
+    button.btn {
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #232b25;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button.btn:hover { background: #2d3830; border-color: #536658; }
+    button.btn.primary { background: #2c6e49; border-color: var(--green); color: #fff; }
+    button.btn.amber { background: #7c5419; border-color: var(--accent); color: #fff; }
+    button.btn.danger { background: rgba(224, 90, 71, 0.18); border-color: var(--red); color: #ffc7be; }
+
+    /* Form Column */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field.full { grid-column: 1 / -1; }
+
+    .field label {
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.82rem;
+    }
+
+    .field textarea { resize: vertical; min-height: 62px; }
+
+    .field input:focus,
+    .field select:focus,
+    .field textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .section-divider {
+      grid-column: 1 / -1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 6px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 0.78rem;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    #statusMsg {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-align: center;
+      min-height: 1.2em;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <a class="logo" href="./index.html">WILDLANDS</a>
+      <span class="brand-sub">Card &amp; Deck Editor</span>
+    </div>
+    <nav>
+      <a class="nav-link" href="./index.html">🏠 Portal</a>
+      <a class="nav-link" href="./deck.html">🗂️ Deck Viewer</a>
+      <a class="nav-link" href="./game.html">🃏 Play 2P</a>
+      <a class="nav-link" href="./docs.html">📖 Docs</a>
+    </nav>
+  </header>
+
+  <main class="workspace">
+    <section class="panel">
+      <h2 class="panel-title">Cards (<span id="cardCount">0</span>)</h2>
+      <div class="list-controls">
+        <input type="search" id="searchBox" placeholder="Search name or rank...">
+        <select id="suiteFilter">
+          <option value="all">All Suits</option>
+          <option value="soil_matrix">♠ Foundations (soil_matrix)</option>
+          <option value="resources">♣ Resources (resources)</option>
+          <option value="consumers">♥ Consumers (consumers)</option>
+          <option value="disturbances">♦ Disturbances (disturbances)</option>
+        </select>
+      </div>
+      <div class="card-list" id="cardList"></div>
+    </section>
+
+    <section class="panel preview-panel">
+      <h2 class="panel-title">Live SVG Preview</h2>
+      <div id="previewBox"></div>
+      <div id="statusMsg">Loading template &amp; deck…</div>
+      <div class="btn-row">
+        <button type="button" class="btn primary" id="btnDownloadSvg">⬇ Download SVG</button>
+        <button type="button" class="btn amber" id="btnExportJson">⬇ Export Deck JSON</button>
+        <button type="button" class="btn" id="btnCopyCard">📋 Copy Card JSON</button>
+        <button type="button" class="btn danger" id="btnReset">↺ Reset Changes</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2 class="panel-title">Card Properties</h2>
+      <form id="cardForm" class="form-grid" onsubmit="return false;">
+        <div class="field">
+          <label for="f_primary">Primary Name</label>
+          <input id="f_primary" type="text">
+        </div>
+        <div class="field">
+          <label for="f_secondary">Secondary Name</label>
+          <input id="f_secondary" type="text">
+        </div>
+
+        <div class="field">
+          <label for="f_suite">Suit (SVG Layer)</label>
+          <select id="f_suite">
+            <option value="soil_matrix">♠ Foundations (soil_matrix)</option>
+            <option value="resources">♣ Resources (resources)</option>
+            <option value="consumers">♥ Consumers (consumers)</option>
+            <option value="disturbances">♦ Disturbances (disturbances)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="f_rank">Rank (2–10, J, Q, K, A)</label>
+          <input id="f_rank" type="text">
+        </div>
+
+        <div class="field">
+          <label for="f_rarity">Rarity</label>
+          <input id="f_rarity" type="text">
+        </div>
+        <div class="field">
+          <label for="f_year">Year</label>
+          <input id="f_year" type="text">
+        </div>
+
+        <div class="field">
+          <label for="f_expansion">Expansion</label>
+          <input id="f_expansion" type="text">
+        </div>
+        <div class="field">
+          <label for="f_artist">Illustrator / Artist</label>
+          <input id="f_artist" type="text">
+        </div>
+
+        <div class="field full">
+          <label for="f_illustration">Illustration Path</label>
+          <input id="f_illustration" type="text" list="svgSuggestions">
+          <datalist id="svgSuggestions"></datalist>
+        </div>
+
+        <div class="section-divider">
+          <span>Ecological Facts (SVG Lines 1–6)</span>
+          <button type="button" class="btn" id="btnWrapFacts">Auto-Wrap Fact Paragraph → Lines</button>
+        </div>
+        <div class="field full">
+          <label for="f_fact_para">Fact Paragraph (dataset reference)</label>
+          <textarea id="f_fact_para"></textarea>
+        </div>
+        <div class="field"><label for="f_fact1">Fact Line 1</label><input id="f_fact1" type="text"></div>
+        <div class="field"><label for="f_fact2">Fact Line 2</label><input id="f_fact2" type="text"></div>
+        <div class="field"><label for="f_fact3">Fact Line 3</label><input id="f_fact3" type="text"></div>
+        <div class="field"><label for="f_fact4">Fact Line 4</label><input id="f_fact4" type="text"></div>
+        <div class="field"><label for="f_fact5">Fact Line 5</label><input id="f_fact5" type="text"></div>
+        <div class="field"><label for="f_fact6">Fact Line 6</label><input id="f_fact6" type="text"></div>
+
+        <div class="section-divider">
+          <span>Abilities / Role (SVG Lines 7–10)</span>
+          <button type="button" class="btn" id="btnWrapAbilities">Auto-Wrap Abilities → Lines</button>
+        </div>
+        <div class="field full">
+          <label for="f_abil_para">Abilities Paragraph (dataset reference)</label>
+          <textarea id="f_abil_para"></textarea>
+        </div>
+        <div class="field"><label for="f_abil1">Ability Line 1</label><input id="f_abil1" type="text"></div>
+        <div class="field"><label for="f_abil2">Ability Line 2</label><input id="f_abil2" type="text"></div>
+        <div class="field"><label for="f_abil3">Ability Line 3</label><input id="f_abil3" type="text"></div>
+        <div class="field"><label for="f_abil4">Ability Line 4</label><input id="f_abil4" type="text"></div>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    const DRAFT_KEY = "wildlands_editor_draft_v1";
+    const SUIT_SYMBOLS = {
+      soil_matrix: "♠",
+      resources: "♣",
+      consumers: "♥",
+      disturbances: "♦"
+    };
+
+    let svgTemplateText = "";
+    let originalDeck = [];
+    let deck = [];
+    let selectedIndex = 0;
+
+    async function init() {
+      try {
+        const [tplRes, jsonRes] = await Promise.all([
+          fetch("./card_template.svg"),
+          fetch("./data/tonto_basin_alpha.json")
+        ]);
+        if (!tplRes.ok || !jsonRes.ok) {
+          throw new Error("Failed to fetch card_template.svg or data/tonto_basin_alpha.json");
+        }
+        svgTemplateText = await tplRes.text();
+        originalDeck = await jsonRes.json();
+
+        const saved = localStorage.getItem(DRAFT_KEY);
+        if (saved) {
+          try {
+            const parsed = JSON.parse(saved);
+            if (Array.isArray(parsed) && parsed.length === originalDeck.length) {
+              deck = parsed;
+              setStatus("Loaded unsaved local draft.");
+            } else {
+              deck = structuredClone(originalDeck);
+              setStatus("Loaded Tonto Basin Alpha dataset.");
+            }
+          } catch {
+            deck = structuredClone(originalDeck);
+            setStatus("Loaded Tonto Basin Alpha dataset.");
+          }
+        } else {
+          deck = structuredClone(originalDeck);
+          setStatus("Loaded Tonto Basin Alpha dataset.");
+        }
+
+        populateSvgDatalist();
+        const params = new URLSearchParams(window.location.search);
+        const requested = parseInt(params.get("card"), 10);
+        if (!Number.isNaN(requested) && requested >= 0 && requested < deck.length) {
+          selectedIndex = requested;
+        }
+
+        renderList();
+        loadCardIntoForm(selectedIndex);
+        renderPreview();
+      } catch (err) {
+        console.error(err);
+        setStatus(`${err.message} (Run via "python -m http.server 8765" if opening locally.)`);
+      }
+    }
+
+    function populateSvgDatalist() {
+      const datalist = document.getElementById("svgSuggestions");
+      const uniquePaths = [...new Set(originalDeck.map((c) => c.card_illustration).filter(Boolean))].sort();
+      datalist.innerHTML = "";
+      uniquePaths.forEach((p) => {
+        const opt = document.createElement("option");
+        opt.value = p;
+        datalist.appendChild(opt);
+      });
+    }
+
+    function setStatus(msg) {
+      document.getElementById("statusMsg").textContent = msg;
+    }
+
+    function renderList() {
+      const list = document.getElementById("cardList");
+      const q = document.getElementById("searchBox").value.trim().toLowerCase();
+      const sf = document.getElementById("suiteFilter").value;
+      list.innerHTML = "";
+
+      let visible = 0;
+      deck.forEach((card, idx) => {
+        if (sf !== "all" && card.suite !== sf) return;
+        const name = (card.card_primary_name || "").toLowerCase();
+        const rank = (card.card_rank || "").toLowerCase();
+        if (q && !name.includes(q) && rank !== q) return;
+
+        visible += 1;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "card-item" + (idx === selectedIndex ? " active" : "");
+
+        const badge = document.createElement("span");
+        badge.className = "rank-badge";
+        badge.textContent = `${card.card_rank || "?"}${SUIT_SYMBOLS[card.suite] || ""}`;
+
+        const label = document.createElement("span");
+        label.textContent = card.card_primary_name || "(Untitled)";
+
+        btn.appendChild(badge);
+        btn.appendChild(label);
+        btn.addEventListener("click", () => {
+          selectedIndex = idx;
+          renderList();
+          loadCardIntoForm(idx);
+          renderPreview();
+        });
+        list.appendChild(btn);
+      });
+
+      document.getElementById("cardCount").textContent = visible;
+    }
+
+    const FIELD_MAP = [
+      ["f_primary", "card_primary_name"],
+      ["f_secondary", "card_secondary_name"],
+      ["f_suite", "suite"],
+      ["f_rank", "card_rank"],
+      ["f_rarity", "card_rairity"],
+      ["f_year", "card_year"],
+      ["f_expansion", "card_expantion"],
+      ["f_artist", "card_artist_name"],
+      ["f_illustration", "card_illustration"],
+      ["f_fact_para", "fact_paragraph"],
+      ["f_fact1", "card_facts1"],
+      ["f_fact2", "card_facts2"],
+      ["f_fact3", "card_facts3"],
+      ["f_fact4", "card_facts4"],
+      ["f_fact5", "card_facts5"],
+      ["f_fact6", "card_facts6"],
+      ["f_abil_para", "abilities_paragraph"],
+      ["f_abil1", "card_abiliies1"],
+      ["f_abil2", "card_abiliies2"],
+      ["f_abil3", "card_abiliies3"],
+      ["f_abil4", "card_abiliies4"]
+    ];
+
+    function loadCardIntoForm(idx) {
+      const card = deck[idx];
+      if (!card) return;
+      FIELD_MAP.forEach(([elId, key]) => {
+        document.getElementById(elId).value = card[key] || "";
+      });
+    }
+
+    const dirtyIndices = new Set();
+
+    function saveFormToCard() {
+      const card = deck[selectedIndex];
+      if (!card) return;
+      FIELD_MAP.forEach(([elId, key]) => {
+        card[key] = document.getElementById(elId).value;
+      });
+      dirtyIndices.add(selectedIndex);
+
+      let persisted = true;
+      let mergedOtherTab = false;
+      let toSave = deck;
+      let raw = null;
+      try {
+        raw = localStorage.getItem(DRAFT_KEY);
+      } catch (err) {
+        console.warn("Unable to read draft from localStorage:", err);
+      }
+
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length === deck.length) {
+            for (let i = 0; i < deck.length; i++) {
+              if (i !== selectedIndex && !dirtyIndices.has(i)) {
+                if (JSON.stringify(parsed[i]) !== JSON.stringify(deck[i])) {
+                  deck[i] = parsed[i];
+                  mergedOtherTab = true;
+                }
+              } else {
+                parsed[i] = deck[i];
+              }
+            }
+            toSave = parsed;
+          }
+        } catch (parseErr) {
+          console.warn("Ignoring malformed draft in localStorage:", parseErr);
+          toSave = deck;
+        }
+      }
+
+      try {
+        localStorage.setItem(DRAFT_KEY, JSON.stringify(toSave));
+      } catch (err) {
+        console.warn("Unable to persist draft to localStorage:", err);
+        persisted = false;
+      }
+
+      renderList();
+      renderPreview();
+      if (!persisted) {
+        setStatus("Preview updated (not saved: browser storage unavailable or full). Export JSON to keep changes.");
+      } else if (mergedOtherTab) {
+        setStatus("Draft saved locally (preserved edits to other cards from another tab).");
+      } else {
+        setStatus("Draft saved locally.");
+      }
+    }
+
+    window.addEventListener("storage", (e) => {
+      if (e.key !== DRAFT_KEY || !e.newValue) return;
+      try {
+        const parsed = JSON.parse(e.newValue);
+        if (!Array.isArray(parsed) || parsed.length !== deck.length) return;
+        for (let i = 0; i < deck.length; i++) {
+          if (i !== selectedIndex && !dirtyIndices.has(i)) {
+            deck[i] = parsed[i];
+          }
+        }
+        renderList();
+      } catch {
+        // Ignore malformed external storage updates
+      }
+    });
+
+    FIELD_MAP.forEach(([elId]) => {
+      document.getElementById(elId).addEventListener("input", saveFormToCard);
+    });
+
+    function wrapLines(text, maxChars, maxLines) {
+      const words = String(text || "").trim().split(/\s+/).filter(Boolean);
+      const lines = [];
+      let current = "";
+      let overflow = false;
+      for (let idx = 0; idx < words.length; idx++) {
+        const word = words[idx];
+        if (!current) {
+          current = word;
+        } else if (current.length + 1 + word.length <= maxChars) {
+          current += " " + word;
+        } else {
+          lines.push(current);
+          if (lines.length >= maxLines) {
+            overflow = true;
+            current = "";
+            break;
+          }
+          current = word;
+        }
+      }
+      if (current) {
+        if (lines.length < maxLines) {
+          lines.push(current);
+        } else {
+          overflow = true;
+        }
+      }
+      while (lines.length < maxLines) lines.push("");
+      return { lines, overflow };
+    }
+
+    document.getElementById("btnWrapFacts").addEventListener("click", () => {
+      const { lines, overflow } = wrapLines(document.getElementById("f_fact_para").value, 42, 6);
+      if (overflow) {
+        setStatus("Fact paragraph exceeds 6 lines (42 chars/line); existing card lines preserved.");
+        return;
+      }
+      lines.forEach((line, i) => {
+        document.getElementById(`f_fact${i + 1}`).value = line;
+      });
+      saveFormToCard();
+    });
+
+    document.getElementById("btnWrapAbilities").addEventListener("click", () => {
+      const { lines, overflow } = wrapLines(document.getElementById("f_abil_para").value, 42, 4);
+      if (overflow) {
+        setStatus("Abilities paragraph exceeds 4 lines (42 chars/line); existing card lines preserved.");
+        return;
+      }
+      lines.forEach((line, i) => {
+        document.getElementById(`f_abil${i + 1}`).value = line;
+      });
+      saveFormToCard();
+    });
+
+    function escapeXML(value) {
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&apos;");
+    }
+
+    function createCardSVG(svgText, card) {
+      const replacements = {
+        "${values.rank}": card.card_rank || "",
+        "${values.rarity}": card.card_rairity || "",
+        "{values.year}": card.card_year || "",
+        "${values.line_1}": card.card_facts1 || "",
+        "${values.line_2}": card.card_facts2 || "",
+        "${values.line_3}": card.card_facts3 || "",
+        "${values.line_4}": card.card_facts4 || "",
+        "${values.line_5}": card.card_facts5 || "",
+        "${values.line_6}": card.card_facts6 || "",
+        "${values.line_7}": card.card_abiliies1 || "",
+        "${values.line_8}": card.card_abiliies2 || "",
+        "${values.line_9}": card.card_abiliies3 || "",
+        "${values.line_10}": card.card_abiliies4 || "",
+        "${values.primary_name}": card.card_primary_name || "",
+        "${values.card_secondary_name}": card.card_secondary_name || "",
+        "${values.expantion_name}": card.card_expantion || "",
+        "${values.illistator_name}": card.card_artist_name || ""
+      };
+
+      let svgHTML = svgText;
+      for (const [placeholder, value] of Object.entries(replacements)) {
+        svgHTML = svgHTML.split(placeholder).join(escapeXML(value));
+      }
+
+      const finalSVG = new DOMParser().parseFromString(svgHTML, "image/svg+xml").documentElement;
+      const suites = ["disturbances", "soil_matrix", "resources", "consumers"];
+      suites.forEach((name) => {
+        const el = finalSVG.querySelector(`#${name}`);
+        if (el) el.style.display = name === card.suite ? "inline" : "none";
+      });
+
+      if (card.card_illustration) {
+        const artworkArea = finalSVG.querySelector("#card_art");
+        if (artworkArea) {
+          const svgImage = finalSVG.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "image");
+          svgImage.setAttribute("href", new URL(card.card_illustration, document.baseURI).href);
+          svgImage.setAttribute("x", artworkArea.getAttribute("x") || "");
+          svgImage.setAttribute("y", artworkArea.getAttribute("y") || "");
+          svgImage.setAttribute("width", artworkArea.getAttribute("width") || "");
+          svgImage.setAttribute("height", artworkArea.getAttribute("height") || "");
+          artworkArea.insertAdjacentElement("afterend", svgImage);
+        }
+      }
+      return finalSVG;
+    }
+
+    function renderPreview() {
+      const box = document.getElementById("previewBox");
+      box.innerHTML = "";
+      if (!svgTemplateText || !deck[selectedIndex]) return;
+      box.appendChild(createCardSVG(svgTemplateText, deck[selectedIndex]));
+    }
+
+    document.getElementById("btnDownloadSvg").addEventListener("click", () => {
+      const card = deck[selectedIndex];
+      if (!card) return;
+      const svg = createCardSVG(svgTemplateText, card);
+      const svgString = new XMLSerializer().serializeToString(svg);
+      const blob = new Blob([svgString], { type: "image/svg+xml" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      const safeName = `${card.card_expantion || "wildlands"}_${card.card_rank}_${card.suite}_${card.card_primary_name || "card"}`
+        .replace(/[<>:"/\\|?*]/g, "")
+        .replace(/\s+/g, "_");
+      a.download = `${safeName}.svg`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("btnExportJson").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(deck, null, 2) + "\n"], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "tonto_basin_alpha.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      setStatus("Exported tonto_basin_alpha.json.");
+    });
+
+    document.getElementById("btnCopyCard").addEventListener("click", async () => {
+      const card = deck[selectedIndex];
+      if (!card) return;
+      await navigator.clipboard.writeText(JSON.stringify(card, null, 2));
+      setStatus("Copied current card JSON to clipboard.");
+    });
+
+    document.getElementById("btnReset").addEventListener("click", () => {
+      localStorage.removeItem(DRAFT_KEY);
+      deck = structuredClone(originalDeck);
+      loadCardIntoForm(selectedIndex);
+      renderList();
+      renderPreview();
+      setStatus("Reset to repository default deck.");
+    });
+
+    document.getElementById("searchBox").addEventListener("input", renderList);
+    document.getElementById("suiteFilter").addEventListener("change", renderList);
+
+    init();
+  </script>
+</body>
+</html>

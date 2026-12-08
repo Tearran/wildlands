@@ -95,6 +95,7 @@
     position: absolute; right: 0; top: calc(100% + 6px);
     background: #1b221d; border: 1px solid #445348; border-radius: 12px;
     padding: 8px; min-width: 210px; z-index: 80;
+    max-height: calc(100dvh - 56px); overflow-y: auto; overscroll-behavior: contain;
     box-shadow: 0 14px 32px rgba(0,0,0,0.65);
     display: none; flex-direction: column; gap: 6px;
   }
@@ -587,6 +588,7 @@
   </div>
 
   <div class="header-actions">
+    <a href="./index.html" title="Wildlands Portal" style="text-decoration:none; color:var(--accent); font-size:0.78rem; font-weight:700; padding:4px 8px; border:1px solid var(--border); border-radius:7px; background:var(--bg-panel); white-space:nowrap;">🏠 Portal</a>
     <button id="btnNewDeal" class="btn-primary" title="Deal a new random FreeCell game">New Deal</button>
     <button id="btnPickDeal" title="Enter a specific deal number (1–999999)">Deal #</button>
     <button id="btnRestart" title="Restart the current deal from move 0">Restart</button>
@@ -604,6 +606,13 @@
         <button id="btnToggleGuide">Field Guide: ON</button>
         <button id="btnRules">How to Play</button>
         <button id="btnGoWildlands">Play 2P Wildlands →</button>
+        <hr style="width:100%; border:none; border-top:1px solid var(--border); margin:2px 0;">
+        <button type="button" onclick="window.location.href='./index.html'">🏠 Wildlands Portal</button>
+        <button type="button" onclick="window.location.href='./multiplayer.html'">🌐 2P Multiplayer</button>
+        <button type="button" onclick="window.location.href='./trailer.html'">🎬 Watch Trailer</button>
+        <button type="button" onclick="window.location.href='./deck.html'">🗂️ Deck Viewer</button>
+        <button type="button" onclick="window.location.href='./editor.html'">✏️ Card Editor</button>
+        <button type="button" onclick="window.location.href='./docs.html'">📖 Docs &amp; Audit</button>
       </div>
     </div>
   </div>
@@ -1612,11 +1621,19 @@ function render() {
 // === MENU & CONTROLS ===
 const menuBtn = document.getElementById("btnMenu");
 const menuDrop = document.getElementById("menuDropdown");
+function fitMenuDrop() {
+  if (!menuDrop.classList.contains("open")) return;
+  const top = menuDrop.getBoundingClientRect().top;
+  const available = Math.max(120, Math.floor(window.innerHeight - top - 12));
+  menuDrop.style.maxHeight = `${available}px`;
+}
 menuBtn.addEventListener("click", e => {
   e.stopPropagation();
   const open = menuDrop.classList.toggle("open");
   menuBtn.setAttribute("aria-expanded", String(open));
+  if (open) fitMenuDrop();
 });
+window.addEventListener("resize", fitMenuDrop);
 document.addEventListener("click", () => {
   menuDrop.classList.remove("open");
   menuBtn.setAttribute("aria-expanded", "false");

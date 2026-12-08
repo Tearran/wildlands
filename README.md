@@ -20,7 +20,7 @@ The tabletop places both ecosystems above your larger, fanned hand, with phase c
   ```bash
   python -m http.server 8765
   ```
-  Then open `http://localhost:8765/game.html` (or `http://localhost:8765/index.html` for the full SVG card deck viewer).
+  Then open `http://localhost:8765/` for the **Wildlands Portal** (or go directly to `game.html`, `freecell.html`, `multiplayer.html`, `trailer.html`, `deck.html`, `editor.html`, or `docs.html`).
 * **With a regular deck of cards:** Every rule in `game.html` maps 1-to-1 to a standard 52-card poker deck (plus 2 Jokers for the optional Wild cards).
 
 ---
@@ -131,11 +131,16 @@ Each card's facts come first, and its place on the track follows from them.
 
 ## Project Structure
 
+* [`index.html`](./index.html) — **Wildlands Portal / Start Screen** linking all game modes, trailer, deck tools, and docs.
 * [`game.html`](./game.html) — Standalone 2-player vs. NPC playable tabletop game (replaces deprecated [`play.html`](./play.html)).
+* [`freecell.html`](./freecell.html) — Single-player 52-card Tonto Basin FreeCell Solitaire.
+* [`poker.html`](./poker.html) — Texas Hold'em Poker vs. NPCs using the 52-card Tonto Basin deck.
 * [`multiplayer.html`](./multiplayer.html) — 2-player peer-to-peer WebRTC network multiplayer tabletop game.
 * [`trailer.html`](./trailer.html) — 100% procedural 7-Act motion-graphics trailer with animated desert wildlife, real Wildlands SVG card showcases, live Web Audio orchestral score & SFX, and 1-click `.webm` video export.
+* [`deck.html`](./deck.html) — Interactive SVG deck viewer & card downloader.
+* [`editor.html`](./editor.html) — Live Card & Deck Editor for customizing `tonto_basin_alpha.json` with real-time SVG preview and JSON/SVG export.
+* [`docs.html`](./docs.html) — Browser-friendly reader for [`README.md`](./README.md) and [`SCIENTIFIC_AUDIT.md`](./SCIENTIFIC_AUDIT.md).
 * [`SCIENTIFIC_AUDIT.md`](./SCIENTIFIC_AUDIT.md) — Full 52-card scientific audit across the `♥ → ♣ → ♠` dependency chain and cross-landscape `♦` disturbances (`2` through `A`), data-integrity notes, and realignment recommendations.
-* [`index.html`](./index.html) — Interactive SVG deck viewer & card downloader.
 * [`data/tonto_basin_alpha.json`](./data/tonto_basin_alpha.json) — 52-card Tonto Basin Alpha deck dataset.
 * [`card_template.svg`](./card_template.svg) — Master SVG card layout template.
 * [`assets/svg/`](./assets/svg/) — Card illustrations and suit icons.

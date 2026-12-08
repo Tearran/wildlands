@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#141815">
+<title>Wildlands — Texas Hold'em Poker</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23e09f3e' d='M12 2L4.5 11.2c-2.2 2.7-.4 6.6 3.1 6.6 1.5 0 2.7-.7 3.4-1.7-.2 2.2-1 4.1-2.5 5.4h7c-1.5-1.3-2.3-3.2-2.5-5.4.7 1 1.9 1.7 3.4 1.7 3.5 0 5.3-3.9 3.1-6.6L12 2z'/%3E%3C/svg%3E">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #121613;
+    --panel: #1a201c;
+    --felt: radial-gradient(ellipse at 50% 45%, #1d3c2b 0%, #12261b 68%, #0d1812 100%);
+    --card-bg: #f6efe2;
+    --border: #2e3931;
+    --text: #eef1ea;
+    --muted: #98a59a;
+    --accent: #e09f3e;
+    --green: #4caf78;
+    --red: #e05a47;
+    --blue: #5aa9e6;
+
+    --suit-S: #2f5d62;
+    --suit-C: #3b7a47;
+    --suit-H: #b54534;
+    --suit-D: #c46b1a;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; padding: 8px 16px;
+    background: rgba(16, 20, 17, 0.95);
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-title { font-weight: 800; letter-spacing: 0.08em; font-size: 0.98rem; color: var(--accent); }
+  .brand-sub { font-size: 0.76rem; color: var(--muted); border-left: 1px solid var(--border); padding-left: 10px; }
+
+  .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .pill-link, button {
+    font-family: inherit;
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .pill-link:hover, button:hover:not(:disabled) { background: #263029; border-color: #516356; }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-primary { background: #2c6e49; border-color: var(--green); color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: #368559; }
+  .btn-amber { background: #7c5419; border-color: var(--accent); color: #fff; }
+  .btn-amber:hover:not(:disabled) { background: #986720; }
+  .btn-danger { background: rgba(224, 90, 71, 0.18); border-color: var(--red); color: #ffc7be; }
+
+  .table-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 16px 22px;
+    gap: 16px;
+    background: var(--felt);
+  }
+
+  /* Opponents Row */
+  .opponents {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    flex-wrap: wrap;
+    width: 100%;
+    max-width: 820px;
+  }
+
+  .seat {
+    background: rgba(18, 24, 20, 0.86);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 16px;
+    min-width: 220px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .seat.turn {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(224, 159, 62, 0.25);
+  }
+  .seat.folded { opacity: 0.52; }
+  .seat.winner {
+    border-color: var(--green);
+    box-shadow: 0 0 0 2px rgba(76, 175, 120, 0.35);
+  }
+
+  .seat-head {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.86rem;
+    font-weight: 700;
+  }
+
+  .chips { color: var(--accent); }
+  .seat-status { font-size: 0.76rem; color: var(--muted); min-height: 1.1em; }
+
+  .cards-row {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  /* Center Board & Pot */
+  .center-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 22px;
+    border-radius: 20px;
+    background: rgba(10, 18, 13, 0.42);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    max-width: 720px;
+    width: 100%;
+  }
+
+  .pot-bar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .pot-pill {
+    background: rgba(224, 159, 62, 0.16);
+    border: 1px solid rgba(224, 159, 62, 0.45);
+    color: #ffe3b0;
+    padding: 4px 14px;
+    border-radius: 999px;
+  }
+
+  .stage-pill {
+    color: var(--muted);
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .banner-msg {
+    font-size: 0.92rem;
+    color: #e6efe7;
+    text-align: center;
+    min-height: 1.4em;
+    font-weight: 600;
+  }
+
+  /* Card Rendering */
+  .card {
+    width: 86px;
+    height: 118px;
+    border-radius: 10px;
+    background: var(--card-bg);
+    color: #1d241e;
+    border: 1px solid #d7cbb8;
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 5px 6px;
+    position: relative;
+    user-select: none;
+  }
+
+  .card.sm {
+    width: 64px;
+    height: 88px;
+    padding: 4px;
+  }
+
+  .card.back {
+    background: repeating-linear-gradient(
+      45deg,
+      #1b2a22,
+      #1b2a22 6px,
+      #24382d 6px,
+      #24382d 12px
+    );
+    border: 2px solid #486352;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent);
+    font-weight: 800;
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+  }
+
+  .card.slot-empty {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px dashed rgba(255, 255, 255, 0.18);
+    box-shadow: none;
+  }
+
+  .card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 800;
+    font-size: 0.85rem;
+    line-height: 1;
+  }
+
+  .card.sm .card-top { font-size: 0.72rem; }
+
+  .suit-S { color: var(--suit-S); }
+  .suit-C { color: var(--suit-C); }
+  .suit-H { color: var(--suit-H); }
+  .suit-D { color: var(--suit-D); }
+
+  .card-art {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .card-art img {
+    width: 52px;
+    height: 52px;
+    object-fit: contain;
+  }
+
+  .card.sm .card-art img {
+    width: 36px;
+    height: 36px;
+  }
+
+  .card-name {
+    font-size: 0.62rem;
+    font-weight: 700;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: #2c352d;
+  }
+
+  .card.sm .card-name { display: none; }
+
+  .classic-pip {
+    font-size: 1.9rem;
+    line-height: 1;
+  }
+  .card.sm .classic-pip { font-size: 1.4rem; }
+
+  /* Player Controls */
+  .player-dock {
+    width: 100%;
+    max-width: 720px;
+    background: rgba(18, 24, 20, 0.92);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .player-info {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .hand-rank-tag {
+    font-size: 0.78rem;
+    color: #b4f0cd;
+    font-weight: 700;
+  }
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="brand-title">WILDLANDS · HOLD'EM</span>
+      <span class="brand-sub">52-Card Texas Hold'em Poker</span>
+    </div>
+    <div class="header-actions">
+      <a class="pill-link" href="./index.html">🏠 Home</a>
+      <a class="pill-link" href="./game.html">🃏 Solo / NPC</a>
+      <a class="pill-link" href="./freecell.html">♠ FreeCell</a>
+      <button id="btnStyle" type="button">Style: Wildlands Art</button>
+      <button id="btnNewTable" class="btn-amber" type="button">New Table</button>
+    </div>
+  </header>
+
+  <main class="table-wrap">
+    <div class="opponents" id="opponentsRow"></div>
+
+    <section class="center-area">
+      <div class="pot-bar">
+        <span class="pot-pill" id="potLabel">Pot: $0</span>
+        <span class="stage-pill" id="stageLabel">PRE-FLOP</span>
+      </div>
+      <div class="cards-row" id="boardRow"></div>
+      <div class="banner-msg" id="bannerMsg">Click "Deal Hand" to begin.</div>
+    </section>
+
+    <section class="player-dock" id="playerDock">
+      <div class="player-info">
+        <div class="cards-row" id="playerCards"></div>
+        <div>
+          <div style="font-weight:700; font-size:0.95rem;">You <span class="chips" id="playerChips">$500</span></div>
+          <div class="seat-status" id="playerStatus">Ready</div>
+          <div class="hand-rank-tag" id="playerHandRank"></div>
+        </div>
+      </div>
+
+      <div class="actions" id="actionBar">
+        <button id="btnDeal" class="btn-primary" type="button">Deal Hand</button>
+        <button id="btnFold" class="btn-danger" type="button" style="display:none;">Fold</button>
+        <button id="btnCheckCall" class="btn-primary" type="button" style="display:none;">Check</button>
+        <button id="btnRaise20" class="btn-amber" type="button" style="display:none;">Raise +$20</button>
+        <button id="btnAllIn" type="button" style="display:none;">All-In</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const RANKS = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"];
+    const SUITS = [
+      { code: "S", sym: "♠", jsonSuite: "soil_matrix" },
+      { code: "C", sym: "♣", jsonSuite: "resources" },
+      { code: "H", sym: "♥", jsonSuite: "consumers" },
+      { code: "D", sym: "♦", jsonSuite: "disturbances" }
+    ];
+
+    let cardMetaMap = {};
+    let classicMode = false;
+
+    const state = {
+      deck: [],
+      board: [],
+      pot: 0,
+      currentBet: 0,
+      stage: "IDLE", // IDLE, PREFLOP, FLOP, TURN, RIVER, SHOWDOWN
+      dealerIndex: 0,
+      turnIndex: 0,
+      actedThisStreet: new Set(),
+      players: [
+        { name: "You", isHuman: true, chips: 500, hand: [], bet: 0, totalBet: 0, folded: false, allIn: false, status: "Ready", winner: false },
+        { name: "Coyote (NPC)", isHuman: false, chips: 500, hand: [], bet: 0, totalBet: 0, folded: false, allIn: false, status: "Waiting", winner: false },
+        { name: "Bobcat (NPC)", isHuman: false, chips: 500, hand: [], bet: 0, totalBet: 0, folded: false, allIn: false, status: "Waiting", winner: false }
+      ]
+    };
+
+    async function loadDeckMetadata() {
+      try {
+        const res = await fetch("./data/tonto_basin_alpha.json");
+        if (!res.ok) return;
+        const list = await res.json();
+        const suiteToCode = { soil_matrix: "S", resources: "C", consumers: "H", disturbances: "D" };
+        list.forEach((c) => {
+          const code = suiteToCode[c.suite];
+          if (code && c.card_rank) {
+            cardMetaMap[`${c.card_rank}_${code}`] = {
+              name: c.card_primary_name || "",
+              art: c.card_illustration || ""
+            };
+          }
+        });
+      } catch {
+        // Fallback to classic symbols if opened via file://
+      }
+    }
+
+    function buildShuffledDeck() {
+      const d = [];
+      SUITS.forEach((s) => {
+        RANKS.forEach((r, idx) => {
+          const meta = cardMetaMap[`${r}_${s.code}`] || {};
+          d.push({
+            rank: r,
+            val: idx + 2,
+            suit: s.code,
+            sym: s.sym,
+            name: meta.name || `${r}${s.sym}`,
+            art: meta.art || ""
+          });
+        });
+      });
+      for (let i = d.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [d[i], d[j]] = [d[j], d[i]];
+      }
+      return d;
+    }
+
+    // --- 5-Card & 7-Card Poker Hand Evaluator ---
+    const HAND_NAMES = [
+      "High Card",
+      "One Pair",
+      "Two Pair",
+      "Three of a Kind",
+      "Straight",
+      "Flush",
+      "Full House",
+      "Four of a Kind",
+      "Straight Flush",
+      "Royal Flush"
+    ];
+
+    function score5(cards) {
+      const vals = cards.map((c) => c.val).sort((a, b) => b - a);
+      const isFlush = cards.every((c) => c.suit === cards[0].suit);
+
+      let isStraight = false;
+      let straightHigh = vals[0];
+      const unique = [...new Set(vals)];
+      if (unique.length === 5) {
+        if (vals[0] - vals[4] === 4) {
+          isStraight = true;
+        } else if (vals[0] === 14 && vals[1] === 5 && vals[2] === 4 && vals[3] === 3 && vals[4] === 2) {
+          isStraight = true;
+          straightHigh = 5;
+        }
+      }
+
+      const counts = {};
+      vals.forEach((v) => { counts[v] = (counts[v] || 0) + 1; });
+      const groups = Object.entries(counts)
+        .map(([v, c]) => ({ val: Number(v), count: c }))
+        .sort((a, b) => b.count - a.count || b.val - a.val);
+
+      let cat = 0;
+      let tie = groups.map((g) => g.val);
+
+      if (isStraight && isFlush) {
+        cat = straightHigh === 14 ? 9 : 8;
+        tie = [straightHigh];
+      } else if (groups[0].count === 4) {
+        cat = 7;
+      } else if (groups[0].count === 3 && groups[1].count === 2) {
+        cat = 6;
+      } else if (isFlush) {
+        cat = 5;
+        tie = vals;
+      } else if (isStraight) {
+        cat = 4;
+        tie = [straightHigh];
+      } else if (groups[0].count === 3) {
+        cat = 3;
+      } else if (groups[0].count === 2 && groups[1].count === 2) {
+        cat = 2;
+      } else if (groups[0].count === 2) {
+        cat = 1;
+      }
+
+      return [cat, ...tie];
+    }
+
+    function compareScores(a, b) {
+      for (let i = 0; i < Math.max(a.length, b.length); i++) {
+        const av = a[i] || 0;
+        const bv = b[i] || 0;
+        if (av !== bv) return av - bv;
+      }
+      return 0;
+    }
+
+    function evaluateBestHand(cards) {
+      if (cards.length < 5) {
+        const vals = cards.map((c) => c.val).sort((a, b) => b - a);
+        const pair = vals.length === 2 && vals[0] === vals[1];
+        return { score: pair ? [1, vals[0]] : [0, ...vals], label: pair ? "Pocket Pair" : "High Card" };
+      }
+      let best = null;
+      const n = cards.length;
+      for (let a = 0; a < n - 4; a++) {
+        for (let b = a + 1; b < n - 3; b++) {
+          for (let c = b + 1; c < n - 2; c++) {
+            for (let d = c + 1; d < n - 1; d++) {
+              for (let e = d + 1; e < n; e++) {
+                const s = score5([cards[a], cards[b], cards[c], cards[d], cards[e]]);
+                if (!best || compareScores(s, best) > 0) best = s;
+              }
+            }
+          }
+        }
+      }
+      return { score: best, label: HAND_NAMES[best[0]] };
+    }
+
+    // --- Game Flow ---
+    function startHand() {
+      const activeCount = state.players.filter((p) => p.chips > 0).length;
+      if (activeCount < 2 || state.players[0].chips <= 0) {
+        resetTable();
+      }
+
+      state.deck = buildShuffledDeck();
+      state.board = [];
+      state.pot = 0;
+      state.currentBet = 0;
+      state.stage = "PREFLOP";
+      state.actedThisStreet = new Set();
+
+      state.players.forEach((p) => {
+        p.hand = [];
+        p.bet = 0;
+        p.totalBet = 0;
+        p.folded = p.chips <= 0;
+        p.allIn = false;
+        p.winner = false;
+        p.status = p.folded ? "Out" : "In";
+        if (!p.folded) {
+          p.hand = [state.deck.pop(), state.deck.pop()];
+          const ante = Math.min(10, p.chips);
+          p.chips -= ante;
+          p.bet = ante;
+          p.totalBet += ante;
+          state.pot += ante;
+          if (p.chips === 0) p.allIn = true;
+        }
+      });
+
+      state.currentBet = 10;
+      state.dealerIndex = (state.dealerIndex + 1) % state.players.length;
+      state.turnIndex = nextActiveIndex(state.dealerIndex);
+      setBanner("Pre-Flop: $10 ante posted.");
+      render();
+      stepTurn();
+    }
+
+    function nextActiveIndex(fromIdx) {
+      const len = state.players.length;
+      for (let i = 1; i <= len; i++) {
+        const idx = (fromIdx + i) % len;
+        const p = state.players[idx];
+        if (!p.folded && !p.allIn) return idx;
+      }
+      return -1;
+    }
+
+    function activePlayers() {
+      return state.players.filter((p) => !p.folded);
+    }
+
+    function isStreetComplete() {
+      const alive = activePlayers();
+      if (alive.length <= 1) return true;
+      return alive.every((p) => p.allIn || (state.actedThisStreet.has(p.name) && p.bet === state.currentBet));
+    }
+
+    function advanceStreet() {
+      const alive = activePlayers();
+      if (alive.length === 1) {
+        awardSingleWinner(alive[0]);
+        return;
+      }
+
+      state.players.forEach((p) => { p.bet = 0; });
+      state.currentBet = 0;
+      state.actedThisStreet = new Set();
+
+      if (state.stage === "PREFLOP") {
+        state.stage = "FLOP";
+        state.board.push(state.deck.pop(), state.deck.pop(), state.deck.pop());
+        setBanner("The Flop is dealt.");
+      } else if (state.stage === "FLOP") {
+        state.stage = "TURN";
+        state.board.push(state.deck.pop());
+        setBanner("The Turn card is dealt.");
+      } else if (state.stage === "TURN") {
+        state.stage = "RIVER";
+        state.board.push(state.deck.pop());
+        setBanner("The River card is dealt.");
+      } else if (state.stage === "RIVER") {
+        resolveShowdown();
+        return;
+      }
+
+      const canAct = alive.filter((p) => !p.allIn);
+      if (canAct.length <= 1) {
+        render();
+        setTimeout(advanceStreet, 650);
+        return;
+      }
+
+      state.turnIndex = nextActiveIndex(state.dealerIndex);
+      render();
+      stepTurn();
+    }
+
+    function awardSingleWinner(winner) {
+      winner.chips += state.pot;
+      winner.winner = true;
+      state.stage = "SHOWDOWN";
+      setBanner(`${winner.name} wins $${state.pot} (opponents folded).`);
+      render();
+    }
+
+    function resolveShowdown() {
+      state.stage = "SHOWDOWN";
+      const alive = activePlayers();
+      const evalMap = new Map();
+      alive.forEach((p) => {
+        const evalRes = evaluateBestHand([...p.hand, ...state.board]);
+        p.status = evalRes.label;
+        evalMap.set(p, evalRes);
+      });
+
+      const levels = [...new Set(state.players.filter((p) => p.totalBet > 0).map((p) => p.totalBet))]
+        .sort((a, b) => a - b);
+
+      let prevLevel = 0;
+      const payouts = new Map();
+
+      levels.forEach((level) => {
+        const slice = level - prevLevel;
+        const contributors = state.players.filter((p) => p.totalBet >= level);
+        const potAmount = slice * contributors.length;
+        prevLevel = level;
+        if (potAmount <= 0) return;
+
+        const eligible = contributors.filter((p) => !p.folded);
+        const pool = eligible.length > 0 ? eligible : alive;
+        let bestScore = null;
+        let potWinners = [];
+
+        pool.forEach((p) => {
+          const score = evalMap.get(p).score;
+          if (!bestScore || compareScores(score, bestScore) > 0) {
+            bestScore = score;
+            potWinners = [p];
+          } else if (compareScores(score, bestScore) === 0) {
+            potWinners.push(p);
+          }
+        });
+
+        const share = Math.floor(potAmount / potWinners.length);
+        const rem = potAmount % potWinners.length;
+        potWinners.forEach((w, idx) => {
+          const award = share + (idx < rem ? 1 : 0);
+          w.chips += award;
+          w.winner = true;
+          payouts.set(w, (payouts.get(w) || 0) + award);
+        });
+      });
+
+      const summary = [...payouts.entries()]
+        .map(([w, amt]) => `${w.name} won $${amt} (${w.status})`)
+        .join(" · ");
+      setBanner(summary || "Showdown complete.");
+      render();
+    }
+
+    function applyAction(playerIdx, action, raiseAmt = 0) {
+      const p = state.players[playerIdx];
+      state.actedThisStreet.add(p.name);
+
+      if (action === "FOLD") {
+        p.folded = true;
+        p.status = "Folded";
+      } else if (action === "CALL") {
+        const toCall = Math.min(state.currentBet - p.bet, p.chips);
+        p.chips -= toCall;
+        p.bet += toCall;
+        p.totalBet += toCall;
+        state.pot += toCall;
+        if (p.chips === 0) p.allIn = true;
+        p.status = toCall === 0 ? "Checked" : `Called $${toCall}`;
+      } else if (action === "RAISE") {
+        const target = state.currentBet + raiseAmt;
+        const needed = Math.min(target - p.bet, p.chips);
+        p.chips -= needed;
+        p.bet += needed;
+        p.totalBet += needed;
+        state.pot += needed;
+        if (p.bet > state.currentBet) {
+          state.currentBet = p.bet;
+          state.actedThisStreet = new Set([p.name]);
+        }
+        if (p.chips === 0) p.allIn = true;
+        p.status = p.allIn ? `All-In $${p.bet}` : `Raised to $${p.bet}`;
+      }
+
+      if (activePlayers().length <= 1) {
+        awardSingleWinner(activePlayers()[0]);
+        return;
+      }
+
+      if (isStreetComplete()) {
+        advanceStreet();
+        return;
+      }
+
+      state.turnIndex = nextActiveIndex(playerIdx);
+      render();
+      stepTurn();
+    }
+
+    function stepTurn() {
+      if (state.stage === "IDLE" || state.stage === "SHOWDOWN") return;
+      const p = state.players[state.turnIndex];
+      if (!p || p.isHuman) return;
+
+      setTimeout(() => {
+        if (state.stage === "IDLE" || state.stage === "SHOWDOWN") return;
+        const toCall = state.currentBet - p.bet;
+        const evalRes = evaluateBestHand([...p.hand, ...state.board]);
+        const strength = evalRes.score[0];
+        const roll = Math.random();
+
+        if (toCall === 0) {
+          if ((strength >= 2 || roll > 0.78) && p.chips >= 20) {
+            applyAction(state.turnIndex, "RAISE", 20);
+          } else {
+            applyAction(state.turnIndex, "CALL");
+          }
+        } else if (toCall <= 20 || strength >= 1 || roll > 0.45) {
+          if (strength >= 3 && p.chips > toCall + 20 && roll > 0.6) {
+            applyAction(state.turnIndex, "RAISE", 20);
+          } else {
+            applyAction(state.turnIndex, "CALL");
+          }
+        } else {
+          applyAction(state.turnIndex, "FOLD");
+        }
+      }, 520);
+    }
+
+    function resetTable() {
+      state.players.forEach((p) => {
+        p.chips = 500;
+        p.hand = [];
+        p.bet = 0;
+        p.totalBet = 0;
+        p.folded = false;
+        p.allIn = false;
+        p.winner = false;
+        p.status = "Ready";
+      });
+      state.board = [];
+      state.pot = 0;
+      state.stage = "IDLE";
+      setBanner("Fresh table ($500 each). Click Deal Hand.");
+      render();
+    }
+
+    function setBanner(msg) {
+      document.getElementById("bannerMsg").textContent = msg;
+    }
+
+    // --- Rendering ---
+    function createCardEl(card, hidden = false, small = false) {
+      const el = document.createElement("div");
+      if (!card) {
+        el.className = "card slot-empty" + (small ? " sm" : "");
+        return el;
+      }
+      if (hidden) {
+        el.className = "card back" + (small ? " sm" : "");
+        el.textContent = "WILD";
+        return el;
+      }
+
+      el.className = "card" + (small ? " sm" : "");
+      const suitCls = `suit-${card.suit}`;
+
+      const top = document.createElement("div");
+      top.className = `card-top ${suitCls}`;
+      top.innerHTML = `<span>${card.rank}</span><span>${card.sym}</span>`;
+      el.appendChild(top);
+
+      const art = document.createElement("div");
+      art.className = "card-art";
+      if (!classicMode && card.art) {
+        const img = document.createElement("img");
+        img.src = `./${card.art}`;
+        img.alt = card.name;
+        art.appendChild(img);
+      } else {
+        const pip = document.createElement("span");
+        pip.className = `classic-pip ${suitCls}`;
+        pip.textContent = card.sym;
+        art.appendChild(pip);
+      }
+      el.appendChild(art);
+
+      const name = document.createElement("div");
+      name.className = "card-name";
+      name.textContent = card.name;
+      el.appendChild(name);
+
+      return el;
+    }
+
+    function render() {
+      document.getElementById("potLabel").textContent = `Pot: $${state.pot}`;
+      document.getElementById("stageLabel").textContent = state.stage;
+
+      // Opponents
+      const oppRow = document.getElementById("opponentsRow");
+      oppRow.innerHTML = "";
+      state.players.slice(1).forEach((p, idx) => {
+        const realIdx = idx + 1;
+        const seat = document.createElement("div");
+        seat.className = "seat" +
+          (state.stage !== "IDLE" && state.stage !== "SHOWDOWN" && state.turnIndex === realIdx ? " turn" : "") +
+          (p.folded ? " folded" : "") +
+          (p.winner ? " winner" : "");
+
+        seat.innerHTML = `
+          <div class="seat-head">
+            <span>${p.name}</span>
+            <span class="chips">$${p.chips}</span>
+          </div>
+          <div class="seat-status">${p.status}</div>
+        `;
+        const row = document.createElement("div");
+        row.className = "cards-row";
+        const reveal = state.stage === "SHOWDOWN" && !p.folded;
+        if (p.hand.length === 0) {
+          row.appendChild(createCardEl(null, false, true));
+          row.appendChild(createCardEl(null, false, true));
+        } else {
+          p.hand.forEach((c) => row.appendChild(createCardEl(c, !reveal, true)));
+        }
+        seat.appendChild(row);
+        oppRow.appendChild(seat);
+      });
+
+      // Board
+      const boardRow = document.getElementById("boardRow");
+      boardRow.innerHTML = "";
+      for (let i = 0; i < 5; i++) {
+        boardRow.appendChild(createCardEl(state.board[i] || null, false, false));
+      }
+
+      // Human
+      const human = state.players[0];
+      document.getElementById("playerChips").textContent = `$${human.chips}`;
+      document.getElementById("playerStatus").textContent = human.status;
+      const pCards = document.getElementById("playerCards");
+      pCards.innerHTML = "";
+      if (human.hand.length === 0) {
+        pCards.appendChild(createCardEl(null, false, false));
+        pCards.appendChild(createCardEl(null, false, false));
+      } else {
+        human.hand.forEach((c) => pCards.appendChild(createCardEl(c, false, false)));
+      }
+
+      const rankEl = document.getElementById("playerHandRank");
+      if (human.hand.length === 2 && !human.folded && state.stage !== "IDLE") {
+        rankEl.textContent = evaluateBestHand([...human.hand, ...state.board]).label;
+      } else {
+        rankEl.textContent = "";
+      }
+
+      // Action buttons
+      const isHumanTurn = state.stage !== "IDLE" && state.stage !== "SHOWDOWN" && state.turnIndex === 0 && !human.folded && !human.allIn;
+      const canDeal = state.stage === "IDLE" || state.stage === "SHOWDOWN";
+
+      document.getElementById("btnDeal").style.display = canDeal ? "inline-block" : "none";
+      document.getElementById("btnFold").style.display = isHumanTurn ? "inline-block" : "none";
+      document.getElementById("btnCheckCall").style.display = isHumanTurn ? "inline-block" : "none";
+      document.getElementById("btnRaise20").style.display = isHumanTurn && human.chips > (state.currentBet - human.bet) ? "inline-block" : "none";
+      document.getElementById("btnAllIn").style.display = isHumanTurn && human.chips > 0 ? "inline-block" : "none";
+
+      const toCall = Math.min(state.currentBet - human.bet, human.chips);
+      document.getElementById("btnCheckCall").textContent = toCall === 0 ? "Check" : `Call $${toCall}`;
+    }
+
+    document.getElementById("btnDeal").addEventListener("click", startHand);
+    document.getElementById("btnFold").addEventListener("click", () => applyAction(0, "FOLD"));
+    document.getElementById("btnCheckCall").addEventListener("click", () => applyAction(0, "CALL"));
+    document.getElementById("btnRaise20").addEventListener("click", () => applyAction(0, "RAISE", 20));
+    document.getElementById("btnAllIn").addEventListener("click", () => applyAction(0, "RAISE", state.players[0].chips));
+    document.getElementById("btnNewTable").addEventListener("click", resetTable);
+    document.getElementById("btnStyle").addEventListener("click", (e) => {
+      classicMode = !classicMode;
+      e.target.textContent = classicMode ? "Style: Classic Poker" : "Style: Wildlands Art";
+      render();
+    });
+
+    loadDeckMetadata().then(render);
+  </script>
+</body>
+</html>

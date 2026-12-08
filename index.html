@@ -1,942 +1,396 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#141815">
+  <title>Wildlands — Tonto Basin Card Game</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23e09f3e' d='M12 2L4.5 11.2c-2.2 2.7-.4 6.6 3.1 6.6 1.5 0 2.7-.7 3.4-1.7-.2 2.2-1 4.1-2.5 5.4h7c-1.5-1.3-2.3-3.2-2.5-5.4.7 1 1.9 1.7 3.4 1.7 3.5 0 5.3-3.9 3.1-6.6L12 2z'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #121613;
+      --surface: #1a201c;
+      --surface-hover: #212924;
+      --border: #2c362f;
+      --text: #eef1ea;
+      --muted: #98a59a;
+      --accent: #e09f3e;
+      --green: #3c8d5c;
+      --green-hover: #46a36b;
+    }
 
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    * { box-sizing: border-box; }
 
-        <title>SVG Card Deck</title>
+    body {
+      margin: 0;
+      background: radial-gradient(ellipse 80% 50% at 50% 0%, #1f2a22 0%, var(--bg) 70%);
+      color: var(--text);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.55;
+    }
 
-        <style>
-                body {
-                        margin: 0;
-                        padding: 20px;
-                        background: #222;
-                        font-family: Arial, sans-serif;
-                }
+    /* Minimal Top Bar */
+    header {
+      max-width: 1040px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
 
-                /* Header Menu */
-                header {
-                        display: flex;
-                        justify-content: space-between;
-                        align-items: center;
-                        padding: 20px 40px;
-                        background-color: #1e1e1e;
-                        border-bottom: 1px solid #333;
-                }
+    .brand {
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      font-size: 0.95rem;
+      color: var(--accent);
+      text-decoration: none;
+    }
 
-                .logo {
-                        font-weight: bold;
-                        font-size: 1.2rem;
-                        color: #ffffff;
-                }
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      flex-wrap: wrap;
+    }
 
-                nav a {
-                        color: #b0b0b0;
-                        text-decoration: none;
-                        margin-left: 20px;
-                        font-size: 0.9rem;
-                }
+    nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: color 0.15s;
+    }
 
-                nav a:hover {
-                        color: #ffffff;
-                }
+    nav a:hover { color: var(--text); }
 
-                #controls {
-                        display: flex;
-                        justify-content: center;
-                        gap: 10px;
-                        margin-bottom: 25px;
-                        flex-wrap: wrap;
-                }
+    /* Main Container */
+    main {
+      max-width: 1040px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 24px 24px 56px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 52px;
+    }
 
-                button {
-                        padding: 10px 18px;
-                        border: none;
-                        border-radius: 6px;
-                        cursor: pointer;
-                        font-size: 14px;
-                }
+    /* Clean Centered Hero */
+    .hero {
+      text-align: center;
+      padding: 28px 0 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
 
-                #cardContainer {
-                        display: flex;
-                        flex-wrap: wrap;
-                        gap: 20px;
-                        justify-content: center;
-                        align-items: flex-start;
-                }
+    .hero-kicker {
+      font-size: 0.78rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-weight: 600;
+    }
 
-                .card-wrapper {
-                        display: flex;
-                        flex-direction: column;
-                        align-items: center;
-                        gap: 8px;
-                }
+    .hero h1 {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(2.4rem, 5.5vw, 3.8rem);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #fff;
+      line-height: 1.08;
+    }
 
-                .card-svg {
-                        width: 240px;
-                        height: 336px;
-                        flex: 0 0 240px;
-                }
+    .hero p {
+      margin: 0;
+      max-width: 52ch;
+      font-size: 1.08rem;
+      color: var(--muted);
+    }
 
-                .card-svg svg {
-                        display: block;
-                        width: 240px;
-                        height: 336px;
-                }
+    .hero-cta {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
 
-                .download-card {
-                        width: 120px;
-                        padding: 7px 10px;
-                        font-size: 12px;
-                }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 13px 26px;
+      border-radius: 10px;
+      background: var(--green);
+      color: #fff;
+      font-size: 0.98rem;
+      font-weight: 700;
+      text-decoration: none;
+      transition: background 0.15s, transform 0.12s;
+      box-shadow: 0 10px 26px rgba(60, 141, 92, 0.25);
+    }
 
-                #status {
-                        color: white;
-                        text-align: center;
-                        margin-bottom: 15px;
-                }
-        </style>
+    .btn-primary:hover {
+      background: var(--green-hover);
+      transform: translateY(-1px);
+    }
 
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 20px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text);
+      font-size: 0.94rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .btn-ghost:hover {
+      background: var(--surface);
+      border-color: #46574b;
+    }
+
+    /* Play Modes */
+    .section-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      font-weight: 700;
+      margin: 0 0 14px 0;
+    }
+
+    .modes {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    @media (max-width: 700px) {
+      .modes { grid-template-columns: 1fr; }
+    }
+
+    .mode-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 24px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      text-decoration: none;
+      color: inherit;
+      transition: background 0.15s, border-color 0.15s, transform 0.14s;
+    }
+
+    .mode-card:hover {
+      background: var(--surface-hover);
+      border-color: #4d6053;
+      transform: translateY(-2px);
+    }
+
+    .mode-meta {
+      font-size: 0.78rem;
+      color: var(--accent);
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .mode-card h2 {
+      margin: 0 0 8px 0;
+      font-size: 1.2rem;
+      color: #fff;
+    }
+
+    .mode-card p {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .mode-go {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #b4f0cd;
+    }
+
+    /* Secondary Links Strip */
+    .extras {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      padding-top: 28px;
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 780px) {
+      .extras { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 460px) {
+      .extras { grid-template-columns: 1fr; }
+    }
+
+    .extra-link {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 16px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      background: rgba(255, 255, 255, 0.02);
+      text-decoration: none;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .extra-link:hover {
+      background: var(--surface);
+      border-color: var(--border);
+    }
+
+    .extra-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .extra-desc {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    footer {
+      max-width: 1040px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 18px 24px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    footer a {
+      color: var(--muted);
+      text-decoration: none;
+    }
+
+    footer a:hover { color: var(--text); }
+  </style>
 </head>
-
-
 <body>
-
-        <!-- Header & Menu -->
-        <header>
-                <div class="logo">Wildlands</div>
-                <nav>
-                        <a href="./data/tonto_basin_alpha.json">json</a>
-                </nav>
-
-        </header>
-
-        <div id="status"></div>
-
-
-        <div id="cardContainer"></div>
-
-        <script>
-
-
-                const CARD_TEMPLATE = "card_template.svg";
-                const CARD_DATA = "data/tonto_basin_alpha.json";
-
-
-                /*
-                 * Finished cards
-                 */
-                const renderedCards = [];
-
-
-
-                /*
-                 * Load SVG template and JSON
-                 */
-                async function loadCards() {
-
-                        try {
-
-                                const [
-                                        svgResponse,
-                                        jsonResponse
-                                ] = await Promise.all([
-
-                                        fetch(CARD_TEMPLATE),
-                                        fetch(CARD_DATA)
-
-                                ]);
-
-
-                                if (!svgResponse.ok) {
-
-                                        throw new Error(
-                                                "Unable to load card-template.svg"
-                                        );
-
-                                }
-
-
-                                if (!jsonResponse.ok) {
-
-                                        throw new Error(
-                                                "Unable to load cards.json"
-                                        );
-
-                                }
-
-
-                                const svgText =
-                                        await svgResponse.text();
-
-
-                                const cards =
-                                        await jsonResponse.json();
-
-
-                                displayCards(
-                                        svgText,
-                                        cards
-                                );
-
-
-                        } catch (error) {
-
-                                console.error(error);
-
-
-                                document.getElementById(
-                                        "status"
-                                ).textContent =
-                                        error.message;
-
-                        }
-
-                }
-
-
-
-                /*
-                 * Display cards
-                 */
-                function displayCards(
-                        svgText,
-                        cards
-                ) {
-
-                        const container =
-                                document.getElementById(
-                                        "cardContainer"
-                                );
-
-
-                        container.innerHTML = "";
-
-
-                        renderedCards.length = 0;
-
-
-                        cards.forEach(
-                                (card, index) => {
-
-
-                                        /*
-                                         * Create finished SVG
-                                         */
-                                        const svg =
-                                                createCardSVG(
-                                                        svgText,
-                                                        card
-                                                );
-
-
-                                        /*
-                                         * Store finished card
-                                         */
-                                        const renderedCard = {
-
-                                                svg: svg,
-
-                                                card: card,
-
-                                                index: index + 1
-
-                                        };
-
-
-                                        renderedCards.push(
-                                                renderedCard
-                                        );
-
-
-
-                                        /*
-                                         * Create wrapper
-                                         */
-                                        const wrapper =
-                                                document.createElement(
-                                                        "div"
-                                                );
-
-
-                                        wrapper.className =
-                                                "card-wrapper";
-
-
-
-                                        /*
-                                         * Display SVG
-                                         */
-                                        const displaySVG =
-                                                document.importNode(
-                                                        svg,
-                                                        true
-                                                );
-
-
-                                        const svgContainer =
-                                                document.createElement(
-                                                        "div"
-                                                );
-
-
-                                        svgContainer.className =
-                                                "card-svg";
-
-
-                                        svgContainer.appendChild(
-                                                displaySVG
-                                        );
-
-
-                                        wrapper.appendChild(
-                                                svgContainer
-                                        );
-
-
-
-                                        /*
-                                         * Individual download button
-                                         */
-                                        const downloadButton =
-                                                document.createElement(
-                                                        "button"
-                                                );
-
-
-                                        downloadButton.type =
-                                                "button";
-
-
-                                        downloadButton.className =
-                                                "download-card";
-
-
-                                        downloadButton.textContent =
-                                                "Download SVG";
-
-
-                                        downloadButton.addEventListener(
-                                                "click",
-                                                function () {
-
-                                                        downloadCard(
-                                                                renderedCard
-                                                        );
-
-                                                }
-                                        );
-
-
-                                        wrapper.appendChild(
-                                                downloadButton
-                                        );
-
-
-                                        container.appendChild(
-                                                wrapper
-                                        );
-
-                                }
-                        );
-
-
-                        document.getElementById(
-                                "status"
-                        ).textContent =
-                                `${cards.length} card(s) loaded.`;
-
-                }
-
-
-
-                /*
-                 * Create finished SVG card
-                 */
-                function createCardSVG(
-                        svgText,
-                        card
-                ) {
-
-                        const parser =
-                                new DOMParser();
-
-
-                        const svgDocument =
-                                parser.parseFromString(
-                                        svgText,
-                                        "image/svg+xml"
-                                );
-
-
-                        let svg =
-                                svgDocument.documentElement;
-
-
-                        /*
-                         * Validate SVG
-                         */
-                        if (
-                                svg.nodeName === "parsererror"
-                        ) {
-
-                                throw new Error(
-                                        "Failed to parse SVG template"
-                                );
-
-                        }
-
-
-                        /*
-                         * Replace template values
-                         */
-                        svg =
-                                replaceTemplateValues(
-                                        svg,
-                                        card
-                                );
-
-
-                        /*
-                         * Set suite visibility
-                         *
-                         * JSON now contains:
-                         *
-                         * "suite": "organisms"
-                         *
-                         * or
-                         *
-                         * "suite": "dynamics"
-                         *
-                         * or
-                         *
-                         * "suite": "foundations"
-                         *
-                         * or
-                         *
-                         * "suite": "resources"
-                         * 
-                         * or
-                         * 
-                         * "suite": "disturbances"
-                         * 
-                         * or
-                         * 
-                         * "suite": "soil_matrix"
-                         * 
-                         * 
-                         * or 
-                         * 
-                         * "suite": "consumers"
-                         */
-                        setSuiteDisplay(
-                                svg,
-                                card.suite
-                        );
-
-
-                        return svg;
-
-                }
-
-
-
-                /*
-                 * Set the correct suite icon
-                 *
-                 * Only one suite is displayed.
-                 */
-                function setSuiteDisplay(
-                        svg,
-                        suite
-                ) {
-
-                        const suites = [
-
-
-                                "disturbances",
-                                "soil_matrix",
-                                "resources",
-                                "consumers"
-
-
-                        ];
-
-
-                        suites.forEach(
-                                function (name) {
-
-                                        const element =
-                                                svg.querySelector(
-                                                        `#${name}`
-                                                );
-
-
-                                        if (!element) {
-
-                                                console.warn(
-                                                        `SVG element not found: #${name}`
-                                                );
-
-                                                return;
-
-                                        }
-
-
-                                        if (name === suite) {
-
-                                                element.style.display =
-                                                        "inline";
-
-                                        } else {
-
-                                                element.style.display =
-                                                        "none";
-
-                                        }
-
-                                }
-                        );
-
-                }
-
-
-
-                /*
-                 * Replace SVG template values
-                 */
-                function replaceTemplateValues(
-                        svg,
-                        card
-                ) {
-
-                        const replacements = {
-
-
-                                /*
-                                 * Rank
-                                 */
-                                "${values.rank}":
-                                        card.card_rank || "",
-
-
-                                /*
-                                 * Rarity
-                                 */
-                                "${values.rarity}":
-                                        card.card_rairity || "",
-
-
-                                /*
-                                 * Year
-                                 *
-                                 * SVG uses:
-                                 *
-                                 * {values.year}
-                                 */
-                                "{values.year}":
-                                        card.card_year || "",
-
-
-
-                                /*
-                                 * Facts 1-5
-                                 */
-                                "${values.line_1}":
-                                        card.card_facts1 || "",
-
-                                "${values.line_2}":
-                                        card.card_facts2 || "",
-
-                                "${values.line_3}":
-                                        card.card_facts3 || "",
-
-                                "${values.line_4}":
-                                        card.card_facts4 || "",
-
-                                "${values.line_5}":
-                                        card.card_facts5 || "",
-
-                                "${values.line_6}":
-                                        card.card_facts6 || "",
-
-
-                                /*
-                                 * Abilities 1-4 mapped to lines 7-10
-                                 */
-
-                                "${values.line_7}":
-                                        card.card_abiliies1 || "",
-
-                                "${values.line_8}":
-                                        card.card_abiliies2 || "",
-
-                                "${values.line_9}":
-                                        card.card_abiliies3 || "",
-
-                                "${values.line_10}":
-                                        card.card_abiliies4 || "",
-
-
-
-                                /*
-                                 * Primary name
-                                 */
-                                "${values.primary_name}":
-                                        card.card_primary_name || "",
-
-
-                                /*
-                                 * Secondary name
-                                 */
-                                "${values.card_secondary_name}":
-                                        card.card_secondary_name || "",
-
-
-                                /*
-                                 * Expansion
-                                 */
-                                "${values.expantion_name}":
-                                        card.card_expantion || "",
-
-
-                                /*
-                                 * Artist
-                                 */
-                                "${values.illistator_name}":
-                                        card.card_artist_name || ""
-
-                        };
-
-
-
-                        /*
-                         * Convert SVG to text
-                         */
-                        let svgHTML =
-                                new XMLSerializer()
-                                        .serializeToString(
-                                                svg
-                                        );
-
-
-
-                        /*
-                         * Replace placeholders
-                         */
-                        for (
-                                const [
-                                        placeholder,
-                                        value
-                                ]
-                                of Object.entries(
-                                        replacements
-                                )
-                        ) {
-
-                                svgHTML =
-                                        svgHTML
-                                                .split(
-                                                        placeholder
-                                                )
-                                                .join(
-                                                        escapeXML(value)
-                                                );
-
-                        }
-
-
-
-                        /*
-                         * Parse completed SVG
-                         */
-                        const newDocument =
-                                new DOMParser()
-                                        .parseFromString(
-                                                svgHTML,
-                                                "image/svg+xml"
-                                        );
-
-
-                        const finalSVG =
-                                newDocument.documentElement;
-
-
-
-                        /*
-                         * Validate final SVG
-                         */
-                        if (
-                                finalSVG.nodeName === "parsererror"
-                        ) {
-
-                                console.error(
-                                        "SVG parse error after substitution:",
-                                        finalSVG.textContent
-                                );
-
-
-                                throw new Error(
-                                        "Failed to parse SVG after template substitution"
-                                );
-
-                        }
-
-
-                        const cardIllustration =
-                                card.card_illustration;
-
-
-                        if (cardIllustration) {
-
-                                const artworkArea =
-                                        finalSVG
-                                                .querySelector(
-                                                        "#card_art"
-                                                );
-
-
-                                if (artworkArea) {
-
-                                        const svgImage =
-                                                finalSVG
-                                                        .ownerDocument
-                                                        .createElementNS(
-                                                                "http://www.w3.org/2000/svg",
-                                                                "image"
-                                                        );
-
-
-                                        const resolvedHref =
-                                                new URL(
-                                                        cardIllustration,
-                                                        document.baseURI
-                                                ).href;
-
-
-                                        svgImage.setAttribute(
-                                                "href",
-                                                resolvedHref
-                                        );
-
-                                        svgImage.setAttribute(
-                                                "x",
-                                                artworkArea
-                                                        .getAttribute("x") || ""
-                                        );
-
-                                        svgImage.setAttribute(
-                                                "y",
-                                                artworkArea
-                                                        .getAttribute("y") || ""
-                                        );
-
-                                        svgImage.setAttribute(
-                                                "width",
-                                                artworkArea
-                                                        .getAttribute("width") || ""
-                                        );
-
-                                        svgImage.setAttribute(
-                                                "height",
-                                                artworkArea
-                                                        .getAttribute("height") || ""
-                                        );
-
-
-                                        artworkArea
-                                                .insertAdjacentElement(
-                                                        "afterend",
-                                                        svgImage
-                                                );
-
-                                }
-
-                        }
-
-
-                        return finalSVG;
-
-                }
-
-
-
-                /*
-                 * Escape XML characters
-                 */
-                function escapeXML(value) {
-
-                        return String(value)
-
-                                .replace(
-                                        /&/g,
-                                        "&amp;"
-                                )
-
-                                .replace(
-                                        /</g,
-                                        "&lt;"
-                                )
-
-                                .replace(
-                                        />/g,
-                                        "&gt;"
-                                )
-
-                                .replace(
-                                        /"/g,
-                                        "&quot;"
-                                )
-
-                                .replace(
-                                        /'/g,
-                                        "&apos;"
-                                );
-
-                }
-
-
-
-                /*
-                 * Download one SVG card
-                 */
-                function downloadCard(
-                        renderedCard
-                ) {
-
-                        const svgString =
-                                new XMLSerializer()
-                                        .serializeToString(
-                                                renderedCard.svg
-                                        );
-
-
-                        const blob =
-                                new Blob(
-                                        [svgString],
-                                        {
-                                                type: "image/svg+xml"
-                                        }
-                                );
-
-
-                        const url =
-                                URL.createObjectURL(
-                                        blob
-                                );
-
-
-                        const filename =
-                                createFilename(
-                                        renderedCard.card,
-                                        renderedCard.index
-                                );
-
-
-                        const link =
-                                document.createElement(
-                                        "a"
-                                );
-
-
-                        link.href =
-                                url;
-
-
-                        link.download =
-                                filename;
-
-
-                        document.body.appendChild(
-                                link
-                        );
-
-
-                        link.click();
-
-
-                        link.remove();
-
-
-                        URL.revokeObjectURL(
-                                url
-                        );
-
-                }
-
-
-                /*
-                 * Create filename
-                 */
-                function createFilename(
-                        card,
-                        index
-                ) {
-                        const expantion =
-                                card.card_expantion ||
-                                "expantion"
-
-                        const suite =
-                                card.suite ||
-                                "suite";
-
-
-                        const rank =
-                                card.card_rank ||
-                                "card";
-
-
-                        const name =
-                                card.card_primary_name ||
-                                "";
-
-
-                        let filename =
-                                `${expantion}_${rank}_${suite}_${name}`;
-
-
-                        /*
-                         * Remove invalid filename
-                         * characters.
-                         */
-                        filename =
-                                filename
-
-                                        .replace(
-                                                /[<>:"/\\|?*]/g,
-                                                ""
-                                        )
-
-                                        .replace(
-                                                /\s+/g,
-                                                "_"
-                                        );
-
-
-                        /*
-                         * No name
-                         */
-                        if (!name) {
-
-                                filename =
-                                        `card_${index}`;
-
-                        }
-
-
-                        return `${filename}.svg`;
-
-                }
-
-
-
-                loadCards();
-
-
-        </script>
-
+  <header>
+    <a class="brand" href="./index.html">WILDLANDS</a>
+    <nav>
+      <a href="./trailer.html">Trailer</a>
+      <a href="./deck.html">Deck</a>
+      <a href="./docs.html">Rules &amp; Docs</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-kicker">Tonto Basin · 52-Card Ecological Deck</div>
+      <h1>WILDLANDS</h1>
+      <p>
+        Build living desert ecosystems from real species, habitats, and weather events —
+        in your browser or with any standard 52-card deck.
+      </p>
+      <div class="hero-cta">
+        <a class="btn-primary" href="./game.html">Play vs. NPC</a>
+        <a class="btn-ghost" href="./trailer.html">Watch Trailer</a>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="section-label">Choose a Mode</h2>
+      <div class="modes">
+        <a class="mode-card" href="./game.html">
+          <div>
+            <div class="mode-meta">Wildlands · 1 Player vs. AI</div>
+            <h2>Solo / NPC Tabletop</h2>
+            <p>Complete 3-card ecosystem sets while disrupting your opponent with weather events.</p>
+          </div>
+          <span class="mode-go">Start Match →</span>
+        </a>
+
+        <a class="mode-card" href="./multiplayer.html">
+          <div>
+            <div class="mode-meta">Wildlands · 2 Players Online</div>
+            <h2>Multiplayer</h2>
+            <p>Challenge a friend head-to-head using a simple room code or invite link.</p>
+          </div>
+          <span class="mode-go">Open Lobby →</span>
+        </a>
+
+        <a class="mode-card" href="./freecell.html">
+          <div>
+            <div class="mode-meta">Classic · 1 Player Solitaire</div>
+            <h2>FreeCell</h2>
+            <p>Classic 8-column solitaire with numbered deals, undo, hints, and card field notes.</p>
+          </div>
+          <span class="mode-go">Play Solitaire →</span>
+        </a>
+
+        <a class="mode-card" href="./poker.html">
+          <div>
+            <div class="mode-meta">Classic · 52-Card Poker</div>
+            <h2>Texas Hold'em</h2>
+            <p>Play no-limit Texas Hold'em against Coyote &amp; Bobcat NPCs using the Tonto Basin deck.</p>
+          </div>
+          <span class="mode-go">Take a Seat →</span>
+        </a>
+      </div>
+    </section>
+
+    <section class="extras" aria-label="Tools and Documentation">
+      <a class="extra-link" href="./trailer.html">
+        <span class="extra-title">Motion Trailer</span>
+        <span class="extra-desc">7-act animated film with live synth score</span>
+      </a>
+      <a class="extra-link" href="./deck.html">
+        <span class="extra-title">Deck Viewer</span>
+        <span class="extra-desc">Browse &amp; download all 52 SVG cards</span>
+      </a>
+      <a class="extra-link" href="./editor.html">
+        <span class="extra-title">Card Editor</span>
+        <span class="extra-desc">Customize card text, ranks &amp; export JSON</span>
+      </a>
+      <a class="extra-link" href="./docs.html">
+        <span class="extra-title">Rules &amp; Science</span>
+        <span class="extra-desc">How to play &amp; 52-card ecological audit</span>
+      </a>
+    </section>
+  </main>
+
+  <footer>
+    <span>Wildlands · Tonto Basin Alpha</span>
+    <span>
+      <a href="./docs.html#readme">Game Rules</a> ·
+      <a href="./docs.html#audit">Scientific Audit</a> ·
+      <a href="./data/tonto_basin_alpha.json">Deck JSON</a>
+    </span>
+  </footer>
 </body>
-
 </html>

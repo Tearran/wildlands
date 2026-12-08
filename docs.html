@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#141815">
+  <title>Wildlands — Docs &amp; Scientific Audit</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #141815;
+      --bg-panel: #1c221e;
+      --border: #323c35;
+      --text: #eef1ea;
+      --muted: #9aa79c;
+      --accent: #e09f3e;
+      --green: #4caf78;
+      --blue: #5aa9e6;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: radial-gradient(circle at 50% 0%, #232c25 0%, var(--bg) 68%);
+      color: var(--text);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 10px 20px;
+      background: rgba(16, 20, 17, 0.94);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo {
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      font-size: 1rem;
+      color: var(--accent);
+      text-decoration: none;
+    }
+    .brand-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      border-left: 1px solid var(--border);
+      padding-left: 10px;
+    }
+
+    nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .nav-link {
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-panel);
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .nav-link:hover { background: #28322b; border-color: #536658; }
+    .nav-link.primary { background: #2c6e49; border-color: var(--green); color: #fff; }
+
+    .container {
+      max-width: 980px;
+      margin: 24px auto 48px;
+      padding: 0 20px;
+    }
+
+    .doc-tabs {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .tab-group { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .tab-btn {
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-panel);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: rgba(224, 159, 62, 0.18);
+      border-color: var(--accent);
+      color: #ffe3b0;
+    }
+
+    .doc-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px 32px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+      overflow-x: auto;
+    }
+
+    @media (max-width: 640px) {
+      .doc-card { padding: 18px 16px; }
+    }
+
+    .doc-card h1, .doc-card h2, .doc-card h3, .doc-card h4 {
+      color: var(--accent);
+      margin-top: 1.5em;
+      margin-bottom: 0.5em;
+      line-height: 1.25;
+    }
+    .doc-card h1 { font-size: 1.85rem; margin-top: 0; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+    .doc-card h2 { font-size: 1.35rem; border-bottom: 1px solid rgba(50, 60, 53, 0.7); padding-bottom: 6px; }
+    .doc-card h3 { font-size: 1.1rem; color: #b4f0cd; }
+
+    .doc-card p { margin: 0.75em 0; color: #dde3dc; }
+    .doc-card a { color: var(--blue); }
+    .doc-card ul, .doc-card ol { padding-left: 1.4em; margin: 0.6em 0; }
+    .doc-card li { margin: 0.35em 0; }
+    .doc-card hr { border: none; border-top: 1px solid var(--border); margin: 1.8em 0; }
+    .doc-card code {
+      background: #121714;
+      border: 1px solid #2b352e;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 0.88em;
+      color: #ffe2ad;
+    }
+    .doc-card pre {
+      background: #101411;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      overflow-x: auto;
+    }
+    .doc-card pre code {
+      background: none;
+      border: none;
+      padding: 0;
+      color: #d6e4d8;
+    }
+    .doc-card table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1em 0;
+      font-size: 0.88rem;
+    }
+    .doc-card th, .doc-card td {
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+    .doc-card th {
+      background: #141815;
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .doc-card tr:nth-child(even) td { background: rgba(255, 255, 255, 0.02); }
+    .doc-card blockquote {
+      margin: 1em 0;
+      padding: 10px 16px;
+      border-left: 3px solid var(--accent);
+      background: rgba(224, 159, 62, 0.08);
+      border-radius: 0 8px 8px 0;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <a class="logo" href="./index.html">WILDLANDS</a>
+      <span class="brand-sub">Documentation &amp; Field Guide</span>
+    </div>
+    <nav>
+      <a class="nav-link" href="./index.html">🏠 Portal</a>
+      <a class="nav-link primary" href="./game.html">🃏 Play 2P</a>
+      <a class="nav-link" href="./freecell.html">♠ FreeCell</a>
+      <a class="nav-link" href="./multiplayer.html">🌐 Multiplayer</a>
+      <a class="nav-link" href="./trailer.html">🎬 Trailer</a>
+      <a class="nav-link" href="./deck.html">🗂️ Deck Viewer</a>
+      <a class="nav-link" href="./editor.html">✏️ Editor</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div class="doc-tabs">
+      <div class="tab-group">
+        <button type="button" class="tab-btn active" data-doc="readme">📘 Game Rules &amp; Overview (README.md)</button>
+        <button type="button" class="tab-btn" data-doc="audit">🔬 52-Card Scientific Audit (SCIENTIFIC_AUDIT.md)</button>
+      </div>
+      <div class="tab-group">
+        <a class="nav-link" id="rawLink" href="./README.md">View Raw Markdown</a>
+      </div>
+    </div>
+
+    <article class="doc-card" id="docContent">Loading documentation…</article>
+  </main>
+
+  <script>
+    const DOCS = {
+      readme: { path: "./README.md", title: "Game Rules & Overview" },
+      audit: { path: "./SCIENTIFIC_AUDIT.md", title: "52-Card Scientific Audit" }
+    };
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function inlineFormat(text) {
+      let s = escapeHtml(text);
+      s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
+      s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, url) => {
+        const safeUrl = url.replace(/"/g, "&quot;");
+        return `<a href="${safeUrl}">${label}</a>`;
+      });
+      s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+      s = s.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+      s = s.replace(/\[\^([^\]]+)\]/g, "<sup>[$1]</sup>");
+      return s;
+    }
+
+    function renderMarkdown(md) {
+      const lines = md.replace(/\r\n/g, "\n").split("\n");
+      const out = [];
+      let i = 0;
+
+      while (i < lines.length) {
+        const line = lines[i];
+
+        if (line.trim().startsWith("```")) {
+          const codeLines = [];
+          i += 1;
+          while (i < lines.length && !lines[i].trim().startsWith("```")) {
+            codeLines.push(escapeHtml(lines[i]));
+            i += 1;
+          }
+          i += 1;
+          out.push(`<pre><code>${codeLines.join("\n")}</code></pre>`);
+          continue;
+        }
+
+        if (/^---+$/.test(line.trim())) {
+          out.push("<hr>");
+          i += 1;
+          continue;
+        }
+
+        const heading = line.match(/^(#{1,4})\s+(.*)$/);
+        if (heading) {
+          const level = heading[1].length;
+          out.push(`<h${level}>${inlineFormat(heading[2])}</h${level}>`);
+          i += 1;
+          continue;
+        }
+
+        if (line.trim().startsWith("|") && i + 1 < lines.length && /^\|?[\s:-]+\|/.test(lines[i + 1])) {
+          const splitRow = (row) => row.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
+          const headers = splitRow(line);
+          i += 2;
+          const rows = [];
+          while (i < lines.length && lines[i].trim().startsWith("|")) {
+            rows.push(splitRow(lines[i]));
+            i += 1;
+          }
+          const th = headers.map((h) => `<th>${inlineFormat(h)}</th>`).join("");
+          const trs = rows.map((r) => `<tr>${r.map((c) => `<td>${inlineFormat(c)}</td>`).join("")}</tr>`).join("");
+          out.push(`<table><thead><tr>${th}</tr></thead><tbody>${trs}</tbody></table>`);
+          continue;
+        }
+
+        if (line.trim().startsWith(">")) {
+          const bq = [];
+          while (i < lines.length && lines[i].trim().startsWith(">")) {
+            bq.push(inlineFormat(lines[i].replace(/^>\s?/, "")));
+            i += 1;
+          }
+          out.push(`<blockquote>${bq.join("<br>")}</blockquote>`);
+          continue;
+        }
+
+        if (/^\s*[-*]\s+/.test(line)) {
+          const items = [];
+          while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])) {
+            items.push(`<li>${inlineFormat(lines[i].replace(/^\s*[-*]\s+/, ""))}</li>`);
+            i += 1;
+          }
+          out.push(`<ul>${items.join("")}</ul>`);
+          continue;
+        }
+
+        if (/^\s*\d+\.\s+/.test(line)) {
+          const startMatch = line.match(/^\s*(\d+)\.\s+/);
+          const startNum = startMatch ? parseInt(startMatch[1], 10) : 1;
+          const items = [];
+          while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
+            let itemHtml = inlineFormat(lines[i].replace(/^\s*\d+\.\s+/, ""));
+            i += 1;
+            if (i < lines.length && /^\s+[-*]\s+/.test(lines[i])) {
+              const subItems = [];
+              while (i < lines.length && /^\s+[-*]\s+/.test(lines[i])) {
+                subItems.push(`<li>${inlineFormat(lines[i].replace(/^\s+[-*]\s+/, ""))}</li>`);
+                i += 1;
+              }
+              itemHtml += `<ul>${subItems.join("")}</ul>`;
+            }
+            items.push(`<li>${itemHtml}</li>`);
+          }
+          const startAttr = startNum > 1 ? ` start="${startNum}"` : "";
+          out.push(`<ol${startAttr}>${items.join("")}</ol>`);
+          continue;
+        }
+
+        if (!line.trim()) {
+          i += 1;
+          continue;
+        }
+
+        const para = [];
+        do {
+          para.push(inlineFormat(lines[i]));
+          i += 1;
+        } while (
+          i < lines.length &&
+          lines[i].trim() &&
+          !/^(#{1,4})\s+/.test(lines[i]) &&
+          !lines[i].trim().startsWith("```") &&
+          !(lines[i].trim().startsWith("|") && i + 1 < lines.length && /^\|?[\s:-]+\|/.test(lines[i + 1])) &&
+          !lines[i].trim().startsWith(">") &&
+          !/^---+$/.test(lines[i].trim()) &&
+          !/^\s*[-*]\s+/.test(lines[i]) &&
+          !/^\s*\d+\.\s+/.test(lines[i])
+        );
+        out.push(`<p>${para.join(" ")}</p>`);
+      }
+
+      return out.join("\n");
+    }
+
+    let activeDocRequestId = 0;
+
+    async function loadDoc(key) {
+      const requestId = ++activeDocRequestId;
+      const doc = DOCS[key] || DOCS.readme;
+      document.querySelectorAll(".tab-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.doc === key);
+      });
+      document.getElementById("rawLink").href = doc.path;
+
+      const content = document.getElementById("docContent");
+      content.innerHTML = "Loading…";
+      try {
+        const res = await fetch(doc.path);
+        if (!res.ok) throw new Error(`Unable to load ${doc.path}`);
+        const md = await res.text();
+        if (requestId !== activeDocRequestId) return;
+        content.innerHTML = renderMarkdown(md);
+      } catch (err) {
+        if (requestId !== activeDocRequestId) return;
+        content.innerHTML = `
+          <h2>Unable to load ${escapeHtml(doc.path)}</h2>
+          <p>Browsers block <code>fetch()</code> when opening files directly via <code>file://</code>.</p>
+          <p>Run a local server from the repo root:</p>
+          <pre><code>python -m http.server 8765</code></pre>
+          <p>Then open <a href="./docs.html">${escapeHtml(doc.title)}</a> or view <a href="${escapeHtml(doc.path)}">${escapeHtml(doc.path)}</a> directly.</p>
+        `;
+      }
+    }
+
+    function loadFromHash() {
+      const key = window.location.hash === "#audit" ? "audit" : "readme";
+      loadDoc(key);
+    }
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const targetHash = `#${btn.dataset.doc}`;
+        if (window.location.hash !== targetHash) {
+          window.location.hash = btn.dataset.doc;
+        }
+      });
+    });
+
+    window.addEventListener("hashchange", loadFromHash);
+    loadFromHash();
+  </script>
+</body>
+</html>
