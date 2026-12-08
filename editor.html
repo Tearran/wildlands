@@ -565,17 +565,69 @@
       });
     }
 
+    const dirtyIndices = new Set();
+
     function saveFormToCard() {
       const card = deck[selectedIndex];
       if (!card) return;
       FIELD_MAP.forEach(([elId, key]) => {
         card[key] = document.getElementById(elId).value;
       });
-      localStorage.setItem(DRAFT_KEY, JSON.stringify(deck));
+      dirtyIndices.add(selectedIndex);
+
+      let persisted = true;
+      let mergedOtherTab = false;
+      try {
+        const raw = localStorage.getItem(DRAFT_KEY);
+        let toSave = deck;
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length === deck.length) {
+            for (let i = 0; i < deck.length; i++) {
+              if (i !== selectedIndex && !dirtyIndices.has(i)) {
+                if (JSON.stringify(parsed[i]) !== JSON.stringify(deck[i])) {
+                  deck[i] = parsed[i];
+                  mergedOtherTab = true;
+                }
+              } else {
+                parsed[i] = deck[i];
+              }
+            }
+            toSave = parsed;
+          }
+        }
+        localStorage.setItem(DRAFT_KEY, JSON.stringify(toSave));
+      } catch (err) {
+        console.warn("Unable to persist draft to localStorage:", err);
+        persisted = false;
+      }
+
       renderList();
       renderPreview();
-      setStatus("Draft saved locally.");
+      if (!persisted) {
+        setStatus("Preview updated (not saved: browser storage unavailable or full). Export JSON to keep changes.");
+      } else if (mergedOtherTab) {
+        setStatus("Draft saved locally (preserved edits to other cards from another tab).");
+      } else {
+        setStatus("Draft saved locally.");
+      }
     }
+
+    window.addEventListener("storage", (e) => {
+      if (e.key !== DRAFT_KEY || !e.newValue) return;
+      try {
+        const parsed = JSON.parse(e.newValue);
+        if (!Array.isArray(parsed) || parsed.length !== deck.length) return;
+        for (let i = 0; i < deck.length; i++) {
+          if (i !== selectedIndex && !dirtyIndices.has(i)) {
+            deck[i] = parsed[i];
+          }
+        }
+        renderList();
+      } catch {
+        // Ignore malformed external storage updates
+      }
+    });
 
     FIELD_MAP.forEach(([elId]) => {
       document.getElementById(elId).addEventListener("input", saveFormToCard);
@@ -585,24 +637,40 @@
       const words = String(text || "").trim().split(/\s+/).filter(Boolean);
       const lines = [];
       let current = "";
-      for (const word of words) {
+      let overflow = false;
+      for (let idx = 0; idx < words.length; idx++) {
+        const word = words[idx];
         if (!current) {
           current = word;
         } else if (current.length + 1 + word.length <= maxChars) {
           current += " " + word;
         } else {
           lines.push(current);
+          if (lines.length >= maxLines) {
+            overflow = true;
+            current = "";
+            break;
+          }
           current = word;
-          if (lines.length >= maxLines) break;
         }
       }
-      if (current && lines.length < maxLines) lines.push(current);
+      if (current) {
+        if (lines.length < maxLines) {
+          lines.push(current);
+        } else {
+          overflow = true;
+        }
+      }
       while (lines.length < maxLines) lines.push("");
-      return lines;
+      return { lines, overflow };
     }
 
     document.getElementById("btnWrapFacts").addEventListener("click", () => {
-      const lines = wrapLines(document.getElementById("f_fact_para").value, 42, 6);
+      const { lines, overflow } = wrapLines(document.getElementById("f_fact_para").value, 42, 6);
+      if (overflow) {
+        setStatus("Fact paragraph exceeds 6 lines (42 chars/line); existing card lines preserved.");
+        return;
+      }
       lines.forEach((line, i) => {
         document.getElementById(`f_fact${i + 1}`).value = line;
       });
@@ -610,7 +678,11 @@
     });
 
     document.getElementById("btnWrapAbilities").addEventListener("click", () => {
-      const lines = wrapLines(document.getElementById("f_abil_para").value, 42, 4);
+      const { lines, overflow } = wrapLines(document.getElementById("f_abil_para").value, 42, 4);
+      if (overflow) {
+        setStatus("Abilities paragraph exceeds 4 lines (42 chars/line); existing card lines preserved.");
+        return;
+      }
       lines.forEach((line, i) => {
         document.getElementById(`f_abil${i + 1}`).value = line;
       });

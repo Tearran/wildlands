@@ -64,10 +64,10 @@
   /* HEADER */
   header {
     display: flex; align-items: center; justify-content: space-between;
-    gap: 8px; padding: 4px 12px; min-height: 36px; flex-shrink: 0;
+    gap: 6px 8px; padding: 4px 12px; min-height: 36px; flex-shrink: 0;
     background: rgba(16, 20, 17, 0.94);
     border-bottom: 1px solid var(--border);
-    flex-wrap: nowrap; z-index: 30;
+    flex-wrap: wrap; z-index: 30;
     backdrop-filter: blur(8px);
   }
   .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -98,13 +98,16 @@
   .phase-NPC { background: var(--red-soft); border-color: var(--red); color: #ffc7be; }
   .phase-OVER { background: var(--purple-soft); border-color: var(--purple); color: #ead2ff; }
 
-  .header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .header-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; flex-shrink: 1; min-width: 0; }
+  .portal-label { display: inline; }
+  @media (max-width: 560px) { .portal-label { display: none; } }
   .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .menu-wrap { position: relative; }
   .menu-dropdown {
     position: absolute; right: 0; top: calc(100% + 6px);
     background: #1b221d; border: 1px solid #445348; border-radius: 12px;
     padding: 8px; min-width: 195px; z-index: 80;
+    max-height: calc(100dvh - 56px); overflow-y: auto; overscroll-behavior: contain;
     box-shadow: 0 14px 32px rgba(0,0,0,0.65);
     display: none; flex-direction: column; gap: 6px;
   }
@@ -631,7 +634,7 @@
   </div>
   <div class="phase-banner phase-DRAW" id="phaseBanner">DRAW PHASE</div>
   <div class="header-actions">
-    <a href="./index.html" title="Wildlands Portal" style="text-decoration:none; color:var(--accent); font-size:0.78rem; font-weight:700; padding:4px 8px; border:1px solid var(--border); border-radius:7px; background:var(--bg-panel); white-space:nowrap;">🏠 Portal</a>
+    <a href="./index.html" title="Wildlands Portal" style="text-decoration:none; color:var(--accent); font-size:0.78rem; font-weight:700; padding:4px 8px; border:1px solid var(--border); border-radius:7px; background:var(--bg-panel); white-space:nowrap;">🏠<span class="portal-label"> Portal</span></a>
     <button id="btnDrawer" class="btn-blue" title="Hide or Show Field Guide">📖 Hide Guide</button>
     <button id="btnLog" title="Open Table Activity Log Overlay">📜 Log</button>
     <button id="btnFocus" title="Toggle Focus on Your Hand & Board">🎯 Focus: All</button>

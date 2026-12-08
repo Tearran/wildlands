@@ -314,12 +314,24 @@
         }
 
         if (/^\s*\d+\.\s+/.test(line)) {
+          const startMatch = line.match(/^\s*(\d+)\.\s+/);
+          const startNum = startMatch ? parseInt(startMatch[1], 10) : 1;
           const items = [];
           while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
-            items.push(`<li>${inlineFormat(lines[i].replace(/^\s*\d+\.\s+/, ""))}</li>`);
+            let itemHtml = inlineFormat(lines[i].replace(/^\s*\d+\.\s+/, ""));
             i += 1;
+            if (i < lines.length && /^\s+[-*]\s+/.test(lines[i])) {
+              const subItems = [];
+              while (i < lines.length && /^\s+[-*]\s+/.test(lines[i])) {
+                subItems.push(`<li>${inlineFormat(lines[i].replace(/^\s+[-*]\s+/, ""))}</li>`);
+                i += 1;
+              }
+              itemHtml += `<ul>${subItems.join("")}</ul>`;
+            }
+            items.push(`<li>${itemHtml}</li>`);
           }
-          out.push(`<ol>${items.join("")}</ol>`);
+          const startAttr = startNum > 1 ? ` start="${startNum}"` : "";
+          out.push(`<ol${startAttr}>${items.join("")}</ol>`);
           continue;
         }
 
@@ -329,26 +341,30 @@
         }
 
         const para = [];
-        while (
+        do {
+          para.push(inlineFormat(lines[i]));
+          i += 1;
+        } while (
           i < lines.length &&
           lines[i].trim() &&
-          !lines[i].trim().startsWith("#") &&
+          !/^(#{1,4})\s+/.test(lines[i]) &&
           !lines[i].trim().startsWith("```") &&
-          !lines[i].trim().startsWith("|") &&
+          !(lines[i].trim().startsWith("|") && i + 1 < lines.length && /^\|?[\s:-]+\|/.test(lines[i + 1])) &&
+          !lines[i].trim().startsWith(">") &&
           !/^---+$/.test(lines[i].trim()) &&
           !/^\s*[-*]\s+/.test(lines[i]) &&
           !/^\s*\d+\.\s+/.test(lines[i])
-        ) {
-          para.push(inlineFormat(lines[i]));
-          i += 1;
-        }
+        );
         out.push(`<p>${para.join(" ")}</p>`);
       }
 
       return out.join("\n");
     }
 
+    let activeDocRequestId = 0;
+
     async function loadDoc(key) {
+      const requestId = ++activeDocRequestId;
       const doc = DOCS[key] || DOCS.readme;
       document.querySelectorAll(".tab-btn").forEach((b) => {
         b.classList.toggle("active", b.dataset.doc === key);
@@ -361,8 +377,10 @@
         const res = await fetch(doc.path);
         if (!res.ok) throw new Error(`Unable to load ${doc.path}`);
         const md = await res.text();
+        if (requestId !== activeDocRequestId) return;
         content.innerHTML = renderMarkdown(md);
       } catch (err) {
+        if (requestId !== activeDocRequestId) return;
         content.innerHTML = `
           <h2>Unable to load ${escapeHtml(doc.path)}</h2>
           <p>Browsers block <code>fetch()</code> when opening files directly via <code>file://</code>.</p>
@@ -373,16 +391,22 @@
       }
     }
 
+    function loadFromHash() {
+      const key = window.location.hash === "#audit" ? "audit" : "readme";
+      loadDoc(key);
+    }
+
     document.querySelectorAll(".tab-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const key = btn.dataset.doc;
-        window.location.hash = key;
-        loadDoc(key);
+        const targetHash = `#${btn.dataset.doc}`;
+        if (window.location.hash !== targetHash) {
+          window.location.hash = btn.dataset.doc;
+        }
       });
     });
 
-    const initialKey = window.location.hash === "#audit" ? "audit" : "readme";
-    loadDoc(initialKey);
+    window.addEventListener("hashchange", loadFromHash);
+    loadFromHash();
   </script>
 </body>
 </html>
