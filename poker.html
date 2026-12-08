@@ -391,9 +391,9 @@
       turnIndex: 0,
       actedThisStreet: new Set(),
       players: [
-        { name: "You", isHuman: true, chips: 500, hand: [], bet: 0, folded: false, allIn: false, status: "Ready", winner: false },
-        { name: "Coyote (NPC)", isHuman: false, chips: 500, hand: [], bet: 0, folded: false, allIn: false, status: "Waiting", winner: false },
-        { name: "Bobcat (NPC)", isHuman: false, chips: 500, hand: [], bet: 0, folded: false, allIn: false, status: "Waiting", winner: false }
+        { name: "You", isHuman: true, chips: 500, hand: [], bet: 0, totalBet: 0, folded: false, allIn: false, status: "Ready", winner: false },
+        { name: "Coyote (NPC)", isHuman: false, chips: 500, hand: [], bet: 0, totalBet: 0, folded: false, allIn: false, status: "Waiting", winner: false },
+        { name: "Bobcat (NPC)", isHuman: false, chips: 500, hand: [], bet: 0, totalBet: 0, folded: false, allIn: false, status: "Waiting", winner: false }
       ]
     };
 
@@ -551,6 +551,7 @@
       state.players.forEach((p) => {
         p.hand = [];
         p.bet = 0;
+        p.totalBet = 0;
         p.folded = p.chips <= 0;
         p.allIn = false;
         p.winner = false;
@@ -560,6 +561,7 @@
           const ante = Math.min(10, p.chips);
           p.chips -= ante;
           p.bet = ante;
+          p.totalBet += ante;
           state.pot += ante;
           if (p.chips === 0) p.allIn = true;
         }
@@ -644,28 +646,55 @@
     function resolveShowdown() {
       state.stage = "SHOWDOWN";
       const alive = activePlayers();
-      let bestScore = null;
-      let winners = [];
-
+      const evalMap = new Map();
       alive.forEach((p) => {
         const evalRes = evaluateBestHand([...p.hand, ...state.board]);
         p.status = evalRes.label;
-        if (!bestScore || compareScores(evalRes.score, bestScore) > 0) {
-          bestScore = evalRes.score;
-          winners = [p];
-        } else if (compareScores(evalRes.score, bestScore) === 0) {
-          winners.push(p);
-        }
+        evalMap.set(p, evalRes);
       });
 
-      const share = Math.floor(state.pot / winners.length);
-      winners.forEach((w) => {
-        w.chips += share;
-        w.winner = true;
+      const levels = [...new Set(state.players.filter((p) => p.totalBet > 0).map((p) => p.totalBet))]
+        .sort((a, b) => a - b);
+
+      let prevLevel = 0;
+      const payouts = new Map();
+
+      levels.forEach((level) => {
+        const slice = level - prevLevel;
+        const contributors = state.players.filter((p) => p.totalBet >= level);
+        const potAmount = slice * contributors.length;
+        prevLevel = level;
+        if (potAmount <= 0) return;
+
+        const eligible = contributors.filter((p) => !p.folded);
+        const pool = eligible.length > 0 ? eligible : alive;
+        let bestScore = null;
+        let potWinners = [];
+
+        pool.forEach((p) => {
+          const score = evalMap.get(p).score;
+          if (!bestScore || compareScores(score, bestScore) > 0) {
+            bestScore = score;
+            potWinners = [p];
+          } else if (compareScores(score, bestScore) === 0) {
+            potWinners.push(p);
+          }
+        });
+
+        const share = Math.floor(potAmount / potWinners.length);
+        const rem = potAmount % potWinners.length;
+        potWinners.forEach((w, idx) => {
+          const award = share + (idx < rem ? 1 : 0);
+          w.chips += award;
+          w.winner = true;
+          payouts.set(w, (payouts.get(w) || 0) + award);
+        });
       });
 
-      const names = winners.map((w) => w.name).join(" & ");
-      setBanner(`${names} won $${state.pot} with ${winners[0].status}!`);
+      const summary = [...payouts.entries()]
+        .map(([w, amt]) => `${w.name} won $${amt} (${w.status})`)
+        .join(" · ");
+      setBanner(summary || "Showdown complete.");
       render();
     }
 
@@ -680,6 +709,7 @@
         const toCall = Math.min(state.currentBet - p.bet, p.chips);
         p.chips -= toCall;
         p.bet += toCall;
+        p.totalBet += toCall;
         state.pot += toCall;
         if (p.chips === 0) p.allIn = true;
         p.status = toCall === 0 ? "Checked" : `Called $${toCall}`;
@@ -688,6 +718,7 @@
         const needed = Math.min(target - p.bet, p.chips);
         p.chips -= needed;
         p.bet += needed;
+        p.totalBet += needed;
         state.pot += needed;
         if (p.bet > state.currentBet) {
           state.currentBet = p.bet;
@@ -747,6 +778,7 @@
         p.chips = 500;
         p.hand = [];
         p.bet = 0;
+        p.totalBet = 0;
         p.folded = false;
         p.allIn = false;
         p.winner = false;

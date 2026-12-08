@@ -577,10 +577,16 @@
 
       let persisted = true;
       let mergedOtherTab = false;
+      let toSave = deck;
+      let raw = null;
       try {
-        const raw = localStorage.getItem(DRAFT_KEY);
-        let toSave = deck;
-        if (raw) {
+        raw = localStorage.getItem(DRAFT_KEY);
+      } catch (err) {
+        console.warn("Unable to read draft from localStorage:", err);
+      }
+
+      if (raw) {
+        try {
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed) && parsed.length === deck.length) {
             for (let i = 0; i < deck.length; i++) {
@@ -595,7 +601,13 @@
             }
             toSave = parsed;
           }
+        } catch (parseErr) {
+          console.warn("Ignoring malformed draft in localStorage:", parseErr);
+          toSave = deck;
         }
+      }
+
+      try {
         localStorage.setItem(DRAFT_KEY, JSON.stringify(toSave));
       } catch (err) {
         console.warn("Unable to persist draft to localStorage:", err);

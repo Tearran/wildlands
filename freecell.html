@@ -1621,11 +1621,19 @@ function render() {
 // === MENU & CONTROLS ===
 const menuBtn = document.getElementById("btnMenu");
 const menuDrop = document.getElementById("menuDropdown");
+function fitMenuDrop() {
+  if (!menuDrop.classList.contains("open")) return;
+  const top = menuDrop.getBoundingClientRect().top;
+  const available = Math.max(120, Math.floor(window.innerHeight - top - 12));
+  menuDrop.style.maxHeight = `${available}px`;
+}
 menuBtn.addEventListener("click", e => {
   e.stopPropagation();
   const open = menuDrop.classList.toggle("open");
   menuBtn.setAttribute("aria-expanded", String(open));
+  if (open) fitMenuDrop();
 });
+window.addEventListener("resize", fitMenuDrop);
 document.addEventListener("click", () => {
   menuDrop.classList.remove("open");
   menuBtn.setAttribute("aria-expanded", "false");

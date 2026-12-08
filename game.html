@@ -2609,6 +2609,12 @@ btnFocus.addEventListener("click", () => {
 
 const menuBtn = document.getElementById("btnMenu");
 const menuDropdown = document.getElementById("menuDropdown");
+function fitMenuDropdown() {
+  if (!menuDropdown.classList.contains("open")) return;
+  const top = menuDropdown.getBoundingClientRect().top;
+  const available = Math.max(120, Math.floor(window.innerHeight - top - 12));
+  menuDropdown.style.maxHeight = `${available}px`;
+}
 function closeMenu() {
   menuDropdown.classList.remove("open");
   menuBtn.setAttribute("aria-expanded", "false");
@@ -2617,7 +2623,9 @@ menuBtn.addEventListener("click", (e) => {
   e.stopPropagation();
   const open = menuDropdown.classList.toggle("open");
   menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+  if (open) fitMenuDropdown();
 });
+window.addEventListener("resize", fitMenuDropdown);
 document.addEventListener("click", (e) => {
   if (!menuDropdown.contains(e.target) && e.target !== menuBtn) closeMenu();
 });
