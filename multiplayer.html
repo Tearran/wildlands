@@ -1,0 +1,3073 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#141815">
+<title>Wildlands — 2-Player Network Multiplayer</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #141815;
+    --bg-panel: #1c221e;
+    --bg-card: #f6efe2;
+    --border: #323c35;
+    --text: #eef1ea;
+    --muted: #9aa79c;
+    --accent: #e09f3e;
+    --accent-soft: rgba(224, 159, 62, 0.16);
+    --green: #4caf78;
+    --green-soft: rgba(76, 175, 120, 0.18);
+    --red: #e05a47;
+    --red-soft: rgba(224, 90, 71, 0.22);
+    --blue: #5aa9e6;
+    --blue-soft: rgba(90, 169, 230, 0.18);
+    --purple: #b884e6;
+    --purple-soft: rgba(184, 132, 230, 0.22);
+
+    --suit-S: #2f5d62;
+    --suit-C: #3b7a47;
+    --suit-H: #b54534;
+    --suit-D: #c46b1a;
+    --suit-J: #7a3fb5;
+
+    --card-aspect: 1.06;
+    --card-h: clamp(58px, 14.5dvh, 110px);
+    --card-w: calc(var(--card-h) * var(--card-aspect));
+    --hand-card-h: clamp(64px, 18dvh, 144px);
+    --hand-card-w: calc(var(--hand-card-h) * var(--card-aspect));
+    --card-sm-h: clamp(54px, 13.5dvh, 102px);
+    --card-sm-w: calc(var(--card-sm-h) * var(--card-aspect));
+    --card-mini-h: clamp(42px, 9.5dvh, 72px);
+    --card-mini-w: calc(var(--card-mini-h) * var(--card-aspect));
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    height: 100vh; height: 100dvh;
+    overflow: hidden; background-color: var(--bg);
+  }
+  body {
+    background: radial-gradient(circle at 50% 0%, #232c25 0%, var(--bg) 68%);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    display: flex; flex-direction: column;
+  }
+
+  /* HEADER */
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; padding: 4px 12px; min-height: 36px; flex-shrink: 0;
+    background: rgba(16, 20, 17, 0.94);
+    border-bottom: 1px solid var(--border);
+    flex-wrap: nowrap; z-index: 30;
+    backdrop-filter: blur(8px);
+  }
+  .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .brand-title { font-weight: 800; letter-spacing: 0.08em; font-size: clamp(0.82rem, 1.8vw, 1rem); color: var(--accent); white-space: nowrap; }
+  .brand-sub { display: none; font-size: 0.72rem; color: var(--muted); border-left: 1px solid var(--border); padding-left: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @media (min-width: 1180px) { .brand-sub { display: inline; } }
+
+  .conn-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 2px 9px; border-radius: 999px;
+    font-size: clamp(0.64rem, 1.25vw, 0.74rem); font-weight: 700;
+    border: 1px solid var(--border); background: var(--bg-panel);
+    cursor: pointer; white-space: nowrap; flex-shrink: 0;
+  }
+  .conn-pill.connected { border-color: var(--green); background: var(--green-soft); color: #b4f0cd; }
+  .conn-pill.connecting { border-color: var(--accent); background: var(--accent-soft); color: #ffe0a8; }
+  .conn-pill.disconnected { border-color: var(--red); background: var(--red-soft); color: #ffc7be; }
+
+  .scoreboard {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--bg-panel); border: 1px solid var(--border);
+    padding: 3px 10px; border-radius: 999px; font-size: clamp(0.7rem, 1.4vw, 0.82rem);
+    white-space: nowrap; flex-shrink: 0;
+  }
+  .score-pill { font-weight: 700; }
+  .score-you { color: var(--green); }
+  .score-opp { color: var(--red); }
+  .round-pill { color: var(--muted); font-size: 0.74rem; }
+
+  .phase-banner {
+    font-size: clamp(0.66rem, 1.35vw, 0.78rem); font-weight: 700; letter-spacing: 0.03em;
+    padding: 3px 10px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--bg-panel);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .phase-DRAW { background: var(--blue-soft); border-color: var(--blue); color: #b7dfff; }
+  .phase-PLAY { background: var(--green-soft); border-color: var(--green); color: #b4f0cd; }
+  .phase-DISCARD { background: var(--accent-soft); border-color: var(--accent); color: #ffe0a8; }
+  .phase-OPP { background: var(--red-soft); border-color: var(--red); color: #ffc7be; }
+  .phase-WAIT { background: rgba(255,255,255,0.06); border-color: var(--border); color: var(--muted); }
+  .phase-OVER { background: var(--purple-soft); border-color: var(--purple); color: #ead2ff; }
+
+  .header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .menu-wrap { position: relative; }
+  .menu-dropdown {
+    position: absolute; right: 0; top: calc(100% + 6px);
+    background: #1b221d; border: 1px solid #445348; border-radius: 12px;
+    padding: 8px; min-width: 195px; z-index: 80;
+    box-shadow: 0 14px 32px rgba(0,0,0,0.65);
+    display: none; flex-direction: column; gap: 6px;
+  }
+  .menu-dropdown.open { display: flex; }
+  .menu-dropdown button { width: 100%; text-align: left; }
+  button {
+    background: var(--bg-panel); color: var(--text);
+    border: 1px solid var(--border); border-radius: 7px;
+    padding: 4px 10px; font-size: clamp(0.68rem, 1.35vw, 0.8rem); font-weight: 600;
+    cursor: pointer; transition: transform 0.12s, background 0.15s, border-color 0.15s;
+    white-space: nowrap;
+  }
+  button:hover:not(:disabled) { background: #28322b; border-color: #536658; }
+  button:active:not(:disabled) { transform: scale(0.97); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-primary { background: #2c6e49; border-color: var(--green); color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: #348357; }
+  .btn-danger { background: #7f2b21; border-color: var(--red); color: #fff; }
+  .btn-danger:hover:not(:disabled) { background: #9b3529; }
+  .btn-blue { background: #225478; border-color: var(--blue); color: #fff; }
+  .btn-blue:hover:not(:disabled) { background: #2b6996; }
+  .btn-amber { background: #7c5419; border-color: var(--accent); color: #fff; }
+  .btn-amber:hover:not(:disabled) { background: #986720; }
+  .btn-purple { background: #582d82; border-color: var(--purple); color: #fff; }
+  .btn-purple:hover:not(:disabled) { background: #6f3aa3; }
+
+  .layout {
+    flex: 1; min-height: 0;
+    display: grid;
+    grid-template-columns: clamp(108px, 14vw, 160px) minmax(0, 1fr) clamp(175px, 24vw, 275px);
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: clamp(4px, 0.7vw, 10px);
+    padding: clamp(3px, 0.6dvh, 8px) clamp(6px, 1vw, 12px);
+    max-width: 1680px; width: 100%; margin: 0 auto; position: relative;
+  }
+  .layout.guide-hidden .inspector { display: none; }
+
+  .hs-draw-col {
+    grid-column: 1; grid-row: 1; min-height: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: clamp(4px, 0.8dvh, 8px); padding: clamp(4px, 0.7dvh, 8px) 6px;
+    background: linear-gradient(180deg, rgba(22, 28, 24, 0.88), rgba(30, 38, 32, 0.92));
+    border: 1px solid rgba(224, 159, 62, 0.28); border-radius: 12px; overflow: hidden;
+  }
+  .hs-draw-col .card,
+  .hs-draw-col .card-slot.big {
+    height: clamp(46px, 13dvh, 102px);
+    width: calc(clamp(46px, 13dvh, 102px) * var(--card-aspect));
+  }
+  .hs-draw-col .draw-deck-btn {
+    margin-top: 3px; width: 100%; padding: 3px 6px;
+    font-size: clamp(0.6rem, 1.2dvh, 0.74rem);
+  }
+  .market-row {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: clamp(3px, 0.7dvh, 7px); width: 100%;
+  }
+  .market-divider { width: 70%; height: 1px; background: var(--border); flex-shrink: 0; }
+
+  .tabletop {
+    grid-column: 2; grid-row: 1; height: 100%; min-height: 0; overflow: hidden; position: relative;
+    display: grid; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(3px, 0.6dvh, 7px);
+    background: radial-gradient(ellipse at 50% 48%, rgba(56, 46, 32, 0.55) 0%, rgba(20, 26, 22, 0.92) 72%);
+    border: 2px solid #3c3426; border-radius: 14px;
+    padding: clamp(3px, 0.6dvh, 8px) clamp(6px, 1vw, 12px);
+    box-shadow: inset 0 0 50px rgba(0,0,0,0.55), 0 10px 28px rgba(0,0,0,0.45);
+  }
+  .hs-opp-zone {
+    grid-row: 1; min-height: 0; min-width: 0;
+    display: flex; flex-direction: column; justify-content: center;
+    gap: clamp(2px, 0.5dvh, 5px);
+  }
+  .hs-player-dock { grid-row: 2; min-height: 0; min-width: 0; display: flex; }
+  .hs-player-dock .you-lane { flex: 1; }
+  .hs-hand-row {
+    grid-column: 1 / 3; grid-row: 2;
+    display: flex; align-items: center; min-height: 0; min-width: 0;
+    padding: 3px 8px;
+    border: 1px solid rgba(224, 159, 62, 0.28); border-radius: 12px;
+    background: linear-gradient(180deg, rgba(30, 38, 32, 0.92), rgba(22, 28, 24, 0.96));
+  }
+  .hs-hand-group { flex: 1; min-width: 0; min-height: 0; height: 100%; }
+
+  .tabletop.focus-you {
+    --card-h: clamp(64px, 19dvh, 130px);
+    --card-sm-h: clamp(58px, 17.5dvh, 118px);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .tabletop.focus-you .opp-lane { display: none; }
+
+  .sidebar {
+    grid-column: 3; grid-row: 1 / 3; min-height: 0; height: 100%;
+    display: flex; flex-direction: column; justify-content: flex-end;
+    gap: clamp(4px, 0.8dvh, 8px); overflow: hidden;
+  }
+
+  .hs-opp-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; padding: 2px 8px; border-radius: 8px;
+    background: rgba(12, 16, 14, 0.72); border: 1px solid rgba(255,255,255,0.08);
+    min-height: 24px; flex-wrap: nowrap; overflow: hidden;
+  }
+  .hs-hero-pill { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .hs-hero-name {
+    font-size: clamp(0.64rem, 1.3dvh, 0.76rem); font-weight: 800; letter-spacing: 0.05em;
+    text-transform: uppercase; color: #f0c27b; white-space: nowrap;
+  }
+  .hs-opp-hand-backs { display: flex; align-items: center; gap: 2px; }
+  .hs-mini-back {
+    width: 12px; height: 18px; border-radius: 3px;
+    background: repeating-linear-gradient(45deg, #2d4234, #2d4234 3px, #213126 3px, #213126 6px);
+    border: 1px solid #6b856f; box-shadow: 0 1px 3px rgba(0,0,0,0.45);
+  }
+  #oppLastMove { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 44vw; }
+  #oppLastMove.opp-flash { animation: oppPulse 0.9s ease; }
+  @keyframes oppPulse {
+    0% { background: rgba(224, 90, 71, 0.55); border-color: var(--red); transform: scale(1.03); }
+    100% { background: var(--accent-soft); border-color: var(--accent); transform: scale(1); }
+  }
+
+  .hs-board-lane {
+    display: flex; align-items: center; justify-content: safe center;
+    gap: clamp(6px, 1.2vw, 16px);
+    padding: clamp(2px, 0.5dvh, 5px) 6px;
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.22);
+    border: 1px solid rgba(224, 159, 62, 0.14);
+    min-height: 0; min-width: 0; overflow-x: auto;
+  }
+  .hs-board-lane.opp-lane { border-color: rgba(224, 90, 71, 0.2); }
+  .hs-board-lane.you-lane { border-color: rgba(76, 175, 120, 0.24); }
+
+  .hs-hand-tray {
+    display: flex; align-items: flex-end; gap: 0; padding: 20px 12px 8px;
+    min-height: 0; min-width: 0; width: 100%; overflow-x: auto; overflow-y: hidden;
+  }
+  .hs-hand-tray::before, .hs-hand-tray::after { content: ""; flex: 1 0 0; }
+  .hs-hand-tray .card {
+    width: var(--hand-card-w); height: var(--hand-card-h); margin-left: -8px;
+    transform: translateY(var(--fan-drop, 0px)) rotate(var(--fan-angle, 0deg));
+    transform-origin: bottom center;
+    transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease, z-index 0s;
+    position: relative; z-index: 1;
+  }
+  .hs-hand-tray .card:first-child { margin-left: 0; }
+  .hs-hand-tray .card:hover, .hs-hand-tray .card.clickable:focus-visible {
+    transform: translateY(-8px) scale(1.04); z-index: 20; box-shadow: 0 12px 24px rgba(0,0,0,0.65);
+  }
+  .hs-hand-tray .card.selected { transform: translateY(-10px) scale(1.04); z-index: 25; }
+  .hs-hand-tray .card-rank-corner { font-size: clamp(0.65rem, 1.8dvh, 1rem); }
+  .hs-hand-tray .card-name { font-size: clamp(0.55rem, 1.35dvh, 0.8rem); }
+
+  @media (max-width: 760px) {
+    .layout {
+      grid-template-columns: clamp(80px, 16vw, 112px) minmax(0, 1fr) clamp(110px, 25vw, 175px);
+    }
+    .hs-draw-col { padding: 4px; }
+    .hs-draw-col .card,
+    .hs-draw-col .card-slot.big {
+      width: 100%;
+      max-width: calc(clamp(46px, 13dvh, 102px) * var(--card-aspect));
+      height: auto; aspect-ratio: var(--card-aspect);
+    }
+    .hs-board-lane .group-label { max-width: 175px; overflow: hidden; text-overflow: ellipsis; }
+  }
+
+  .zone-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 1px; }
+  .zone-title {
+    font-size: clamp(0.62rem, 1.3dvh, 0.74rem); font-weight: 800; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--muted); display: flex; align-items: center; gap: 6px;
+  }
+  .hint-chip {
+    font-size: clamp(0.58rem, 1.2dvh, 0.7rem); padding: 1px 7px; border-radius: 999px;
+    background: rgba(255,255,255,0.06); color: #d6dfd7;
+    border: 1px solid rgba(255,255,255,0.09); white-space: nowrap;
+  }
+  .hint-chip.good { background: var(--green-soft); border-color: var(--green); color: #c7f7db; }
+  .hint-chip.warn { background: var(--accent-soft); border-color: var(--accent); color: #ffe5b8; }
+  .hint-chip.danger { background: var(--red-soft); border-color: var(--red); color: #ffd0c8; }
+
+  .board-group { display: flex; flex-direction: column; gap: 1px; align-items: center; }
+  .hs-board-lane .board-group { flex-shrink: 0; }
+  .group-label {
+    font-size: clamp(0.52rem, 1.05dvh, 0.62rem); text-transform: uppercase;
+    letter-spacing: 0.05em; color: var(--muted); white-space: nowrap; line-height: 1.1;
+  }
+  .hs-board-lane .group-label { width: 0; min-width: 100%; white-space: normal; text-align: center; }
+  .hs-board-lane .hint-chip { white-space: normal; text-align: center; }
+  .card-row { display: flex; align-items: center; gap: clamp(4px, 0.65vw, 8px); }
+  .slot-col { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+  .slot-caption {
+    font-size: clamp(0.5rem, 1.05dvh, 0.6rem); font-weight: 700;
+    letter-spacing: 0.03em; color: var(--muted); text-transform: uppercase; line-height: 1;
+  }
+
+  .card {
+    width: var(--card-w); height: var(--card-h); border-radius: 7px;
+    background: #ffffff; color: #1f2420;
+    border: 2px solid #0d0f0d; box-shadow: 0 3px 8px rgba(0,0,0,0.45);
+    display: flex; flex-direction: column; position: relative;
+    overflow: hidden; user-select: none; padding: 2px;
+    transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+    flex-shrink: 0;
+  }
+  .card.small { width: var(--card-sm-w); height: var(--card-sm-h); }
+  .card.mini { width: var(--card-mini-w); height: var(--card-mini-h); }
+  .card.clickable { cursor: pointer; }
+  .card.clickable:hover, .card.clickable:focus-visible { transform: translateY(-4px); box-shadow: 0 8px 16px rgba(0,0,0,0.5); }
+  .card.clickable:focus-visible, .card-slot[role="button"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .card.selected {
+    transform: translateY(-7px); border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(224,159,62,0.6), 0 10px 18px rgba(0,0,0,0.55);
+  }
+  .card.draw-glow { border-color: var(--blue); box-shadow: 0 0 0 2px rgba(90,169,230,0.55), 0 3px 10px rgba(0,0,0,0.4); }
+  .card.play-disc-glow { border-color: var(--green); box-shadow: 0 0 0 2px rgba(76,175,120,0.55), 0 3px 10px rgba(0,0,0,0.4); }
+  .card.target-glow {
+    border-color: var(--red); box-shadow: 0 0 0 3px rgba(224,90,71,0.75), 0 0 14px rgba(224,90,71,0.5);
+    animation: pulseRed 1.1s infinite;
+  }
+  .card.replace-glow { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(224,159,62,0.7), 0 0 12px rgba(224,159,62,0.4); }
+  .card.wild-glow { border-color: var(--purple); box-shadow: 0 0 0 2px rgba(184,132,230,0.75), 0 0 14px rgba(184,132,230,0.45); }
+  .card.discard-glow { border-color: var(--accent); }
+  .card.unstable-glow { border-color: var(--purple); box-shadow: 0 0 0 2px rgba(184,132,230,0.65); }
+  .card.just-landed { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(224,159,62,0.85), 0 0 16px rgba(224,159,62,0.55); }
+  .slot-caption.next-drop { color: var(--accent); }
+
+  @keyframes pulseRed {
+    0%, 100% { box-shadow: 0 0 0 2px rgba(224,90,71,0.7), 0 0 8px rgba(224,90,71,0.4); }
+    50% { box-shadow: 0 0 0 3px rgba(224,90,71,0.95), 0 0 16px rgba(224,90,71,0.75); }
+  }
+
+  .card-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 3px;
+    padding: 0; background: #2d3a2e; color: #fff;
+    border: 1px solid #1b221c; border-radius: 3px 3px 0 0;
+    flex-shrink: 0; overflow: hidden;
+  }
+  .card-rank-corner {
+    display: inline-flex; align-items: center; gap: 2px;
+    background: #ffffff; color: #1a1f1b; font-weight: 900;
+    padding: 2px 4px; border-right: 1px solid #1b221c;
+    font-size: clamp(0.56rem, 1.4dvh, 0.78rem); line-height: 1; flex-shrink: 0;
+  }
+  .card.small .card-rank-corner { padding: 1px 3px; font-size: clamp(0.5rem, 1.25dvh, 0.68rem); }
+  .card.mini .card-rank-corner { padding: 1px 2px; font-size: clamp(0.46rem, 1.05dvh, 0.6rem); }
+  .suit-svg { width: 0.95em; height: 0.95em; display: inline-block; vertical-align: middle; flex-shrink: 0; }
+
+  .suit-S .card-rank-corner { color: var(--suit-S); }
+  .suit-C .card-rank-corner { color: var(--suit-C); }
+  .suit-H .card-rank-corner { color: var(--suit-H); }
+  .suit-D .card-rank-corner { color: var(--suit-D); }
+  .suit-J .card-rank-corner { color: var(--suit-J); }
+
+  .suit-S .card-top { border-bottom: 2px solid var(--suit-S); }
+  .suit-C .card-top { border-bottom: 2px solid var(--suit-C); }
+  .suit-H .card-top { border-bottom: 2px solid var(--suit-H); }
+  .suit-D .card-top { border-bottom: 2px solid var(--suit-D); }
+  .suit-J .card-top { background: linear-gradient(135deg, #4b2370, #7a3e14); border-bottom: 2px solid var(--suit-J); }
+
+  .suit-tag {
+    font-size: clamp(0.44rem, 1dvh, 0.56rem); font-weight: 700; opacity: 0.92;
+    letter-spacing: 0.03em; padding-right: 4px; color: #e9e4d8;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .card.small .suit-tag, .card.mini .suit-tag { display: none; }
+  @media (max-height: 560px) { .suit-tag { display: none; } }
+
+  .card-art {
+    flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center;
+    padding: 1px; margin: 1px 0; overflow: hidden;
+    background: #d0c9bc; border: 1px solid #8c7a6b; position: relative;
+  }
+  .card-art img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+  .card-art .poker-pip { width: 52%; height: 52%; display: flex; align-items: center; justify-content: center; }
+  .card-art .poker-pip svg { width: 100%; height: 100%; }
+  .suit-S .poker-pip { color: var(--suit-S); }
+  .suit-C .poker-pip { color: var(--suit-C); }
+  .suit-H .poker-pip { color: var(--suit-H); }
+  .suit-D .poker-pip { color: var(--suit-D); }
+  .suit-J .poker-pip { color: var(--suit-J); }
+
+  .card-name {
+    padding: 2px 4px; font-size: clamp(0.45rem, 1.1dvh, 0.64rem); font-weight: 700; text-align: center;
+    line-height: 1.1; background: #2d3a2e; border: 1px solid #1b221c; border-radius: 0 0 3px 3px;
+    color: #f4efe4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0;
+  }
+  .card.small .card-name { font-size: clamp(0.43rem, 1dvh, 0.56rem); padding: 1px 2px; }
+  .card.mini .card-name { font-size: 0.42rem; padding: 1px 2px; }
+
+  .card-badge {
+    position: absolute; bottom: 17px; left: 2px; right: 2px;
+    text-align: center; font-size: clamp(0.42rem, 0.95dvh, 0.54rem); font-weight: 800;
+    padding: 1px 3px; border-radius: 3px; letter-spacing: 0.02em; pointer-events: none;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .card.small .card-badge { bottom: 15px; }
+  .badge-win { background: #1e7e47; color: #fff; }
+  .badge-fit { background: #266b9e; color: #fff; }
+  .badge-hit { background: #b83324; color: #fff; }
+  .badge-wild { background: #6b2fa0; color: #fff; }
+  .badge-replace { background: #a86b15; color: #fff; }
+  .badge-muted { background: #4a534c; color: #d8e0d9; }
+
+  .card-back {
+    background: repeating-linear-gradient(45deg, #27382d, #27382d 6px, #202f25 6px, #202f25 12px);
+    border: 2px solid #59725f; color: #d6c59f;
+    align-items: center; justify-content: center; text-align: center; padding: 4px;
+  }
+  .card-back-title { font-size: clamp(0.48rem, 1.05dvh, 0.68rem); font-weight: 800; letter-spacing: 0.08em; color: var(--accent); }
+  .card-back-count { font-size: clamp(0.9rem, 2.5dvh, 1.35rem); font-weight: 800; margin: 2px 0; color: #fff; }
+  .card-back-sub { font-size: clamp(0.44rem, 0.95dvh, 0.6rem); color: #c2cdb8; }
+
+  .card-slot {
+    width: var(--card-sm-w); height: var(--card-sm-h); border-radius: 8px;
+    border: 2px dashed #3e4c42; background: rgba(255,255,255,0.025);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    color: #6f8074; font-size: clamp(0.52rem, 1.15dvh, 0.66rem); text-align: center; padding: 3px; gap: 1px;
+    transition: border-color 0.14s, background 0.14s, transform 0.14s; flex-shrink: 0;
+  }
+  .card-slot.big { width: var(--card-w); height: var(--card-h); }
+  .card-slot.mini { width: var(--card-mini-w); height: var(--card-mini-h); }
+  .card-slot.slot-ready { border-color: var(--green); background: rgba(76,175,120,0.14); color: #c7f7db; cursor: pointer; }
+  .card-slot.slot-ready:hover { transform: translateY(-3px); }
+  .card-slot.slot-wild { border-color: var(--purple); background: rgba(184,132,230,0.16); color: #ecd6ff; cursor: pointer; }
+  .card-slot.slot-wild:hover { transform: translateY(-3px); }
+  .card-slot .slot-icon { font-size: clamp(0.85rem, 2.2dvh, 1.25rem); opacity: 0.75; }
+
+  .locked-cluster {
+    display: flex; gap: 3px; padding: 4px; border-radius: 8px;
+    background: rgba(76,175,120,0.1); border: 1px solid rgba(76,175,120,0.45); position: relative;
+  }
+  .locked-tag {
+    position: absolute; top: -7px; right: 4px; background: #236c42; color: #e3ffef;
+    font-size: 0.52rem; font-weight: 800; padding: 1px 5px; border-radius: 999px;
+  }
+
+  .action-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 6px; padding: 3px 8px; border-radius: 8px;
+    background: rgba(15,20,17,0.85); border: 1px solid var(--border);
+    min-height: 28px; flex-wrap: wrap; transition: border-color 0.15s; min-width: 0;
+  }
+  .sidebar .action-bar {
+    flex-direction: column; align-items: stretch; justify-content: flex-start;
+    flex-wrap: nowrap; flex-shrink: 0; max-height: 55%; overflow-y: auto;
+    padding: clamp(4px, 0.7dvh, 7px) clamp(6px, 0.9vw, 10px);
+  }
+  .guide-hidden .action-bar { max-height: 100%; }
+  .action-bar.flash-warn { border-color: var(--accent); background: rgba(224,159,62,0.14); }
+  .action-prompt { font-size: clamp(0.64rem, 1.35dvh, 0.8rem); color: #dce5dd; line-height: 1.2; }
+  .action-buttons { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .sidebar .action-buttons { align-items: stretch; flex-direction: column; }
+  .sidebar .action-buttons button { white-space: normal; text-align: left; }
+
+  .reserve-box {
+    padding: 3px 5px; border-radius: 10px;
+    background: rgba(122,63,181,0.12); border: 1px dashed rgba(184,132,230,0.5);
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+  }
+  .reserve-spent { opacity: 0.4; filter: grayscale(0.8); }
+
+  @media (max-height: 460px) {
+    .group-label { display: none; }
+    .hs-hand-tray-header { display: none; }
+    .round-pill { display: none; }
+  }
+  @media (max-height: 560px) {
+    .hs-hand-tray { padding: 18px 8px 5px; }
+  }
+
+  /* FIELD GUIDE */
+  .inspector {
+    background: var(--bg-panel); border: 1px solid var(--border);
+    border-radius: 12px; padding: clamp(7px, 1.2dvh, 12px) clamp(8px, 1vw, 12px);
+    flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column;
+  }
+  .inspector-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 4px; }
+  .inspector-title { font-weight: 800; font-size: clamp(0.78rem, 1.6dvh, 0.98rem); color: #fff; }
+  .inspector-rank { font-weight: 800; font-size: clamp(0.66rem, 1.25dvh, 0.8rem); padding: 2px 7px; border-radius: 5px; color: #fff; white-space: nowrap; display: inline-flex; align-items: center; gap: 3px; }
+  .inspector-sub { font-size: clamp(0.64rem, 1.25dvh, 0.74rem); color: var(--accent); margin-bottom: 5px; font-weight: 600; }
+  .inspector-art {
+    width: 100%; height: clamp(56px, 16dvh, 118px); background: #d0c9bc; border: 1px solid #8c7a6b;
+    border-radius: 7px; display: flex; align-items: center; justify-content: center; padding: 4px; margin-bottom: 7px; flex-shrink: 0;
+  }
+  .inspector-art img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .inspector-block { font-size: clamp(0.68rem, 1.35dvh, 0.8rem); line-height: 1.42; color: #cfd9d1; margin-bottom: 7px; }
+  .inspector-block strong { color: #fff; display: block; margin-bottom: 2px; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em; }
+
+  .log-list { overflow-y: auto; display: flex; flex-direction: column; gap: 5px; margin-top: 8px; font-size: 0.78rem; line-height: 1.38; max-height: 55vh; }
+  .log-item { padding: 5px 8px; border-radius: 6px; background: rgba(255,255,255,0.035); border-left: 3px solid #526458; }
+  .log-item.you { border-left-color: var(--green); }
+  .log-item.opp { border-left-color: var(--red); }
+  .log-item.sys { border-left-color: var(--accent); color: #f6ddb0; }
+
+  /* MODALS & LOBBY */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+    display: none; align-items: center; justify-content: center; z-index: 60; padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: #1b221d; border: 1px solid #445348; border-radius: 16px;
+    max-width: 590px; width: 100%; padding: 20px 22px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.65); max-height: 90vh; overflow-y: auto;
+  }
+  .modal h2 { margin: 0 0 6px; color: var(--accent); font-size: 1.2rem; }
+  .modal p { margin: 0 0 12px; color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
+  .setting-row { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+  .setting-row label { font-size: 0.78rem; font-weight: 700; color: #d7e2d9; }
+  .setting-row select, .setting-row input, .setting-row textarea {
+    background: #121714; color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 10px; font-size: 0.84rem; font-family: inherit;
+  }
+  .setting-row textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.72rem; resize: vertical; min-height: 68px; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+
+  .tab-bar { display: flex; gap: 6px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+  .tab-btn { background: transparent; border: 1px solid transparent; color: var(--muted); padding: 6px 12px; border-radius: 8px; }
+  .tab-btn.active { background: var(--accent-soft); border-color: var(--accent); color: #ffe0a8; }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+
+  .room-code-box {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: #111613; border: 1px solid var(--green); border-radius: 10px;
+    padding: 10px 14px; margin: 10px 0;
+  }
+  .room-code-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 1.35rem; font-weight: 800; letter-spacing: 0.12em; color: #b4f0cd;
+  }
+  .lobby-status {
+    padding: 8px 12px; border-radius: 8px; font-size: 0.82rem; margin-top: 10px;
+    background: rgba(255,255,255,0.04); border: 1px solid var(--border); color: #d5dfd7;
+  }
+  .lobby-status.good { background: var(--green-soft); border-color: var(--green); color: #c7f7db; }
+  .lobby-status.warn { background: var(--accent-soft); border-color: var(--accent); color: #ffe5b8; }
+  .lobby-status.err { background: var(--red-soft); border-color: var(--red); color: #ffd0c8; }
+
+  .win-banner {
+    display: none;
+    background: linear-gradient(135deg, rgba(44,110,73,0.35), rgba(224,159,62,0.25));
+    border: 2px solid var(--accent); border-radius: 14px; padding: 16px 18px;
+    align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  }
+  .win-banner.show { display: flex; }
+  .win-banner.lost {
+    background: linear-gradient(135deg, rgba(160,48,38,0.35), rgba(35,35,40,0.45));
+    border-color: var(--red);
+  }
+  .rules-list { font-size: 0.83rem; line-height: 1.5; color: #d5dfd7; padding-left: 18px; }
+  .rules-list li { margin-bottom: 6px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span class="brand-title">WILDLANDS</span>
+    <span class="brand-sub" id="modeBadge">2P Network · 1-Card Discard Pile · Unlocked Slots</span>
+  </div>
+  <button class="conn-pill disconnected" id="btnLobby" title="Open Network Lobby">🔴 Not Connected</button>
+  <div class="scoreboard">
+    <span class="score-pill score-you" id="scoreYou">You: 0/2</span>
+    <span>vs</span>
+    <span class="score-pill score-opp" id="scoreOpp">Friend: 0/2</span>
+    <span class="round-pill" id="roundPill">Round 1</span>
+  </div>
+  <div class="phase-banner phase-WAIT" id="phaseBanner">WAITING FOR FRIEND</div>
+  <div class="header-actions">
+    <button id="btnDrawer" class="btn-blue" title="Hide or Show Field Guide">📖 Hide Guide</button>
+    <button id="btnLog" title="Open Table Activity Log Overlay">📜 Log</button>
+    <button id="btnFocus" title="Toggle Focus on Your Hand & Board">🎯 Focus: All</button>
+    <button id="btnFullscreen" title="Toggle Fullscreen">⛶ Full</button>
+    <div class="menu-wrap">
+      <button id="btnMenu" aria-expanded="false" aria-controls="menuDropdown">☰ Menu</button>
+      <div class="menu-dropdown" id="menuDropdown">
+        <button id="btnMenuLobby">🌐 Network Lobby</button>
+        <button id="btnStyle">Style: Wildlands Art</button>
+        <button id="btnHints">Hints: ON</button>
+        <button id="btnSound">🔊 Sound: ON</button>
+        <button id="btnRules">How to Play</button>
+        <button id="btnSettings" class="btn-amber">Rules / New Game</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="layout" id="mainLayout">
+  <aside class="hs-draw-col center-zone" aria-label="Draw and Discard Piles">
+    <span id="centerTitle" style="display:none;">Center Table</span>
+    <span id="marketHint" style="display:none;"></span>
+    <div class="market-row" id="centerRow"></div>
+  </aside>
+
+  <main class="tabletop" id="tabletopArena">
+    <section class="win-banner" id="winBanner">
+      <div>
+        <div style="font-size:1.1rem;font-weight:800;" id="winTitle">You Built a Thriving Ecosystem!</div>
+        <div style="font-size:0.82rem;color:#dde5de;margin-top:2px;" id="winStats"></div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn-primary" id="btnRematch">Rematch (Swap 1st Player)</button>
+        <button id="btnChangeRules">Rules</button>
+      </div>
+    </section>
+
+    <div class="hs-opp-zone">
+      <section class="hs-opp-bar" id="oppZone">
+        <div class="hs-hero-pill">
+          <span class="hs-hero-name" id="oppHeroName">Friend</span>
+          <span class="hint-chip" id="oppHandCount">Hand: 0</span>
+          <div class="hs-opp-hand-backs" id="oppHandBacks" aria-hidden="true"></div>
+          <span class="hint-chip" id="oppStatusChip">Not Connected</span>
+        </div>
+        <div class="hint-chip warn" id="oppLastMove">Open the Network Lobby to invite a friend!</div>
+      </section>
+
+      <section class="hs-board-lane opp-lane">
+        <div class="board-group" id="oppLockedWrap">
+          <div class="group-label" id="oppLockedLabel">Friend Sets</div>
+          <div class="card-row" id="oppLocked"></div>
+        </div>
+        <div class="board-group">
+          <div class="group-label" style="text-align:center;">Friend Ecosystem (Click glowing card with ♦ or ★ to break)</div>
+          <div class="card-row" id="oppActive"></div>
+        </div>
+        <div class="board-group" id="oppReserveWrap" style="display:none;">
+          <div class="group-label">Friend Wild</div>
+          <div id="oppReserve"></div>
+        </div>
+      </section>
+    </div>
+
+    <section class="hs-player-dock" id="youZone">
+      <div class="hs-board-lane you-lane">
+        <div class="board-group" id="youLockedWrap">
+          <div class="group-label">Your Sets</div>
+          <div class="card-row" id="youLocked"></div>
+        </div>
+        <div class="board-group">
+          <div class="group-label" style="text-align:center;">Your Ecosystem <span class="hint-chip good" id="youNeedHint">Fill ♠, ♣, ♥ within ±1</span></div>
+          <div class="card-row" id="youActive"></div>
+        </div>
+        <div class="board-group" id="youReserveWrap" style="display:none;">
+          <div class="group-label">Personal Wild (1×)</div>
+          <div id="youReserve"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <section class="hs-hand-row" aria-label="Your hand">
+    <div class="board-group hs-hand-group">
+      <div class="zone-header hs-hand-tray-header" style="margin-bottom:0;">
+        <span class="group-label">Your Hand</span>
+        <span class="hint-chip" id="youHandMeta">Hand: 0 / 3</span>
+      </div>
+      <div class="hs-hand-tray" id="youHand"></div>
+    </div>
+  </section>
+
+  <aside class="sidebar" id="sidebarDrawer">
+    <section class="inspector" id="inspector">
+      <div class="zone-title" style="margin-bottom:4px;">Field Guide Inspector</div>
+      <div id="inspectorBody" style="color:var(--muted);font-size:0.74rem;line-height:1.38;">
+        Hover or tap any card to inspect its Tonto Basin scientific facts, ecological role, and rank range.
+      </div>
+    </section>
+    <div class="action-bar" id="actionBar">
+      <div class="action-prompt" id="actionPrompt">Connect with a friend in the Network Lobby to start playing!</div>
+      <div class="action-buttons" id="actionButtons"></div>
+    </div>
+  </aside>
+</div>
+
+<!-- NETWORK LOBBY MODAL -->
+<div class="modal-backdrop open" id="lobbyModal">
+  <div class="modal">
+    <h2>Wildlands — Play With a Friend</h2>
+    <p>Peer-to-peer WebRTC multiplayer directly in your browser. No account or game server required.</p>
+
+    <div class="setting-row">
+      <label for="inpPlayerName">Your Display Name</label>
+      <input type="text" id="inpPlayerName" maxlength="20" placeholder="e.g. Ranger Alex">
+    </div>
+
+    <div class="tab-bar">
+      <button class="tab-btn active" data-tab="tabHost">Host a Room</button>
+      <button class="tab-btn" data-tab="tabJoin">Join a Room</button>
+      <button class="tab-btn" data-tab="tabManual">Direct P2P (No Server)</button>
+    </div>
+
+    <!-- TAB 1: HOST -->
+    <div class="tab-pane active" id="tabHost">
+      <p>Create a room and share the code or invite link with your friend.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="btnCreateRoom" class="btn-primary">Create Room</button>
+        <button id="btnHostRules" class="btn-amber">Configure Rules</button>
+      </div>
+      <div id="hostRoomInfo" style="display:none;">
+        <div class="room-code-box">
+          <div>
+            <div style="font-size:0.7rem;color:var(--muted);text-transform:uppercase;">Room Code</div>
+            <div class="room-code-val" id="hostRoomCode">----</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button id="btnCopyCode">Copy Code</button>
+            <button id="btnCopyLink" class="btn-blue">Copy Invite Link</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: JOIN -->
+    <div class="tab-pane" id="tabJoin">
+      <div class="setting-row">
+        <label for="inpJoinCode">Enter Friend's Room Code</label>
+        <input type="text" id="inpJoinCode" maxlength="24" placeholder="e.g. WILD-4821" style="text-transform:uppercase;letter-spacing:0.08em;font-weight:700;">
+      </div>
+      <button id="btnJoinRoom" class="btn-primary">Join Room</button>
+    </div>
+
+    <!-- TAB 3: MANUAL WEBRTC FALLBACK -->
+    <div class="tab-pane" id="tabManual">
+      <p>Works even if signaling servers are blocked. Exchange Offer &amp; Answer codes via any chat app.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <button id="btnManualOffer" class="btn-primary">1. Host: Create Invite Code</button>
+        <button id="btnManualAnswer" class="btn-blue">2. Friend: Paste Invite → Create Reply</button>
+      </div>
+      <div class="setting-row">
+        <label for="txtManualOut">Your Code to Send (Copy this to your friend)</label>
+        <textarea id="txtManualOut" readonly placeholder="Generated invite or reply code will appear here..."></textarea>
+        <div style="display:flex;justify-content:flex-end;margin-top:4px;">
+          <button id="btnCopyManualOut">Copy Code</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <label for="txtManualIn">Paste Friend's Code Here</label>
+        <textarea id="txtManualIn" placeholder="Paste invite code (if joining) or reply code (if hosting)..."></textarea>
+      </div>
+      <button id="btnManualAccept" class="btn-amber">Connect Using Pasted Code</button>
+    </div>
+
+    <div class="lobby-status" id="lobbyStatus">Ready. Enter your name and host or join a room.</div>
+
+    <div class="modal-actions">
+      <button id="btnDisconnect" class="btn-danger" style="display:none;">Disconnect</button>
+      <button id="btnCloseLobby">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ACTIVITY LOG OVERLAY -->
+<div class="modal-backdrop" id="logModal">
+  <div class="modal">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+      <h2 style="margin:0;">Table Activity Log</h2>
+      <button id="btnCloseLog" class="btn-primary">Close</button>
+    </div>
+    <div class="log-list" id="logList"></div>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-backdrop" id="settingsModal">
+  <div class="modal">
+    <h2>Wildlands 2P Rules &amp; New Game</h2>
+    <p id="settingsNote">Host controls the match rules. Starting a new game deals immediately for both players.</p>
+
+    <div class="setting-row">
+      <label for="optCenterMode">Center Table Rule</label>
+      <select id="optCenterMode">
+        <option value="1disc" selected>1-Card Playable Discard Pile (Single Discard — ♠/♣/♥/★ playable!)</option>
+        <option value="2disc">2-Card Playable Discard Pile (Discard A &amp; B — ♠/♣/♥/★ playable!)</option>
+        <option value="2disc_all">2-Card Playable Discard Pile — Allow Picking Up ♦ Storms Too</option>
+      </select>
+    </div>
+
+    <div class="setting-row">
+      <label for="optSetRule">Valid 3-Card Set Rule (♠ Foundations, ♣ Resources, ♥ Consumers — Always Active)</label>
+      <select id="optSetRule" disabled>
+        <option value="wildlands_pm1" selected>Wildlands ±1 Ecosystem — ♠ within ±1 of ♣ and ♣ within ±1 of ♥</option>
+      </select>
+    </div>
+
+    <div class="setting-row">
+      <label for="optDRule">Diamond (♦) Disturbance Rule</label>
+      <select id="optDRule">
+        <option value="any" selected>Any ♦ discards ANY 1 opponent card on the table</option>
+        <option value="pm1">Wildlands ±1 Rank Only — ♦ of rank n breaks opponent cards of rank n−1, n, or n+1</option>
+      </select>
+    </div>
+
+    <div class="setting-row">
+      <label for="optJokerMode">Wildlands Wild Card Mode ("Play As Any Card")</label>
+      <select id="optJokerMode">
+        <option value="symmetric" selected>1 Wildlands Wild Each (Symmetric — 52-card deck, 0 Wild draw RNG, True Wild!)</option>
+        <option value="deck_true_wild">2 Wildlands Wilds in Deck (54 cards — 2 True Wilds shuffled in; play as ANY card!)</option>
+        <option value="none">Pure 52 Only (0 Wilds / 52 cards)</option>
+      </select>
+    </div>
+
+    <div class="setting-row">
+      <label for="optWinMode">Victory Condition</label>
+      <select id="optWinMode">
+        <option value="2_lock" selected>First to 2 Complete Sets (Classic 2-Set Match)</option>
+        <option value="1_instant">1 Complete Set — Instant Win (Quick Sprint)</option>
+        <option value="1_survive">1 Complete Set — Survive 1 Opponent Turn</option>
+      </select>
+    </div>
+
+    <div class="setting-row">
+      <label for="optHandLimit">Hand Limit</label>
+      <select id="optHandLimit">
+        <option value="3" selected>3 Cards</option>
+        <option value="4">4 Cards</option>
+      </select>
+    </div>
+
+    <div class="setting-row">
+      <label for="optFirst">Who Goes First?</label>
+      <select id="optFirst">
+        <option value="0" selected>Host goes first</option>
+        <option value="1">Friend (Guest) goes first</option>
+      </select>
+    </div>
+
+    <div class="setting-row">
+      <label for="optTurn1Nerf">Turn 1 Draw Rule</label>
+      <select id="optTurn1Nerf">
+        <option value="2" selected>Always Draw 2 (including Turn 1)</option>
+        <option value="1">1st Player Balance — Draw 1 on Turn 1, then Draw 2 every turn after</option>
+      </select>
+    </div>
+
+    <div class="setting-row">
+      <label for="optPlayMode">Plays Per Turn</label>
+      <select id="optPlayMode">
+        <option value="one">1 Card per Turn (+1 Play on first ♦)</option>
+        <option value="per_suit" selected>Up to 1 per Suit (♠ ♣ ♥ ♦) — Must play ≥ 1</option>
+      </select>
+    </div>
+
+    <div class="modal-actions">
+      <button id="btnCloseSettings">Cancel</button>
+      <button id="btnStartNew" class="btn-primary">Deal New Game</button>
+    </div>
+  </div>
+</div>
+
+<!-- HOW TO PLAY MODAL -->
+<div class="modal-backdrop" id="rulesModal">
+  <div class="modal">
+    <h2>How to Play — 2P Network Edition</h2>
+    <ul class="rules-list">
+      <li><strong>Connect &amp; Play:</strong> One player creates a Room in the <strong>Network Lobby</strong> and shares the Room Code or Invite Link. The Host deals and runs the authoritative deck; each player only sees their own hand.</li>
+      <li><strong>Deck + Playable Discard Pile:</strong>
+        <ul>
+          <li>In <strong>Draw Phase</strong>, draw 2 cards from the <strong>Draw Deck</strong> and/or take the top <code>♠/♣/♥/★</code> card off the <strong>Discard Pile</strong>.</li>
+          <li>In <strong>Play Phase</strong>, play a card from your <strong>Hand / Wildlands Wild</strong> — or click the <strong>Discard Pile</strong> directly to play that card straight onto your board!</li>
+          <li><em>Anti-loop rule:</em> Played <code>♦</code> Disturbances and knocked-off cards go to <strong>Spent Storms</strong> (reshuffled when the Deck runs out).</li>
+        </ul>
+      </li>
+      <li><strong>Wildlands ±1 Ecosystem Sets &amp; Unlocked Slots:</strong> Complete a 3-card set (<code>♠ Foundation</code>, <code>♣ Resource</code>, <code>♥ Consumer</code>) where <code>♠</code> is within <code>±1</code> of <code>♣</code> and <code>♣</code> is within <code>±1</code> of <code>♥</code>. Play any <code>♠/♣/♥</code> into its slot — empty or <strong>right on top of an old card</strong>.</li>
+      <li><strong>Diamonds (♦) &amp; Wildlands Wild (★):</strong> Play <code>♦</code> to discard an opponent's played card (or Refresh to Draw 2). Play your <strong>Wildlands Wild</strong> as <em>ANY</em> card!</li>
+    </ul>
+    <div class="modal-actions">
+      <button id="btnCloseRules" class="btn-primary">Got It</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const BASE_CATALOG = [{"id": "2D", "rank": 2, "rankLabel": "2", "suit": "D", "name": "Climate Shift", "sub": "Ecosystem reset", "img": "assets/svg/disturbances_mega_drought.svg", "fact": "Climate shifts can change temperature and rainfall patterns, altering when plants grow, flower, and produce seeds. Even small changes can affect water availability and seasonal events.", "ability": "Changes in climate can shift the conditions an ecosystem can support. Prolonged heat or changing rainfall can stress plants, reduce water supplies, and alter where species can survive."}, {"id": "2S", "rank": 2, "rankLabel": "2", "suit": "S", "name": "Sonoran Desert Scrub", "sub": "", "img": "assets/svg/foundations_sonoran_desert_scrub.svg", "fact": "Sonoran Desert Scrub mixes cacti, trees, shrubs, and flowers. Plants use different strategies to survive cycles of rain and drought. Some store water, while others rely on deep or shallow roots.", "ability": "This community provides living space and resources for desert wildlife. Plants offer food, cover, nesting sites, and shelter across the landscape."}, {"id": "2C", "rank": 2, "rankLabel": "2", "suit": "C", "name": "Desert Grass", "sub": "plant biomass", "img": "assets/svg/biomass_desert_grass.svg", "fact": "Native grasses occur across Tonto's semidesert grasslands and other plant communities. Their growth varies with rainfall, soil, elevation, and season. Grasses help stabilize soil and provide food for many desert animals.", "ability": "Grass leaves and seeds provide food for herbivores, birds, and rodents. Roots help hold soil in place and can reduce erosion from wind and water."}, {"id": "2H", "rank": 2, "rankLabel": "2", "suit": "H", "name": "Kangaroo Rat", "sub": "", "img": "assets/svg/consumers_kangaroo_rat.svg", "fact": "They can survive without drinking water. Moisture from the seeds they eat provides what they need, while their kidneys conserve water by producing highly concentrated urine.", "ability": "Their powerful hind legs let them leap several feet in a single bound. Their long tails act like rudders, helping them change direction in midair while escaping predators."}, {"id": "3D", "rank": 3, "rankLabel": "3", "suit": "D", "name": "Flash flood", "sub": "Ecosystem reset", "img": "assets/svg/disturbances_flash_flood.svg", "fact": "Tonto Basin receives rain in two main seasons, but intense summer thunderstorms can drop large amounts of water in a short time. Dry desert ground can quickly become flooded.", "ability": "Flash floods can rapidly move water, rocks, soil, and debris through normally dry washes. They can rearrange drainages and create temporary floodplains."}, {"id": "3S", "rank": 3, "rankLabel": "3", "suit": "S", "name": "Semidesert Grassland", "sub": "", "img": "assets/svg/foundations_semidesert_grassland.svg", "fact": "Open grasslands occur higher on the slopes where desert vegetation gives way to grasses. They can include saguaro, cholla, sotol, agave, globemallow, snakeweed, jojoba, and many native grasses.", "ability": "The open vegetation provides space for foraging animals and supports grasses, wildflowers, shrubs, and desert wildlife."}, {"id": "3C", "rank": 3, "rankLabel": "3", "suit": "C", "name": "Bermuda Grass", "sub": "plant biomass", "img": "assets/svg/biomass_bermuda_grass.svg", "fact": "Bermuda grass is a warm-season perennial that spreads by aboveground stolons and underground rhizomes. In Arizona it grows especially well where moisture collects, including stream banks and disturbed areas.", "ability": "It can spread rapidly from stems and rhizomes that root where they grow. It can provide forage where moisture allows dense growth."}, {"id": "3H", "rank": 3, "rankLabel": "3", "suit": "H", "name": "Cottontail", "sub": "Sylvilagus audubonii", "img": "assets/svg/consumers_desert_cottontail.svg", "fact": "Most of their water comes from the plants they eat, and they rarely drink free water. They can eat grasses, weeds, twigs, and even cactus when other foods are scarce.", "ability": "They can produce several litters each year. Young are born helpless but develop quickly, becoming independent at about three weeks old."}, {"id": "4D", "rank": 4, "rankLabel": "4", "suit": "D", "name": "Monsoon", "sub": "Ecosystem refresh", "img": "assets/svg/disturbances_monsoon_storm.svg", "fact": "The Arizona monsoon is part of a seasonal shift in wind patterns that brings moisture into the Southwest. In the Tonto Basin, monsoon storms provide a major portion of annual rainfall.", "ability": "Monsoon thunderstorms can produce intense rainfall, lightning, strong winds, and flash flooding. Their rainfall can rapidly transform dry desert washes into waterways."}, {"id": "4S", "rank": 4, "rankLabel": "4", "suit": "S", "name": "Mesquite Bosque", "sub": "", "img": "assets/svg/foundations_mesquite_bosque.svg", "fact": "Mesquite bosques are small woodlands that reach their greatest development near rivers or where deep roots can reach groundwater. They support many insects, birds, and mammals.", "ability": "Deep roots help mesquite survive dry conditions. Their flowers provide nectar and pollen, while their pods feed many animals."}, {"id": "4C", "rank": 4, "rankLabel": "4", "suit": "C", "name": "Mesquite Beans", "sub": "plant biomass", "img": "assets/svg/biomass_mesquite_beans.svg", "fact": "Velvet mesquite produces long seedpods after flowering. The beans inside are a major food resource for desert wildlife. Mesquite beans were also an important traditional food, and the seeds contain about 35 percent protein.", "ability": "Pods provide food for mammals and other animals when they are available. The tree's flowers also provide nectar and pollen for insects."}, {"id": "4H", "rank": 4, "rankLabel": "4", "suit": "H", "name": "Jackrabbit", "sub": "", "img": "assets/svg/consumers_black_tailed_jackrabbit.svg", "fact": "They live in open areas with little cover and may travel several miles at night to find food before returning to their home range during the day.", "ability": "They can reach speeds of up to 35 miles per hour and use powerful leaps, speed, and excellent hearing to escape predators."}, {"id": "5D", "rank": 5, "rankLabel": "5", "suit": "D", "name": "Landslide", "sub": "Ecosystem reset", "img": "assets/svg/disturbances_landslide.svg", "fact": "Landslides occur when rock, soil, or debris moves downhill. In Arizona, intense rainfall can trigger slope failures and debris flows, especially on steep terrain.", "ability": "A debris flow can race downhill at more than 35 miles per hour, carrying mud, rocks, trees, and other large objects with enormous force."}, {"id": "5S", "rank": 5, "rankLabel": "5", "suit": "S", "name": "Interior Chaparral", "sub": "", "img": "assets/svg/foundations_interior_chaparral.svg", "fact": "Interior chaparral is dominated by woody evergreen shrubs on mountain foothills and lower slopes. Mountain mahogany, manzanita, ceanothus, and cliffrose are common plants.", "ability": "Dense shrubs provide cover and nesting places while their roots help hold soil on slopes."}, {"id": "5C", "rank": 5, "rankLabel": "5", "suit": "C", "name": "Prickly pear", "sub": "plant biomass", "img": "assets/svg/biomass_prickly_pear_tuna.svg", "fact": "Prickly pear pads are modified branches that store water and perform photosynthesis. Flowers develop into red or purple fruits called tunas. Both pads and fruit can provide food and moisture in the desert. The fruit ripens during the warmer season.", "ability": "Fleshy pads store water for the plant and continue photosynthesis. Fruit provides moisture and energy to animals when other food is scarce."}, {"id": "5H", "rank": 5, "rankLabel": "5", "suit": "H", "name": "Javelina", "sub": "", "img": "assets/svg/consumers_javelina.svg", "fact": "They look like pigs, but they are not pigs or wild boars. They belong to a different family and are smaller, with different teeth and no large tusks.", "ability": "They live in family groups of three to twenty animals. Each herd has its own scent from musk secretions, helping members recognize one another."}, {"id": "6D", "rank": 6, "rankLabel": "6", "suit": "D", "name": "Wild Fires", "sub": "Ecosystem reset", "img": "assets/svg/disturbances_brush_fire.svg", "fact": "The Sonoran Desert did not evolve with frequent large wildfires. Native cacti, shrubs, and trees can be vulnerable when fires burn through desert vegetation.", "ability": "Fire can rapidly consume dry vegetation and spread across a landscape. Repeated fires can favor nonnative grasses that grow quickly and provide more continuous fuel."}, {"id": "6S", "rank": 6, "rankLabel": "6", "suit": "S", "name": "Riparian Deciduous Forest", "sub": "", "img": "assets/svg/foundations_riparian_deciduous_forest.svg", "fact": "A small riparian forest survives where permanent water is available in Cave Canyon. Netleaf hackberry, Arizona sycamore, ash, and walnut grow there, creating a leafy desert oasis.", "ability": "Permanent water supports tall trees, shade-loving plants, and animals that could not survive in the surrounding dry desert."}, {"id": "6C", "rank": 6, "rankLabel": "6", "suit": "C", "name": "Jojoba Nut", "sub": "plant biomass", "img": "assets/svg/biomass_jojoba_nut.svg", "fact": "Jojoba is a drought-resistant evergreen shrub found in Sonoran Desert scrub. Its nuts are eaten by ground squirrels, mice, rabbits, birds, and other mammals. Jojoba foliage also provides forage for mule deer, especially in fall and winter.", "ability": "Nuts provide concentrated food for rodents, birds, rabbits, and mammals. Evergreen foliage remains available as forage through dry periods."}, {"id": "6H", "rank": 6, "rankLabel": "6", "suit": "H", "name": "Ground Squirrel", "sub": "", "img": "assets/svg/consumers_round_tailed_ground_squirrel.svg", "fact": "They prefer flat, open desert with sandy soil, where they dig burrows. They are abundant in desert regions and live in colonies similar to prairie dogs.", "ability": "When summer days become too hot and vegetation dries out, they enter a resting state called aestivation and sleep through the hottest part of summer."}, {"id": "7D", "rank": 7, "rankLabel": "7", "suit": "D", "name": "Drought", "sub": "Ecosystem reset", "img": "assets/svg/disturbances_mega_drought.svg", "fact": "Tonto Basin has experienced severe droughts throughout its history. A prolonged drought in the past reduced available resources and contributed to major changes in how people lived in the basin.", "ability": "Drought reduces available water and can stress plants and animals. When drought persists, vegetation may die back and water-dependent resources can become scarce."}, {"id": "7S", "rank": 7, "rankLabel": "7", "suit": "S", "name": "Open Desert Wash Systems", "sub": "Arroyo Networks", "img": "assets/svg/foundations_desert_wash.svg", "fact": "Desert washes are normally dry channels that can carry water during storms. They are important pathways through the desert and can support more vegetation where water collects or passes through.", "ability": "Stormwater can rapidly move through washes, carrying water, soil, rocks, and organic debris while reshaping the channel."}, {"id": "7C", "rank": 7, "rankLabel": "7", "suit": "C", "name": "Insects", "sub": "Insect Biomass", "img": "assets/svg/biomass_insects.svg", "fact": "Insects are among the most diverse animals in the Sonoran Desert. Tonto National Monument documented more than 340 terrestrial invertebrate species in one survey, with insects and arachnids forming a major part.", "ability": "Insects pollinate plants and transfer pollen between flowers. They also provide food for reptiles, birds, mammals, and other animals."}, {"id": "7H", "rank": 7, "rankLabel": "7", "suit": "H", "name": "Striped Skunk", "sub": "", "img": "assets/svg/consumers_skunk.svg", "fact": "They are nocturnal and eat seeds, roots, berries, and small mammals. They are one of the most widespread and common mammals in North America.", "ability": "They can spray a strong-smelling defensive fluid up to about 12 feet. They usually have enough fluid for five or six separate volleys."}, {"id": "8D", "rank": 8, "rankLabel": "8", "suit": "D", "name": "Population Boom", "sub": "Ecosystem reset", "img": "assets/svg/disturbances_population_boom.svg", "fact": "When conditions are favorable, animal populations can increase quickly. More food, water, shelter, or fewer predators can allow a population to grow beyond its usual level.", "ability": "A rapidly growing population can consume available food and water faster than those resources are replaced. Competition can increase as resources become scarce."}, {"id": "8S", "rank": 8, "rankLabel": "8", "suit": "S", "name": "Desert Slope", "sub": "", "img": "assets/svg/foundations_desert_slope.svg", "fact": "North- and south-facing slopes can have very different plant communities because they receive different amounts of sunlight. These differences create local microclimates across the same mountain.", "ability": "Slope direction changes sunlight and moisture, helping determine which plants can grow and where animals can find suitable conditions."}, {"id": "8C", "rank": 8, "rankLabel": "8", "suit": "C", "name": "Bird eggs", "sub": "fowl Biomass", "img": "assets/svg/biomass_bird_eggs.svg", "fact": "Bird eggs contain the nutrients needed for an embryo to develop before hatching. At Tonto, eggs are part of the food web and are eaten by predators including Gila monsters and snakes. Nesting birds can therefore become food before hatching.", "ability": "Eggs store nutrients that support embryonic growth until hatching. They can also transfer energy through the food web when predators eat them."}, {"id": "8H", "rank": 8, "rankLabel": "8", "suit": "H", "name": "Gila monster", "sub": "", "img": "assets/svg/consumers_gila_monster.svg", "fact": "They are the largest lizard native to the United States and one of only a few venomous lizards in the world. They spend most of their time underground.", "ability": "They store fat in their tails, allowing them to survive for an entire year on only three to four meals."}, {"id": "9D", "rank": 9, "rankLabel": "9", "suit": "D", "name": "Desert Rain", "sub": "Ecosystem refresh", "img": "assets/svg/disturbances_desert_rainfall.svg", "fact": "The Tonto Basin receives most of its precipitation during winter and the summer monsoon. Rainfall is highly variable, and some storms produce only brief, intense bursts.", "ability": "Rain can rapidly wet dry desert soil and washes. When enough rain falls, dormant seeds can germinate and temporary pools and flowing water can appear."}, {"id": "9S", "rank": 9, "rankLabel": "9", "suit": "S", "name": "Roosevelt Lake Dam", "sub": "Reservoir", "img": "assets/svg/foundations_roosevelt_lake_dam.svg", "fact": "Roosevelt Dam was completed in 1911 and created Lake Roosevelt. The reservoir can hold more than 1.6 million acre-feet of water. Changing water levels continually reshape riparian vegetation around the lake.", "ability": "The reservoir stores water and controls river flow. Its changing water levels create and remove riparian habitat, while providing aquatic and shoreline environments for wildlife."}, {"id": "9C", "rank": 9, "rankLabel": "9", "suit": "C", "name": "Lizards", "sub": "Reptile biomass", "img": "assets/svg/biomass_lizards.svg", "fact": "Reptiles are an important part of the Sonoran Desert food web. Tonto National Monument has at least 32 reptile species. Lizards and snakes help control insect and rodent populations, while reptiles also become food for birds and mammals.", "ability": "Reptile biomass transfers energy from insects and rodents to larger predators. Lizards and snakes can help regulate populations of their prey."}, {"id": "9H", "rank": 9, "rankLabel": "9", "suit": "H", "name": "Ringtail", "sub": "", "img": "assets/svg/consumers_ringtail.svg", "fact": "Their long tail has 14 to 16 black and white rings. They are nocturnal and spend the day resting in caves, crevices, and hollow trees.", "ability": "They can rotate their hind feet 180 degrees, allowing them to climb down steep rocks, cliffs, and tree trunks headfirst."}, {"id": "10D", "rank": 10, "rankLabel": "10", "suit": "D", "name": "Floral Blooms", "sub": "", "img": "assets/svg/disturbances_bloom.svg", "fact": "Good wildflower years depend on the right combination of rain and temperature. Some desert seeds can remain dormant for a decade or more while waiting for suitable conditions.", "ability": "A favorable season can trigger widespread flowering across the desert. Flowers provide food for insects and other animals, while seeds can later be spread by wind, water, and animals."}, {"id": "10S", "rank": 10, "rankLabel": "10", "suit": "S", "name": "Mountain Crags", "sub": "Montane Apex Wilderness", "img": "assets/svg/foundations_mountain_crags.svg", "fact": "The Tonto Basin is surrounded by rugged mountains, including the Mazatzal, Sierra Ancha, Superstition Mountains, and Mogollon Rim. Elevation creates strong changes in climate and vegetation.", "ability": "Higher elevations can provide cooler and wetter conditions than the desert basin below, allowing different plant communities and wildlife to occur."}, {"id": "10C", "rank": 10, "rankLabel": "10", "suit": "C", "name": "Desert Mice", "sub": "Mammal Biomass", "img": "assets/svg/biomass_peromyscus.svg", "fact": "Peromyscus is a genus of small mice found in desert environments. Species in this group eat seeds, fruits, vegetation, and sometimes insects. They are prey for larger animals and help move energy through food webs.", "ability": "These mice convert seeds and other plant foods into animal biomass. Their bodies provide food for snakes, raptors, foxes, and other predators."}, {"id": "10H", "rank": 10, "rankLabel": "10", "suit": "H", "name": "Roadrunner", "sub": "", "img": "assets/svg/consumers_roadrunner.svg", "fact": "They are built for life on the ground, with long legs and a long tail that helps them balance while running. They can reach speeds of about 20 miles per hour.", "ability": "They can catch and kill young rattlesnakes\ndespite having no immunity to the venom.\nThey use their speed and agility to avoid\nthe snake's strikes before grabbing it."}, {"id": "JD", "rank": 11, "rankLabel": "J", "suit": "D", "name": "Morning Frost", "sub": "Ecosystem refresh", "img": "assets/svg/disturbances_morning_frost.svg", "fact": "Cold temperatures can limit where some Sonoran Desert plants grow. Saguaro, for example, are restricted by elevation and freezing temperatures and are more common on warmer south-facing slopes.", "ability": "Frost can damage plants that are not adapted to freezing temperatures. A cold microclimate can prevent warm-desert species from growing."}, {"id": "JS", "rank": 11, "rankLabel": "J", "suit": "S", "name": "Rocky Canyons", "sub": "Chaparral Transition Zone", "img": "assets/svg/foundations_rocky_canyon.svg", "fact": "Canyons provide shelter from extreme heat and create cooler microclimates. Their rocks formed from ancient sediments and have been shaped by erosion over very long periods.", "ability": "Steep cliffs and caves provide shelter, while canyon walls create shaded areas where plants and animals can avoid the hottest conditions."}, {"id": "JC", "rank": 11, "rankLabel": "J", "suit": "C", "name": "Seed Mice", "sub": "Mammal Biomass", "img": "assets/svg/biomass_heteromyidae.svg", "fact": "Heteromyidae includes pocket mice, kangaroo rats, and related rodents. Many species eat seeds and store food in burrows or caches. Their activity can move seeds through desert habitats and make them available to other animals.", "ability": "They harvest and transport seeds through desert environments. Cached seeds can be moved away from parent plants and later become food."}, {"id": "JH", "rank": 11, "rankLabel": "J", "suit": "H", "name": "Gray Fox", "sub": "Urocyon cinereoargenteus", "img": "assets/svg/consumers_gray_fox.svg", "fact": "They are smaller than coyotes and eat rodents, birds, eggs, fruit, and nuts. Their gray coat has reddish fur around the ears, neck, legs, and underside.", "ability": "They are the only canid known to climb trees. Their strong, hooked claws help them climb trunks to escape danger or reach fruit."}, {"id": "QD", "rank": 12, "rankLabel": "Q", "suit": "D", "name": "Dust Devil", "sub": "Ecosystem refresh", "img": "assets/svg/disturbances_dust_devil.svg", "fact": "Dust devils are small rotating columns of air that form when strong surface heating makes warm air rise. They are not associated with thunderstorms.", "ability": "Dust devils can lift and carry loose dust and debris. In Arizona, some have produced winds strong enough to break branches and cause minor to moderate damage."}, {"id": "QS", "rank": 12, "rankLabel": "Q", "suit": "S", "name": "Saguaro Cactus Forest", "sub": "Low Desert Basins", "img": "assets/svg/foundations_saguaro.svg", "fact": "Saguaro forests are found only in the Sonoran Desert. Their range is limited by elevation and winter freezing temperatures, so they grow more commonly on warm, sun-facing slopes.", "ability": "Saguaros provide food, nesting cavities, and hunting platforms for many animals. Birds excavate cavities that other animals later use."}, {"id": "QC", "rank": 12, "rankLabel": "Q", "suit": "C", "name": "Ground Squirrels", "sub": "Mammal Biomass", "img": "assets/svg/biomass_ground_squirrel.svg", "fact": "Ground squirrels eat seeds, vegetation, insects, and other available foods. Several species occur in the Tonto region. They can be important prey for larger predators while also consuming plant material and invertebrates.", "ability": "They convert plant and animal foods into living animal biomass. They also transfer energy to predators that feed on them."}, {"id": "QH", "rank": 12, "rankLabel": "Q", "suit": "H", "name": "Bobcat", "sub": "Lynx rufus", "img": "assets/svg/consumers_bobcat.svg", "fact": "They are the only wild cats in Arizona with naturally short tails. They are common across the state but are seldom seen because they are mostly nocturnal.", "ability": "They hunt by stealth, often hiding beside a game trail and waiting for prey to approach. They can also climb trees and leap onto prey from above."}, {"id": "KD", "rank": 13, "rankLabel": "K", "suit": "D", "name": "Dust Storm", "sub": "Ecosystem refresh", "img": "assets/svg/disturbances_dust_storm.svg", "fact": "Arizona dust storms are especially common during the summer monsoon season. Strong outflow winds from thunderstorms can lift loose soil and create walls of dust.", "ability": "Dust storms can reduce visibility to near zero and produce strong winds. The moving dust can travel across large areas, making roads and outdoor conditions hazardous."}, {"id": "KS", "rank": 13, "rankLabel": "K", "suit": "S", "name": "Desert Riparian Scrub", "sub": "", "img": "assets/svg/foundations_desert_riparian_scrub.svg", "fact": "Riparian scrub grows in canyon bottoms and washes where water passes through or collects. It can support mesquite, jojoba, and cat-claw acacia in an otherwise dry landscape.", "ability": "Stored or flowing water allows larger plants to grow and creates cooler, shaded places used by wildlife."}, {"id": "KC", "rank": 13, "rankLabel": "K", "suit": "C", "name": "Leporidae", "sub": "Mammal Biomass", "img": "assets/svg/biomass_leporidae.svg", "fact": "Leporidae is the family containing rabbits and hares. Tonto's cottontails and jackrabbits feed mainly on green vegetation. They are common herbivores and important prey for predators in the Sonoran Desert.", "ability": "They convert green vegetation into animal biomass available to predators. Their grazing transfers plant energy through the desert food web."}, {"id": "KH", "rank": 13, "rankLabel": "K", "suit": "H", "name": "Coyote", "sub": "Canis latrans", "img": "assets/svg/consumers_desert_coyote.svg", "fact": "They can live in almost any habitat, from cactus forests to cities. Their diet is equally varied, including mammals, birds, fruit, carrion, and even saguaro fruit.", "ability": "They are excellent runners and can reach about 40 miles per hour. They can also leap up to 14 feet in a single bound."}, {"id": "AD", "rank": 14, "rankLabel": "A", "suit": "D", "name": "Arundo Invasion", "sub": "Ecosystem reset", "img": "assets/svg/disturbances_arundo_donax_reeds.svg", "fact": "Giant reed is a nonnative invasive plant found along the Verde and Lower Salt Rivers. Dense stands can crowd riverbanks and alter habitat used by native plants.", "ability": "Giant reed can spread from pieces of its stems and rhizomes. Floodwaters can carry these pieces downstream, helping new stands become established."}, {"id": "AS", "rank": 14, "rankLabel": "A", "suit": "S", "name": "Diversion Dam", "sub": "Riparian corridor", "img": "assets/svg/foundations_diversion_dam.svg", "fact": "Riparian corridors form where water meets the surrounding land. They support more plant and animal biomass than most upland areas and provide water, food, shelter, and travel routes for wildlife.", "ability": "The diversion dam alters the flow and availability of water. This creates a managed aquatic and riparian setting that can support wildlife."}, {"id": "AC", "rank": 14, "rankLabel": "A", "suit": "C", "name": "Ground Birds", "sub": "fowl Biomass", "img": "assets/svg/biomass_gambels_quail.svg", "fact": "Ground-feeding birds are common across the desert. Gambel's quail feed on seeds, leaves, and insects. In fall, large coveys can gather to feed on seeds, especially those produced by grasses.", "ability": "They convert seeds, leaves, and insects into animal biomass. Their feeding also moves plant energy into the animal food web."}, {"id": "AH", "rank": 14, "rankLabel": "A", "suit": "H", "name": "Desert Bald Eagle", "sub": "", "img": "assets/svg/consumers_bald_eagle.svg", "fact": "They are found near lakes and rivers in Arizona, where they feed mainly on fish and waterfowl. They also eat carrion when it is available.", "ability": "They can spot prey from high above and use powerful talons to catch it. They are also capable of carrying prey while flying."}];
+
+const WILD_GOLD_SVG = `data:image/svg+xml;utf8,` + encodeURIComponent(`
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 140">
+  <defs>
+    <linearGradient id="wg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#192a2e"/><stop offset="55%" stop-color="#2c4a47"/><stop offset="100%" stop-color="#b8732e"/></linearGradient>
+    <radialGradient id="wm1" cx="50%" cy="46%" r="48%"><stop offset="0%" stop-color="#ffe7a3" stop-opacity="0.9"/><stop offset="65%" stop-color="#e89a45" stop-opacity="0.3"/><stop offset="100%" stop-color="#192a2e" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="220" height="140" fill="url(#wg1)"/>
+  <circle cx="110" cy="64" r="52" fill="url(#wm1)"/>
+  <path d="M0 108 L40 82 L78 98 L115 72 L158 96 L192 80 L220 100 L220 140 L0 140 Z" fill="#101a1c"/>
+  <circle cx="110" cy="60" r="24" fill="none" stroke="#ffe5a3" stroke-width="1.6" opacity="0.7"/>
+  <polygon points="110,32 117,53 138,60 117,67 110,88 103,67 82,60 103,53" fill="#ffe5a3" stroke="#7a4616" stroke-width="1.5"/>
+  <text x="110" y="126" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="11" font-weight="800" fill="#ffe5a3" letter-spacing="1.2">WILDLANDS WILD</text>
+</svg>`);
+
+const WILD_SAGE_SVG = `data:image/svg+xml;utf8,` + encodeURIComponent(`
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 140">
+  <defs>
+    <linearGradient id="wg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#13262f"/><stop offset="55%" stop-color="#255459"/><stop offset="100%" stop-color="#4e8f75"/></linearGradient>
+    <radialGradient id="wm2" cx="50%" cy="46%" r="48%"><stop offset="0%" stop-color="#d8fff0" stop-opacity="0.88"/><stop offset="65%" stop-color="#5ca689" stop-opacity="0.3"/><stop offset="100%" stop-color="#13262f" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="220" height="140" fill="url(#wg2)"/>
+  <circle cx="110" cy="64" r="52" fill="url(#wm2)"/>
+  <path d="M0 110 L44 86 L86 102 L128 76 L172 98 L220 82 L220 140 L0 140 Z" fill="#0d1b20"/>
+  <circle cx="110" cy="60" r="24" fill="none" stroke="#c8f7e4" stroke-width="1.6" opacity="0.7"/>
+  <polygon points="110,32 117,53 138,60 117,67 110,88 103,67 82,60 103,53" fill="#ffe5a3" stroke="#1e4238" stroke-width="1.5"/>
+  <text x="110" y="126" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="11" font-weight="800" fill="#c8f7e4" letter-spacing="1.2">WILDLANDS WILD</text>
+</svg>`);
+
+const JOKER_DEFS = {
+  J1: {
+    id: "J1", rank: 0, rankLabel: "★", suit: "J",
+    name: "Wildlands Wild",
+    sub: "Tonto Basin · True Wild Card",
+    img: WILD_GOLD_SVG,
+    fact: "True Wild card — represents any Foundation (♠), Resource (♣), Consumer (♥), or Disturbance (♦) in the Tonto Basin deck.",
+    ability: "TRUE WILD: Play as ANY card! Drop into any of your 3 Ecosystem slots (even on top of an old card), OR play as a Wild Disturbance to discard any opponent card on the table, OR Refresh (Draw 2)."
+  },
+  J2: {
+    id: "J2", rank: 0, rankLabel: "★", suit: "J",
+    name: "Wildlands Wild",
+    sub: "Tonto Basin · True Wild Card",
+    img: WILD_SAGE_SVG,
+    fact: "True Wild card — represents any Foundation (♠), Resource (♣), Consumer (♥), or Disturbance (♦) in the Tonto Basin deck.",
+    ability: "TRUE WILD: Play as ANY card! Drop into any of your 3 Ecosystem slots (even on top of an old card), OR play as a Wild Disturbance to discard any opponent card on the table, OR Refresh (Draw 2)."
+  }
+};
+
+const SUIT_META = {
+  S: {
+    sym: "♠", label: "Foundation", color: "#2f5d62",
+    svg: `<svg class="suit-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2L4.5 11.2c-2.2 2.7-.4 6.6 3.1 6.6 1.5 0 2.7-.7 3.4-1.7-.2 2.2-1 4.1-2.5 5.4h7c-1.5-1.3-2.3-3.2-2.5-5.4.7 1 1.9 1.7 3.4 1.7 3.5 0 5.3-3.9 3.1-6.6L12 2zm0 4.6l4.1 5.1c.9 1.1.1 2.7-1.3 2.7-1.1 0-2-.8-2.3-1.8h-1c-.3 1-1.2 1.8-2.3 1.8-1.4 0-2.2-1.6-1.3-2.7L12 6.6z"/></svg>`
+  },
+  C: {
+    sym: "♣", label: "Resource", color: "#3b7a47",
+    svg: `<svg class="suit-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.5a4.2 4.2 0 0 0-4.2 4.2c0 1.4.7 2.6 1.7 3.4a4.2 4.2 0 0 0-6.5 3.5 4.2 4.2 0 0 0 4.2 4.2c1.4 0 2.6-.7 3.4-1.7-.3 2.1-1.1 4-2.5 5.4h7.8c-1.4-1.4-2.2-3.3-2.5-5.4.8 1 2 1.7 3.4 1.7a4.2 4.2 0 0 0 4.2-4.2 4.2 4.2 0 0 0-6.5-3.5c1-.8 1.7-2 1.7-3.4A4.2 4.2 0 0 0 12 2.5z"/></svg>`
+  },
+  H: {
+    sym: "♥", label: "Consumer", color: "#b54534",
+    svg: `<svg class="suit-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21.3l-1.4-1.3C5.4 15.4 2 12.3 2 8.4 2 5.3 4.4 3 7.4 3c1.8 0 3.5.9 4.6 2.3C13.1 3.9 14.8 3 16.6 3 19.6 3 22 5.3 22 8.4c0 3.9-3.4 7-8.6 11.6L12 21.3z"/></svg>`
+  },
+  D: {
+    sym: "♦", label: "Disturbance", color: "#c46b1a",
+    svg: `<svg class="suit-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.5L21 12l-9 10.5L3 12 12 1.5zm0 4.4L6.8 12 12 18.1 17.2 12 12 5.9zm-1.1 2.6h2.8l-1.6 3h2.2l-3.4 4.5.9-3.2H9.6l1.3-4.3z"/></svg>`
+  },
+  J: {
+    sym: "★", label: "True Wild", color: "#7a3fb5",
+    svg: `<svg class="suit-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 17l-6 3.4 1.3-6.7-5-4.7 6.8-.8L12 2z"/></svg>`
+  }
+};
+const RANK_LABELS = {2:"2",3:"3",4:"4",5:"5",6:"6",7:"7",8:"8",9:"9",10:"10",11:"J",12:"Q",13:"K",14:"A"};
+const SLOT_KEYS = ["S", "C", "H"];
+
+function isJoker(c) { return !!c && c.suit === "J"; }
+function isDisturbance(c) { return !!c && c.suit === "D"; }
+function isEco(c) { return !!c && (c.suit === "S" || c.suit === "C" || c.suit === "H"); }
+function is2DiscMode() { return cfg.centerMode === "2disc" || cfg.centerMode === "2disc_all"; }
+function isDiscardMarketMode() { return is2DiscMode() || cfg.centerMode === "1disc"; }
+function discardPileCount() { return is2DiscMode() ? 2 : 1; }
+function canPickFromDiscard(c) {
+  if (!c) return false;
+  if (cfg.centerMode === "2disc_all") return true;
+  return isEco(c) || isJoker(c);
+}
+
+// === CONFIG & LOCAL UI STATE ===
+let cfg = {
+  centerMode: "1disc",
+  setRule: "wildlands_pm1",
+  dRule: "any",
+  jokerMode: "symmetric",
+  winMode: "2_lock",
+  handLimit: 3,
+  turn1Draw: 2,
+  playMode: "per_suit",
+  firstPlayer: 0,
+  cardStyle: "art",
+  showHints: true,
+  sound: true
+};
+
+const UI = {
+  selSource: null,
+  selectedId: null,
+  flashNotice: null,
+  lastOppMoveSeq: 0
+};
+
+function loadSavedName() {
+  try { return localStorage.getItem("wildlands_mp_name") || "Player"; }
+  catch { return "Player"; }
+}
+function saveName(name) {
+  try { localStorage.setItem("wildlands_mp_name", name); } catch {}
+}
+
+const NET = {
+  role: null,
+  myIdx: 0,
+  status: "disconnected",
+  handshakeDone: false,
+  myName: loadSavedName(),
+  oppName: "Friend",
+  roomCode: "",
+  peer: null,
+  conn: null,
+  pc: null,
+  dc: null
+};
+
+let G = null;
+let V = null;
+
+// === PROCEDURAL WEB AUDIO SFX ===
+const SFX = (() => {
+  let ctx = null;
+  let noiseBuf = null;
+
+  function ensureCtx() {
+    if (!cfg.sound) return null;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!ctx) ctx = new AC();
+      if (ctx.state === "suspended") ctx.resume().catch(() => {});
+      if (!noiseBuf) {
+        const len = Math.floor(ctx.sampleRate * 0.4);
+        noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const data = noiseBuf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      }
+      return ctx;
+    } catch { return null; }
+  }
+
+  function tone(freq, endFreq, dur, type = "sine", vol = 0.1, delay = 0) {
+    const c = ensureCtx();
+    if (!c) return;
+    const t = c.currentTime + delay;
+    const osc = c.createOscillator();
+    const g = c.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    if (endFreq !== freq) osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + Math.min(0.012, dur * 0.25));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(g).connect(c.destination);
+    osc.start(t);
+    osc.stop(t + dur + 0.01);
+  }
+
+  function noise(fStart, fEnd, dur, vol = 0.08, q = 1.8, delay = 0) {
+    const c = ensureCtx();
+    if (!c || !noiseBuf) return;
+    const t = c.currentTime + delay;
+    const src = c.createBufferSource();
+    src.buffer = noiseBuf;
+    const flt = c.createBiquadFilter();
+    flt.type = "bandpass";
+    flt.Q.value = q;
+    flt.frequency.setValueAtTime(fStart, t);
+    flt.frequency.exponentialRampToValueAtTime(Math.max(60, fEnd), t + dur);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + Math.min(0.015, dur * 0.2));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(flt).connect(g).connect(c.destination);
+    src.start(t);
+    src.stop(t + dur + 0.01);
+  }
+
+  return {
+    draw(scale = 1) { noise(900, 2400, 0.075, 0.075 * scale, 1.6); tone(240, 320, 0.045, "triangle", 0.035 * scale, 0.015); },
+    select() { tone(420, 280, 0.035, "triangle", 0.055); },
+    play(scale = 1) { tone(175, 82, 0.08, "sine", 0.12 * scale); noise(1400, 650, 0.045, 0.06 * scale, 1.4); },
+    overwrite() { noise(1100, 1900, 0.05, 0.055, 1.8); tone(195, 90, 0.085, "sine", 0.12, 0.045); noise(1500, 700, 0.04, 0.055, 1.5, 0.045); },
+    discard(scale = 1) { noise(1700, 650, 0.085, 0.07 * scale, 1.5); },
+    disturb(scale = 1) { tone(310, 75, 0.19, "sawtooth", 0.075 * scale); noise(1800, 260, 0.22, 0.11 * scale, 1.1); },
+    refresh() { noise(700, 2800, 0.16, 0.06, 1.2); tone(523.25, 523.25, 0.11, "triangle", 0.055, 0.05); tone(659.25, 659.25, 0.14, "triangle", 0.055, 0.12); },
+    pass() { tone(220, 155, 0.055, "sine", 0.045); },
+    warn() { tone(310, 270, 0.05, "triangle", 0.06); tone(270, 240, 0.06, "triangle", 0.055, 0.07); },
+    shuffle() { if (!ctx || ctx.state !== "running") return; for (let i = 0; i < 4; i++) noise(1100, 2200, 0.04, 0.045, 1.7, i * 0.048); },
+    setComplete() { [587.33, 739.99, 880].forEach((f, i) => tone(f, f, 0.16, "triangle", 0.08, i * 0.085)); },
+    win() { [587.33, 739.99, 880, 1174.66].forEach((f, i) => tone(f, f, 0.24, "triangle", 0.095, i * 0.095)); },
+    lose() { [440, 349.23, 293.66].forEach((f, i) => tone(f, f * 0.96, 0.22, "sine", 0.08, i * 0.13)); },
+    trigger(name) { if (name && typeof this[name] === "function") this[name](); }
+  };
+})();
+
+// === SHARED RULES HELPERS ===
+function suitToSlotIdx(suit) {
+  return suit === "S" ? 0 : (suit === "C" ? 1 : (suit === "H" ? 2 : -1));
+}
+
+function isBoardComplete(slots, setRule) {
+  if (!slots[0] || !slots[1] || !slots[2]) return false;
+  if (slots.some(isDisturbance)) return false;
+  const ecos = slots.map((c, idx) => ({ c, idx })).filter(x => isEco(x.c));
+  const nj = 3 - ecos.length;
+  if (nj >= 2) return true;
+  if (nj === 0) {
+    return Math.abs(slots[0].rank - slots[1].rank) <= 1 && Math.abs(slots[1].rank - slots[2].rank) <= 1;
+  }
+  const byIdx = {};
+  ecos.forEach(x => { byIdx[x.idx] = x.c.rank; });
+  if (0 in byIdx && 1 in byIdx) return Math.abs(byIdx[0] - byIdx[1]) <= 1;
+  if (1 in byIdx && 2 in byIdx) return Math.abs(byIdx[1] - byIdx[2]) <= 1;
+  return Math.abs(byIdx[0] - byIdx[2]) <= 2;
+}
+
+function pairAligned(idxA, cA, idxB, cB) {
+  if (!cA || !cB) return false;
+  if (isJoker(cA) || isJoker(cB)) return true;
+  const lo = Math.min(idxA, idxB), hi = Math.max(idxA, idxB);
+  if ((lo === 0 && hi === 1) || (lo === 1 && hi === 2)) return Math.abs(cA.rank - cB.rank) <= 1;
+  return Math.abs(cA.rank - cB.rank) <= 2;
+}
+
+function boardScore(slots, setRule) {
+  if (isBoardComplete(slots, setRule)) return 30;
+  const filled = slots.map((c, i) => ({ c, i })).filter(x => x.c !== null);
+  if (filled.length === 0) return 0;
+  if (filled.length === 1) return 5;
+  let best = 6;
+  for (let a = 0; a < filled.length; a++) {
+    for (let b = a + 1; b < filled.length; b++) {
+      if (pairAligned(filled[a].i, filled[a].c, filled[b].i, filled[b].c)) {
+        best = Math.max(best, (isJoker(filled[a].c) || isJoker(filled[b].c)) ? 17 : 15);
+      }
+    }
+  }
+  return best;
+}
+
+function validSlotsForCard(card) {
+  if (isJoker(card)) return [0, 1, 2];
+  if (isDisturbance(card)) return [];
+  return [suitToSlotIdx(card.suit)];
+}
+
+function canDisruptTarget(attackCard, targetCard, dRule) {
+  if (!attackCard || !targetCard) return false;
+  if (isJoker(attackCard)) return true;
+  if (!isDisturbance(attackCard)) return false;
+  if (dRule === "any" || isJoker(targetCard)) return true;
+  return Math.abs(attackCard.rank - targetCard.rank) <= 1;
+}
+
+function simulateSlotPlay(slots, idx, card) {
+  const next = slots.slice();
+  next[idx] = card;
+  return next;
+}
+
+function describeBoardNeed(slots, setRule) {
+  if (isBoardComplete(slots, setRule)) return "★ Set Complete! Survive opponent's turn to win!";
+  const filled = slots.map((c, i) => ({ c, i })).filter(x => x.c !== null);
+  if (filled.length === 0) {
+    return "Play any ♠ Foundation, ♣ Resource, or ♥ Consumer (overwrite any slot later!)";
+  }
+  const slotHints = [];
+  for (let idx = 0; idx < 3; idx++) {
+    const reqSuit = SLOT_KEYS[idx];
+    const validRanks = [];
+    for (let r = 2; r <= 14; r++) {
+      if (isBoardComplete(simulateSlotPlay(slots, idx, { suit: reqSuit, rank: r }), setRule)) validRanks.push(RANK_LABELS[r]);
+    }
+    if (validRanks.length > 0) {
+      const action = slots[idx] ? `Replace ${SUIT_META[reqSuit].sym}` : `Play ${SUIT_META[reqSuit].sym}`;
+      slotHints.push(`${action} (${validRanks.join("/")})`);
+    }
+  }
+  if (slotHints.length > 0) return `★ 1 card away! ${slotHints.slice(0, 2).join(" OR ")} (or Wild) to COMPLETE!`;
+  if (filled.length === 1) {
+    const c = filled[0].c;
+    if (isJoker(c)) return "Wild placed — add any 2 compatible Ecosystem cards!";
+    const lo = Math.max(2, c.rank - 1), hi = Math.min(14, c.rank + 1);
+    return `Build near ${c.rankLabel} (${RANK_LABELS[lo]}–${RANK_LABELS[hi]}) — or overwrite any slot anytime!`;
+  }
+  return "Ranks misaligned — play a matching card right ON TOP OF an old card to align!";
+}
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function makeDeckForConfig(c) {
+  const d = BASE_CATALOG.map(x => ({ ...x }));
+  if (c.jokerMode === "deck_true_wild") {
+    d.push({ ...JOKER_DEFS.J1 });
+    d.push({ ...JOKER_DEFS.J2 });
+  }
+  return shuffle(d);
+}
+
+function targetSetsCount(c = cfg) { return c.winMode === "2_lock" ? 2 : 1; }
+function usesSurviveRound(c = cfg) { return c.winMode === "1_survive"; }
+function isPerSuitMode(c = cfg) { return c.playMode === "per_suit"; }
+
+function cardShort(c) {
+  if (!c) return "empty";
+  if (isJoker(c)) return `★ ${c.name}`;
+  return `${c.rankLabel}${SUIT_META[c.suit].sym} ${c.name}`;
+}
+
+// === HOST AUTHORITATIVE GAME ENGINE ===
+function hostStartNewGame() {
+  if (NET.role !== "host") return;
+  const deck = makeDeckForConfig(cfg);
+  const hands = [[], []];
+  for (let i = 0; i < cfg.handLimit; i++) {
+    hands[0].push(deck.pop());
+    hands[1].push(deck.pop());
+  }
+
+  const seedTarget = discardPileCount();
+  const seed = [];
+  const deferred = [];
+  while (seed.length < seedTarget && deck.length > 0) {
+    const c = deck.pop();
+    if (canPickFromDiscard(c)) seed.push(c);
+    else deferred.push(c);
+  }
+  if (deferred.length) { deck.push(...deferred); deck.splice(0, deck.length, ...shuffle(deck)); }
+  const discards = is2DiscMode()
+    ? [seed[0] ? [seed[0]] : [], seed[1] ? [seed[1]] : []]
+    : [seed[0] ? [seed[0]] : []];
+
+  const reserve = cfg.jokerMode === "symmetric"
+    ? [{ ...JOKER_DEFS.J1, id: "JP0" }, { ...JOKER_DEFS.J1, id: "JP1" }]
+    : [null, null];
+
+  const names = [NET.myName || "Host", NET.oppName || "Friend"];
+  const matchId = (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function")
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  G = {
+    matchId,
+    deck, discards,
+    spentStorms: [],
+    nextDiscardPile: 0,
+    lastDiscardedPile: -1,
+    hands, reserve,
+    active: [[null, null, null], [null, null, null]],
+    locked: [[], []],
+    turn: cfg.firstPlayer,
+    round: 1,
+    turnsTaken: 0,
+    phase: "DRAW",
+    drawsLeft: cfg.turn1Draw,
+    usedDisturbThisTurn: false,
+    suitsPlayedThisTurn: [],
+    playsThisTurn: 0,
+    winner: null,
+    breaks: 0,
+    overwrites: 0,
+    refreshes: 0,
+    discardPlays: 0,
+    logs: [],
+    lastMove: { actor: -1, text: `New game dealt! ${names[cfg.firstPlayer]} goes first.`, seq: 1 }
+  };
+
+  hostAddLog(`New game dealt! ${names[cfg.firstPlayer]} goes first (Draw ${cfg.turn1Draw}).`, -1);
+  clearLocalSelection();
+  SFX.shuffle();
+  hostBroadcastState("shuffle");
+}
+
+function hostAddLog(msg, actor) {
+  G.logs.unshift({ msg, actor, round: G ? G.round : 1 });
+  if (G.logs.length > 50) G.logs.pop();
+}
+
+function hostSetLastMove(actor, text) {
+  G.lastMove = { actor, text, seq: (G.lastMove ? G.lastMove.seq : 0) + 1 };
+}
+
+function hostDrawFromDeck() {
+  if (G.deck.length === 0) {
+    const pool = [];
+    G.discards.forEach(pl => {
+      if (pl.length > 1) pool.push(...pl.splice(0, pl.length - 1));
+    });
+    if (G.spentStorms.length > 0) pool.push(...G.spentStorms.splice(0, G.spentStorms.length));
+    if (pool.length === 0) return null;
+    G.deck = shuffle(pool);
+    hostAddLog("Deck empty — buried Discards & Spent Storms reshuffled!", -1);
+  }
+  return G.deck.pop();
+}
+
+function hostNextDiscardTargetIdx() {
+  if (!is2DiscMode()) return 0;
+  if (G.discards[0].length === 0) return 0;
+  if (G.discards[1].length === 0) return 1;
+  return G.nextDiscardPile;
+}
+
+function isPersonalWild(card) {
+  return !!card && (card.id === "JP0" || card.id === "JP1");
+}
+
+function hostPutToDiscard(card) {
+  if (!card || isPersonalWild(card)) return;
+  if (is2DiscMode()) {
+    const idx = hostNextDiscardTargetIdx();
+    G.discards[idx].push(card);
+    G.lastDiscardedPile = idx;
+    G.nextDiscardPile = 1 - idx;
+  } else {
+    G.discards[0].push(card);
+    G.lastDiscardedPile = 0;
+  }
+}
+
+function hostTopOfDiscard(pileIdx) {
+  const pl = G.discards[pileIdx];
+  return (pl && pl.length > 0) ? pl[pl.length - 1] : null;
+}
+
+function hostCheckStartOfTurnWin(p) {
+  if (usesSurviveRound() && isBoardComplete(G.active[p], cfg.setRule)) {
+    const set = G.active[p].slice();
+    G.locked[p].push(set);
+    G.active[p] = [null, null, null];
+    const pName = p === 0 ? (NET.myName || "Host") : (NET.oppName || "Friend");
+    hostAddLog(`${pName}'s complete set survived the round!`, p);
+    if (G.locked[p].length >= targetSetsCount()) {
+      hostFinishGame(p);
+      return true;
+    }
+  }
+  return false;
+}
+
+function hostFinishGame(winner) {
+  G.winner = winner;
+  G.phase = "OVER";
+  const wName = winner === 0 ? (NET.myName || "Host") : (NET.oppName || "Friend");
+  hostAddLog(`🏆 ${wName} WINS! Complete Ecosystem achieved!`, -1);
+  hostSetLastMove(winner, `${wName} won the match!`);
+}
+
+function hostEndTurn(p) {
+  G.turnsTaken++;
+  if (G.turnsTaken % 2 === 0) G.round++;
+  const nextP = 1 - p;
+  G.turn = nextP;
+  if (hostCheckStartOfTurnWin(nextP)) return;
+  G.phase = "DRAW";
+  G.drawsLeft = 2;
+  G.usedDisturbThisTurn = false;
+  G.suitsPlayedThisTurn = [];
+  G.playsThisTurn = 0;
+}
+
+function hostFinishPlayPhase(p) {
+  if (G.phase === "OVER") return;
+  if (G.hands[p].length > cfg.handLimit) {
+    G.phase = "DISCARD";
+  } else {
+    hostEndTurn(p);
+  }
+}
+
+function hostHandlePostBoardChange(p) {
+  const pName = p === 0 ? (NET.myName || "Host") : (NET.oppName || "Friend");
+  if (isBoardComplete(G.active[p], cfg.setRule)) {
+    if (usesSurviveRound()) {
+      hostAddLog(`${pName}'s 3-card set is COMPLETE — must survive 1 opponent turn!`, -1);
+    } else {
+      const finished = G.active[p].slice();
+      G.locked[p].push(finished);
+      G.active[p] = [null, null, null];
+      hostAddLog(`★ ${pName} completed a full Ecosystem Set! (${G.locked[p].length}/${targetSetsCount()})`, p);
+      if (G.locked[p].length >= targetSetsCount()) {
+        hostFinishGame(p);
+        return "win";
+      }
+      if (isPerSuitMode()) return "setComplete";
+      hostFinishPlayPhase(p);
+      return "setComplete";
+    }
+  }
+  if (!isPerSuitMode()) hostFinishPlayPhase(p);
+  return null;
+}
+
+function hostTakeCardFromSource(p, source, cardId) {
+  if (source === "reserve") {
+    const c = G.reserve[p];
+    if (!c) return null;
+    G.reserve[p] = null;
+    return c;
+  }
+  if (source === "discard0" || source === "discard1") {
+    const pi = source === "discard0" ? 0 : 1;
+    const top = hostTopOfDiscard(pi);
+    if (!top || top.id !== cardId || !canPickFromDiscard(top)) return null;
+    G.discards[pi].pop();
+    G.discardPlays++;
+    return top;
+  }
+  const idx = G.hands[p].findIndex(x => x.id === cardId);
+  if (idx < 0) return null;
+  return G.hands[p].splice(idx, 1)[0];
+}
+
+function hostApplyAction(p, act) {
+  if (!G) return;
+  if (act.type === "rematch") {
+    if (G.phase !== "OVER") return;
+    cfg.firstPlayer = 1 - cfg.firstPlayer;
+    hostStartNewGame();
+    return;
+  }
+  if (G.phase === "OVER" || G.turn !== p) return;
+
+  const pName = p === 0 ? (NET.myName || "Host") : (NET.oppName || "Friend");
+  let sfx = null;
+
+  if (act.type === "drawDeck") {
+    if (G.phase !== "DRAW" || G.drawsLeft <= 0) return;
+    const n = Math.min(act.count || 1, G.drawsLeft);
+    let drew = 0;
+    for (let i = 0; i < n; i++) {
+      const c = hostDrawFromDeck();
+      if (c) { G.hands[p].push(c); drew++; }
+      G.drawsLeft--;
+    }
+    if (drew > 0) {
+      sfx = "draw";
+      const msg = `${pName} drew ${drew} card${drew > 1 ? "s" : ""} from the Deck.`;
+      hostAddLog(msg, p);
+      hostSetLastMove(p, msg);
+    }
+    if (G.drawsLeft <= 0) G.phase = "PLAY";
+  }
+
+  else if (act.type === "drawDiscard") {
+    if (G.phase !== "DRAW" || G.drawsLeft <= 0) return;
+    const pi = act.pileIdx;
+    const maxPile = is2DiscMode() ? 1 : 0;
+    if (!Number.isInteger(pi) || pi < 0 || pi > maxPile) return;
+    const top = hostTopOfDiscard(pi);
+    if (!top || !canPickFromDiscard(top)) return;
+    if (typeof act.cardId !== "string" || top.id !== act.cardId) return;
+    G.lastDiscardedPile = -1;
+    G.discards[pi].pop();
+    G.hands[p].push(top);
+    G.drawsLeft--;
+    sfx = "draw";
+    const pLabel = is2DiscMode() ? `Discard Pile ${pi === 0 ? "A" : "B"}` : "the Discard Pile";
+    const msg = `${pName} drew ${cardShort(top)} from ${pLabel}.`;
+    hostAddLog(msg, p);
+    hostSetLastMove(p, msg);
+    if (G.drawsLeft <= 0) G.phase = "PLAY";
+  }
+
+  else if (act.type === "placeSlot") {
+    if (G.phase !== "PLAY") return;
+    const slotIdx = act.slotIdx;
+    if (slotIdx < 0 || slotIdx > 2) return;
+    let peek = null;
+    if (act.source === "reserve") peek = G.reserve[p];
+    else if (act.source === "discard0") peek = hostTopOfDiscard(0);
+    else if (act.source === "discard1") peek = hostTopOfDiscard(1);
+    else peek = G.hands[p].find(x => x.id === act.cardId);
+
+    if (!peek || !validSlotsForCard(peek).includes(slotIdx)) return;
+    const suitKey = isJoker(peek) ? SLOT_KEYS[slotIdx] : peek.suit;
+    if (isPerSuitMode() && G.suitsPlayedThisTurn.includes(suitKey)) return;
+
+    const card = hostTakeCardFromSource(p, act.source, act.cardId);
+    if (!card) return;
+    const fromDisc = act.source === "discard0" || act.source === "discard1";
+    const discName = is2DiscMode() ? (act.source === "discard0" ? "Discard A" : "Discard B") : "the Discard Pile";
+    const prev = G.active[p][slotIdx];
+    if (prev) {
+      hostPutToDiscard(prev);
+      G.overwrites++;
+      sfx = "overwrite";
+      const msg = `${pName} played ${cardShort(card)}${fromDisc ? ` (from ${discName})` : ""} ON TOP OF ${cardShort(prev)}.`;
+      hostAddLog(msg, p); hostSetLastMove(p, msg);
+    } else {
+      sfx = "play";
+      const msg = `${pName} played ${cardShort(card)}${fromDisc ? ` straight from ${discName}` : ""}.`;
+      hostAddLog(msg, p); hostSetLastMove(p, msg);
+    }
+    G.active[p][slotIdx] = card;
+    G.suitsPlayedThisTurn.push(suitKey);
+    G.playsThisTurn++;
+    const postSfx = hostHandlePostBoardChange(p);
+    if (postSfx) sfx = postSfx;
+  }
+
+  else if (act.type === "disrupt") {
+    if (G.phase !== "PLAY") return;
+    const slotIdx = act.slotIdx;
+    if (!Number.isInteger(slotIdx) || slotIdx < 0 || slotIdx > 2) return;
+    const opp = 1 - p;
+    const tgt = G.active[opp][slotIdx];
+    if (!tgt) return;
+    if (isPerSuitMode() && G.suitsPlayedThisTurn.includes("D")) return;
+
+    let peek = null;
+    if (act.source === "reserve") peek = G.reserve[p];
+    else if (act.source === "discard0") peek = hostTopOfDiscard(0);
+    else if (act.source === "discard1") peek = hostTopOfDiscard(1);
+    else peek = G.hands[p].find(x => x.id === act.cardId);
+
+    if (!peek || !canDisruptTarget(peek, tgt, cfg.dRule)) return;
+    const atk = hostTakeCardFromSource(p, act.source, act.cardId);
+    if (!atk) return;
+
+    if (isDisturbance(atk)) G.spentStorms.push(atk);
+    else hostPutToDiscard(atk);
+    G.active[opp][slotIdx] = null;
+    if (!isPersonalWild(tgt)) G.spentStorms.push(tgt);
+    G.breaks++;
+    sfx = "disturb";
+    G.suitsPlayedThisTurn.push("D");
+    G.playsThisTurn++;
+    const grantsExtra = !G.usedDisturbThisTurn;
+    G.usedDisturbThisTurn = true;
+    const msg = `⚡ ${pName} played ${cardShort(atk)} to DISCARD ${cardShort(tgt)}!`;
+    hostAddLog(msg, p); hostSetLastMove(p, msg);
+    if (!grantsExtra && !isPerSuitMode()) hostFinishPlayPhase(p);
+  }
+
+  else if (act.type === "refresh") {
+    if (G.phase !== "PLAY") return;
+    if (isPerSuitMode() && G.suitsPlayedThisTurn.includes("D")) return;
+    let peek = null;
+    if (act.source === "reserve") peek = G.reserve[p];
+    else if (act.source === "discard0") peek = hostTopOfDiscard(0);
+    else if (act.source === "discard1") peek = hostTopOfDiscard(1);
+    else peek = G.hands[p].find(x => x.id === act.cardId);
+    if (!peek || (!isDisturbance(peek) && !isJoker(peek))) return;
+
+    const card = hostTakeCardFromSource(p, act.source, act.cardId);
+    if (!card) return;
+    if (isDisturbance(card)) G.spentStorms.push(card);
+    else hostPutToDiscard(card);
+    let drew = 0;
+    for (let i = 0; i < 2; i++) {
+      const c = hostDrawFromDeck();
+      if (c) { G.hands[p].push(c); drew++; }
+    }
+    G.refreshes++;
+    sfx = "refresh";
+    G.suitsPlayedThisTurn.push("D");
+    G.playsThisTurn++;
+    const msg = `🍃 ${pName} used ${cardShort(card)} to Refresh (+${drew} cards).`;
+    hostAddLog(msg, p); hostSetLastMove(p, msg);
+    if (!isPerSuitMode()) hostFinishPlayPhase(p);
+  }
+
+  else if (act.type === "pass") {
+    if (G.phase !== "PLAY") return;
+    if (isPerSuitMode() && G.playsThisTurn === 0 && hasAnyPlayFor(p)) return;
+    sfx = "pass";
+    const msg = isPerSuitMode() && G.playsThisTurn > 0
+      ? `${pName} finished Play Phase (${G.playsThisTurn} played).`
+      : `${pName} passed Play Phase.`;
+    hostAddLog(msg, p); hostSetLastMove(p, msg);
+    hostFinishPlayPhase(p);
+  }
+
+  else if (act.type === "discard") {
+    if (G.phase !== "DISCARD") return;
+    const idx = G.hands[p].findIndex(c => c.id === act.cardId);
+    if (idx < 0) return;
+    const [dc] = G.hands[p].splice(idx, 1);
+    const pileIdx = hostNextDiscardTargetIdx();
+    hostPutToDiscard(dc);
+    sfx = "discard";
+    const pNameDisc = is2DiscMode() ? ` onto Discard ${pileIdx === 0 ? "A" : "B"}` : "";
+    const msg = `${pName} discarded ${cardShort(dc)}${pNameDisc}.`;
+    hostAddLog(msg, p); hostSetLastMove(p, msg);
+    if (G.hands[p].length <= cfg.handLimit) hostEndTurn(p);
+  }
+
+  hostBroadcastState(sfx);
+}
+
+function hasAnyPlayFor(p) {
+  if (!G || G.phase !== "PLAY" || G.turn !== p) return false;
+  const candidates = [...G.hands[p]];
+  if (G.reserve[p]) candidates.push(G.reserve[p]);
+  const pileIndices = is2DiscMode() ? [0, 1] : [0];
+  pileIndices.forEach(pi => {
+    const top = hostTopOfDiscard(pi);
+    if (top && canPickFromDiscard(top)) candidates.push(top);
+  });
+  for (const c of candidates) {
+    if (isJoker(c)) {
+      if (!isPerSuitMode() || ["S", "C", "H", "D"].some(s => !G.suitsPlayedThisTurn.includes(s))) return true;
+    } else if (isDisturbance(c)) {
+      if (!isPerSuitMode() || !G.suitsPlayedThisTurn.includes("D")) return true;
+    } else if (isEco(c)) {
+      if ((!isPerSuitMode() || !G.suitsPlayedThisTurn.includes(c.suit)) && validSlotsForCard(c).length > 0) return true;
+    }
+  }
+  return false;
+}
+
+function buildSanitizedViewFor(viewerIdx, sfxEvent = null) {
+  const oppIdx = 1 - viewerIdx;
+  return {
+    matchId: G.matchId,
+    viewerIdx,
+    names: [NET.myName || "Host", NET.oppName || "Friend"],
+    cfg: {
+      centerMode: cfg.centerMode,
+      setRule: cfg.setRule,
+      dRule: cfg.dRule,
+      jokerMode: cfg.jokerMode,
+      winMode: cfg.winMode,
+      handLimit: cfg.handLimit,
+      turn1Draw: cfg.turn1Draw,
+      playMode: cfg.playMode,
+      firstPlayer: cfg.firstPlayer
+    },
+    deckCount: G.deck.length,
+    spentStormsCount: G.spentStorms.length,
+    discards: G.discards,
+    nextDiscardPile: G.nextDiscardPile,
+    lastDiscardedPile: G.lastDiscardedPile,
+    myHand: G.hands[viewerIdx],
+    oppHandCount: G.hands[oppIdx].length,
+    reserve: G.reserve,
+    active: G.active,
+    locked: G.locked,
+    turn: G.turn,
+    round: G.round,
+    turnsTaken: G.turnsTaken,
+    phase: G.phase,
+    drawsLeft: G.drawsLeft,
+    usedDisturbThisTurn: G.usedDisturbThisTurn,
+    suitsPlayedThisTurn: G.suitsPlayedThisTurn,
+    playsThisTurn: G.playsThisTurn,
+    winner: G.winner,
+    breaks: G.breaks,
+    overwrites: G.overwrites,
+    refreshes: G.refreshes,
+    discardPlays: G.discardPlays,
+    logs: G.logs,
+    lastMove: G.lastMove,
+    sfx: sfxEvent
+  };
+}
+
+function hostBroadcastState(sfxEvent = null) {
+  if (!G) return;
+  V = buildSanitizedViewFor(0, null);
+  if (sfxEvent) SFX.trigger(sfxEvent);
+  if (V.phase === "OVER") {
+    SFX.trigger(V.winner === 0 ? "win" : "lose");
+  }
+  render();
+  netSend({ type: "state", state: buildSanitizedViewFor(1, sfxEvent) });
+}
+
+// === CLIENT DISPATCH ===
+function dispatchAction(act) {
+  if (NET.status !== "connected") {
+    SFX.warn();
+    UI.flashNotice = "Connect with a friend in the Network Lobby first!";
+    render();
+    return;
+  }
+  if (NET.role === "host") {
+    hostApplyAction(0, act);
+  } else if (NET.role === "guest") {
+    const payload = Object.assign({}, act, { matchId: V ? V.matchId : "" });
+    netSend({ type: "action", action: payload });
+  }
+}
+
+function clearLocalSelection() {
+  UI.selSource = null;
+  UI.selectedId = null;
+  UI.flashNotice = null;
+}
+
+function getSelectedCard() {
+  if (!V || !UI.selSource) return null;
+  const me = V.viewerIdx;
+  if (UI.selSource === "reserve") return V.reserve[me];
+  if (UI.selSource === "discard0") return topOfDiscardV(0);
+  if (UI.selSource === "discard1") return topOfDiscardV(1);
+  return V.myHand.find(c => c.id === UI.selectedId) || null;
+}
+
+function topOfDiscardV(pileIdx) {
+  if (!V) return null;
+  const pl = V.discards[pileIdx];
+  return (pl && pl.length > 0) ? pl[pl.length - 1] : null;
+}
+
+function nextDiscardTargetIdxV() {
+  if (!V) return 0;
+  if (!is2DiscMode()) return 0;
+  if (V.discards[0].length === 0) return 0;
+  if (V.discards[1].length === 0) return 1;
+  return V.nextDiscardPile;
+}
+
+function isSuitUsedThisTurnV(suit) {
+  return isPerSuitMode() && V && V.suitsPlayedThisTurn && V.suitsPlayedThisTurn.includes(suit);
+}
+
+function hasAnyPlayerPlayV() {
+  if (!V || V.phase !== "PLAY" || V.turn !== V.viewerIdx) return false;
+  const me = V.viewerIdx;
+  const candidates = [...V.myHand];
+  if (V.reserve[me]) candidates.push(V.reserve[me]);
+  const pileIndices = is2DiscMode() ? [0, 1] : [0];
+  pileIndices.forEach(pi => {
+    const top = topOfDiscardV(pi);
+    if (top && canPickFromDiscard(top)) candidates.push(top);
+  });
+  for (const c of candidates) {
+    if (isJoker(c)) {
+      if (!isPerSuitMode() || ["S", "C", "H", "D"].some(s => !isSuitUsedThisTurnV(s))) return true;
+    } else if (isDisturbance(c)) {
+      if (!isSuitUsedThisTurnV("D")) return true;
+    } else if (isEco(c)) {
+      if (!isSuitUsedThisTurnV(c.suit) && validSlotsForCard(c).length > 0) return true;
+    }
+  }
+  return false;
+}
+
+// === PLAYER INTERACTION HANDLERS ===
+function playerDrawDeck(count = 1) {
+  if (!V || V.phase !== "DRAW" || V.turn !== V.viewerIdx || V.drawsLeft <= 0) return;
+  UI.flashNotice = null;
+  dispatchAction({ type: "drawDeck", count });
+}
+
+function playerClickDiscardPile(pileIdx) {
+  if (!V) return;
+  const card = topOfDiscardV(pileIdx);
+  if (!card) return;
+  inspectCard(card);
+  if (V.turn !== V.viewerIdx || !isDiscardMarketMode() || !canPickFromDiscard(card)) return;
+
+  if (V.phase === "DRAW" && V.drawsLeft > 0) {
+    UI.flashNotice = null;
+    dispatchAction({ type: "drawDiscard", pileIdx, cardId: card.id });
+  } else if (V.phase === "PLAY") {
+    SFX.select();
+    const src = pileIdx === 0 ? "discard0" : "discard1";
+    if (UI.selSource === src) clearLocalSelection();
+    else { UI.selSource = src; UI.selectedId = card.id; UI.flashNotice = null; }
+    render();
+  }
+}
+
+function playerClickCard(card, fromReserve = false) {
+  inspectCard(card);
+  if (!V || V.turn !== V.viewerIdx) return;
+  if (V.phase === "DRAW") {
+    SFX.warn();
+    UI.flashNotice = `Finish Draw Phase first! Pick ${V.drawsLeft} more card${V.drawsLeft > 1 ? "s" : ""} from ${is2DiscMode() ? "the Deck or Discard Pile A/B" : "the Deck or Discard Pile"}.`;
+    render();
+    return;
+  }
+  if (V.phase === "PLAY") {
+    SFX.select();
+    const src = fromReserve ? "reserve" : "hand";
+    if (UI.selSource === src && UI.selectedId === card.id) clearLocalSelection();
+    else { UI.selSource = src; UI.selectedId = card.id; UI.flashNotice = null; }
+    render();
+  } else if (V.phase === "DISCARD" && !fromReserve) {
+    dispatchAction({ type: "discard", cardId: card.id });
+  }
+}
+
+function playerPlaceInSlot(slotIdx) {
+  if (!V || V.phase !== "PLAY" || V.turn !== V.viewerIdx) return;
+  const card = getSelectedCard();
+  if (!card || !validSlotsForCard(card).includes(slotIdx)) return;
+  const suitKey = isJoker(card) ? SLOT_KEYS[slotIdx] : card.suit;
+  if (isSuitUsedThisTurnV(suitKey)) {
+    SFX.warn();
+    UI.flashNotice = `You already played a ${SUIT_META[suitKey].sym} ${SUIT_META[suitKey].label} card this turn!`;
+    render();
+    return;
+  }
+  const src = UI.selSource;
+  const cid = card.id;
+  clearLocalSelection();
+  dispatchAction({ type: "placeSlot", slotIdx, source: src, cardId: cid });
+}
+
+function playerDisruptTarget(slotIdx) {
+  if (!V || V.phase !== "PLAY" || V.turn !== V.viewerIdx) return;
+  const atk = getSelectedCard();
+  const opp = 1 - V.viewerIdx;
+  const tgt = V.active[opp][slotIdx];
+  if (!atk || !tgt || !canDisruptTarget(atk, tgt, cfg.dRule)) return;
+  if (isSuitUsedThisTurnV("D")) {
+    SFX.warn();
+    UI.flashNotice = "You already played a ♦ Disturbance this turn!";
+    render();
+    return;
+  }
+  const src = UI.selSource;
+  const cid = atk.id;
+  clearLocalSelection();
+  dispatchAction({ type: "disrupt", slotIdx, source: src, cardId: cid });
+}
+
+function playerRefreshSelected() {
+  if (!V || V.phase !== "PLAY" || V.turn !== V.viewerIdx) return;
+  const card = getSelectedCard();
+  if (!card || (!isDisturbance(card) && !isJoker(card))) return;
+  if (isSuitUsedThisTurnV("D")) {
+    SFX.warn();
+    UI.flashNotice = "You already used ♦ Disturbance this turn!";
+    render();
+    return;
+  }
+  const src = UI.selSource;
+  const cid = card.id;
+  clearLocalSelection();
+  dispatchAction({ type: "refresh", source: src, cardId: cid });
+}
+
+function playerPassPlay() {
+  if (!V || V.phase !== "PLAY" || V.turn !== V.viewerIdx) return;
+  if (isPerSuitMode() && V.playsThisTurn === 0 && hasAnyPlayerPlayV()) {
+    SFX.warn();
+    UI.flashNotice = "You must play at least 1 card this turn before ending Play Phase!";
+    render();
+    return;
+  }
+  clearLocalSelection();
+  dispatchAction({ type: "pass" });
+}
+
+function escapeHtml(str) {
+  return String(str ?? "").replace(/[&<>"']/g, ch => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[ch]));
+}
+
+const TRUSTED_CARDS = Object.create(null);
+BASE_CATALOG.forEach(c => { TRUSTED_CARDS[c.id] = c; });
+TRUSTED_CARDS.J1 = JOKER_DEFS.J1;
+TRUSTED_CARDS.J2 = JOKER_DEFS.J2;
+TRUSTED_CARDS.JP0 = { ...JOKER_DEFS.J1, id: "JP0" };
+TRUSTED_CARDS.JP1 = { ...JOKER_DEFS.J1, id: "JP1" };
+
+function resolveTrustedCard(c) {
+  if (!c || typeof c !== "object" || typeof c.id !== "string") return null;
+  return Object.prototype.hasOwnProperty.call(TRUSTED_CARDS, c.id) ? TRUSTED_CARDS[c.id] : null;
+}
+
+function resolveCardArray(arr) {
+  if (!Array.isArray(arr)) return [];
+  return arr.map(resolveTrustedCard).filter(Boolean);
+}
+
+function sanitizeIncomingState(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const validPhases = ["DRAW", "PLAY", "DISCARD", "OVER"];
+  if (!validPhases.includes(raw.phase)) return null;
+  const viewerIdx = raw.viewerIdx === 1 ? 1 : 0;
+  const inCfg = (raw.cfg && typeof raw.cfg === "object") ? raw.cfg : {};
+  const safeCfg = {
+    centerMode: ["1disc", "2disc", "2disc_all"].includes(inCfg.centerMode) ? inCfg.centerMode : "1disc",
+    setRule: "wildlands_pm1",
+    dRule: ["any", "pm1"].includes(inCfg.dRule) ? inCfg.dRule : "any",
+    jokerMode: ["symmetric", "deck_true_wild", "none"].includes(inCfg.jokerMode) ? inCfg.jokerMode : "symmetric",
+    winMode: ["2_lock", "1_instant", "1_survive"].includes(inCfg.winMode) ? inCfg.winMode : "2_lock",
+    handLimit: inCfg.handLimit === 4 ? 4 : 3,
+    turn1Draw: inCfg.turn1Draw === 1 ? 1 : 2,
+    playMode: ["one", "per_suit"].includes(inCfg.playMode) ? inCfg.playMode : "per_suit",
+    firstPlayer: inCfg.firstPlayer === 1 ? 1 : 0
+  };
+  const toInt = (v, def = 0) => (Number.isInteger(v) && v >= 0 && v < 10000) ? v : def;
+  const names = Array.isArray(raw.names)
+    ? [String(raw.names[0] || "Host").slice(0, 20), String(raw.names[1] || "Friend").slice(0, 20)]
+    : ["Host", "Friend"];
+  const mapBoard = b => Array.isArray(b) ? [0, 1, 2].map(i => resolveTrustedCard(b[i])) : [null, null, null];
+  const mapLocked = l => Array.isArray(l) ? l.map(s => resolveCardArray(s).slice(0, 3)) : [];
+  const expectedPiles = (safeCfg.centerMode === "2disc" || safeCfg.centerMode === "2disc_all") ? 2 : 1;
+  if (!Array.isArray(raw.discards) || raw.discards.length !== expectedPiles) return null;
+  const discards = raw.discards.map(resolveCardArray);
+  const reserve = Array.isArray(raw.reserve) ? [resolveTrustedCard(raw.reserve[0]), resolveTrustedCard(raw.reserve[1])] : [null, null];
+  const logs = Array.isArray(raw.logs)
+    ? raw.logs.slice(0, 50).map(item => ({
+        msg: String(item && item.msg ? item.msg : "").slice(0, 200),
+        actor: (item && (item.actor === 0 || item.actor === 1)) ? item.actor : -1,
+        round: toInt(item && item.round, 1)
+      }))
+    : [];
+  const lastMove = (raw.lastMove && typeof raw.lastMove === "object")
+    ? {
+        actor: (raw.lastMove.actor === 0 || raw.lastMove.actor === 1) ? raw.lastMove.actor : -1,
+        text: String(raw.lastMove.text || "").slice(0, 200),
+        seq: toInt(raw.lastMove.seq, 0)
+      }
+    : null;
+  const validSuits = ["S", "C", "H", "D"];
+  const suitsPlayedThisTurn = Array.isArray(raw.suitsPlayedThisTurn)
+    ? raw.suitsPlayedThisTurn.filter(s => validSuits.includes(s))
+    : [];
+  const validSfx = ["draw", "select", "play", "overwrite", "discard", "disturb", "refresh", "pass", "warn", "shuffle", "setComplete", "win", "lose"];
+  return {
+    matchId: typeof raw.matchId === "string" ? raw.matchId.slice(0, 64) : "",
+    viewerIdx,
+    names,
+    cfg: safeCfg,
+    deckCount: toInt(raw.deckCount, 0),
+    spentStormsCount: toInt(raw.spentStormsCount, 0),
+    discards,
+    nextDiscardPile: raw.nextDiscardPile === 1 ? 1 : 0,
+    lastDiscardedPile: (raw.lastDiscardedPile === 0 || raw.lastDiscardedPile === 1) ? raw.lastDiscardedPile : -1,
+    myHand: resolveCardArray(raw.myHand),
+    oppHandCount: toInt(raw.oppHandCount, 0),
+    reserve,
+    active: Array.isArray(raw.active) ? [mapBoard(raw.active[0]), mapBoard(raw.active[1])] : [[null,null,null],[null,null,null]],
+    locked: Array.isArray(raw.locked) ? [mapLocked(raw.locked[0]), mapLocked(raw.locked[1])] : [[], []],
+    turn: raw.turn === 1 ? 1 : 0,
+    round: toInt(raw.round, 1),
+    turnsTaken: toInt(raw.turnsTaken, 0),
+    phase: raw.phase,
+    drawsLeft: toInt(raw.drawsLeft, 0),
+    usedDisturbThisTurn: Boolean(raw.usedDisturbThisTurn),
+    suitsPlayedThisTurn,
+    playsThisTurn: toInt(raw.playsThisTurn, 0),
+    winner: (raw.winner === 0 || raw.winner === 1) ? raw.winner : null,
+    breaks: toInt(raw.breaks, 0),
+    overwrites: toInt(raw.overwrites, 0),
+    refreshes: toInt(raw.refreshes, 0),
+    discardPlays: toInt(raw.discardPlays, 0),
+    logs,
+    lastMove,
+    sfx: validSfx.includes(raw.sfx) ? raw.sfx : null
+  };
+}
+
+// === RENDERING ===
+function inspectCard(card) {
+  const el = document.getElementById("inspectorBody");
+  if (!card || !el) return;
+  const sm = SUIT_META[card.suit] || SUIT_META.J;
+  el.innerHTML = `
+    <div class="inspector-head">
+      <div class="inspector-title">${escapeHtml(card.name)}</div>
+      <div class="inspector-rank" style="background:${escapeHtml(sm.color)}">${escapeHtml(card.rankLabel)}${sm.svg} ${escapeHtml(sm.label)}</div>
+    </div>
+    ${card.sub ? `<div class="inspector-sub">${escapeHtml(card.sub)}</div>` : ""}
+    <div class="inspector-art">
+      ${cfg.cardStyle === "art"
+        ? `<img src="${escapeHtml(card.img)}" alt="${escapeHtml(card.name)}" onerror="this.style.display='none'">`
+        : `<span class="poker-pip" style="display:inline-flex;align-items:center;gap:4px;font-size:2.4rem;color:${escapeHtml(sm.color)}">${escapeHtml(card.rankLabel)}<span style="width:2.2rem;height:2.2rem;display:inline-flex;">${sm.svg}</span></span>`}
+    </div>
+    <div class="inspector-block"><strong>Scientific Natural History</strong>${escapeHtml(card.fact)}</div>
+    <div class="inspector-block"><strong>Ecological Role / Card Effect</strong>${escapeHtml(card.ability)}</div>
+  `;
+}
+
+function createCardEl(card, opts = {}) {
+  const sm = SUIT_META[card.suit] || SUIT_META.J;
+  const div = document.createElement("div");
+  div.className = `card suit-${escapeHtml(card.suit)}` + (opts.size ? ` ${opts.size}` : "") + (opts.extraClass ? ` ${opts.extraClass}` : "");
+  const artHtml = (cfg.cardStyle === "art" && card.img)
+    ? `<img src="${escapeHtml(card.img)}" alt="${escapeHtml(card.name)}" loading="lazy">`
+    : `<div class="poker-pip">${sm.svg}</div>`;
+  div.innerHTML = `
+    <div class="card-top">
+      <span class="card-rank-corner"><span>${escapeHtml(card.rankLabel)}</span>${sm.svg}</span>
+      <span class="suit-tag">${escapeHtml(sm.label)}</span>
+    </div>
+    <div class="card-art">${artHtml}</div>
+    ${opts.badge ? `<div class="card-badge ${escapeHtml(opts.badge.cls)}">${escapeHtml(opts.badge.text)}</div>` : ""}
+    <div class="card-name">${escapeHtml(card.name)}</div>
+  `;
+  div.addEventListener("mouseenter", () => inspectCard(card));
+  if (opts.onClick) {
+    div.classList.add("clickable");
+    div.tabIndex = 0;
+    div.setAttribute("role", "button");
+    div.setAttribute("aria-label", cardShort(card) + (opts.badge ? ` — ${opts.badge.text}` : ""));
+    div.dataset.focusKey = opts.focusKey || card.id;
+    div.addEventListener("focus", () => inspectCard(card));
+    div.addEventListener("click", opts.onClick);
+    div.addEventListener("keydown", e => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); opts.onClick(e); }
+    });
+  }
+  return div;
+}
+
+function openCardBadgeForPlayer(card, isPlayDirect = false) {
+  if (!cfg.showHints || !V) return null;
+  const me = V.viewerIdx, opp = 1 - me;
+  if (isJoker(card)) return { text: isPlayDirect ? "★ PLAY DIRECT" : "★ TRUE WILD", cls: "badge-wild" };
+  if (isDisturbance(card)) {
+    if (V.active[opp].some(tc => tc && canDisruptTarget(card, tc, cfg.dRule))) return { text: "⚡ DISCARDS OPP", cls: "badge-hit" };
+    return null;
+  }
+  const cur = boardScore(V.active[me], cfg.setRule);
+  for (const idx of validSlotsForCard(card)) {
+    const nxt = simulateSlotPlay(V.active[me], idx, card);
+    if (isBoardComplete(nxt, cfg.setRule)) return { text: isPlayDirect ? "★ PLAY TO WIN!" : "★ COMPLETES!", cls: "badge-win" };
+    if (boardScore(nxt, cfg.setRule) > cur) return { text: isPlayDirect ? "▶ PLAY DIRECT" : (V.active[me][idx] ? "↻ UPGRADES" : "+ FITS"), cls: "badge-fit" };
+  }
+  return isPlayDirect ? { text: "▶ PLAYABLE", cls: "badge-muted" } : null;
+}
+
+function renderLockedSets(container, sets) {
+  container.innerHTML = "";
+  if (sets.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "card-slot";
+    empty.innerHTML = `<span class="slot-icon">✓</span><span>None yet</span>`;
+    container.appendChild(empty);
+    return;
+  }
+  sets.forEach((set, idx) => {
+    const wrap = document.createElement("div");
+    wrap.className = "locked-cluster";
+    wrap.innerHTML = `<span class="locked-tag">SET ${idx + 1}</span>`;
+    set.forEach(c => wrap.appendChild(createCardEl(c, { size: "mini" })));
+    container.appendChild(wrap);
+  });
+}
+
+function slotCaption(idx) {
+  return ["♠ Foundation", "♣ Resource", "♥ Consumer"][idx];
+}
+
+function renderCenter() {
+  const row = document.getElementById("centerRow");
+  row.innerHTML = "";
+  if (!V) return;
+
+  const isMyTurn = V.turn === V.viewerIdx;
+  const canDraw = V.phase === "DRAW" && isMyTurn;
+
+  const deckCol = document.createElement("div");
+  deckCol.className = "board-group";
+  deckCol.innerHTML = `<div class="group-label">Draw Deck</div>`;
+  const deckDiv = document.createElement("div");
+  deckDiv.className = "card card-back" + (canDraw ? " clickable draw-glow" : "");
+  const spentNote = V.spentStormsCount > 0 ? ` · ♦ ${V.spentStormsCount} spent` : "";
+  deckDiv.innerHTML = `
+    <div class="card-back-title">WILDLANDS</div>
+    <div class="card-back-count">${V.deckCount}</div>
+    <div class="card-back-sub">${canDraw ? "Click to Draw" : "Shared Deck"}${spentNote}</div>
+  `;
+  if (canDraw) {
+    deckDiv.tabIndex = 0;
+    deckDiv.setAttribute("role", "button");
+    deckDiv.setAttribute("aria-label", `Draw from Shared Deck (${V.deckCount} cards left)`);
+    deckDiv.dataset.focusKey = "shared-deck";
+    deckDiv.addEventListener("click", () => playerDrawDeck(1));
+    deckDiv.addEventListener("keydown", e => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); playerDrawDeck(1); }
+    });
+  }
+  deckCol.appendChild(deckDiv);
+  if (canDraw) {
+    const drawBtn = document.createElement("button");
+    drawBtn.className = "btn-blue draw-deck-btn";
+    drawBtn.textContent = V.drawsLeft >= 2 ? "Draw 2" : "Draw 1";
+    drawBtn.dataset.focusKey = "draw-deck-btn";
+    drawBtn.addEventListener("click", () => playerDrawDeck(V.drawsLeft));
+    deckCol.appendChild(drawBtn);
+  }
+  row.appendChild(deckCol);
+
+  const div1 = document.createElement("div");
+  div1.className = "market-divider";
+  row.appendChild(div1);
+
+  const pileList = is2DiscMode() ? [0, 1] : [0];
+  const pilesGroup = document.createElement("div");
+  pilesGroup.className = "board-group";
+  pilesGroup.innerHTML = `<div class="group-label">${is2DiscMode() ? "Discards (A & B)" : "Discard Pile"}</div>`;
+  const pilesRow = document.createElement("div");
+  pilesRow.className = "market-row";
+  const nextIdx = nextDiscardTargetIdxV();
+
+  pileList.forEach(pi => {
+    const col = document.createElement("div");
+    col.className = "slot-col";
+    const count = V.discards[pi].length;
+    const isNextDrop = V.phase === "DISCARD" && isMyTurn && pi === nextIdx;
+    const cap = document.createElement("span");
+    cap.className = "slot-caption" + (isNextDrop ? " next-drop" : "");
+    const pileName = is2DiscMode() ? `Discard ${pi === 0 ? "A" : "B"}` : "Discard";
+    cap.textContent = isNextDrop ? `${pileName} (${count}) ←` : `${pileName} (${count})`;
+    col.appendChild(cap);
+
+    const top = topOfDiscardV(pi);
+    if (top) {
+      const pickable = canPickFromDiscard(top);
+      const isSel = UI.selSource === (pi === 0 ? "discard0" : "discard1");
+      const canActNow = pickable && isMyTurn && (V.phase === "DRAW" || V.phase === "PLAY");
+      let extra = isSel ? "selected" : (V.lastDiscardedPile === pi ? "just-landed" : "");
+      if (!isSel && canActNow) extra = V.phase === "DRAW" ? "draw-glow" : "play-disc-glow";
+      const badge = pickable
+        ? openCardBadgeForPlayer(top, V.phase === "PLAY" && isMyTurn)
+        : { text: "♦ Spent Storm", cls: "badge-muted" };
+      col.appendChild(createCardEl(top, {
+        extraClass: extra,
+        badge,
+        onClick: () => playerClickDiscardPile(pi)
+      }));
+    } else {
+      const empty = document.createElement("div");
+      empty.className = "card-slot big";
+      empty.innerHTML = `<span class="slot-icon">○</span><span>Empty<br>${pileName}</span>`;
+      col.appendChild(empty);
+    }
+    pilesRow.appendChild(col);
+  });
+  pilesGroup.appendChild(pilesRow);
+  row.appendChild(pilesGroup);
+}
+
+function updateConnPill() {
+  const pill = document.getElementById("btnLobby");
+  if (NET.status === "connected") {
+    pill.className = "conn-pill connected";
+    pill.textContent = `🟢 ${NET.oppName} (${NET.role === "host" ? "Host" : "Guest"})`;
+  } else if (NET.status === "connecting") {
+    pill.className = "conn-pill connecting";
+    pill.textContent = "🟡 Connecting...";
+  } else {
+    pill.className = "conn-pill disconnected";
+    pill.textContent = "🔴 Not Connected";
+  }
+}
+
+function render() {
+  updateConnPill();
+  document.getElementById("btnStyle").textContent = cfg.cardStyle === "art" ? "Style: Wildlands Art" : "Style: Classic Poker";
+  document.getElementById("btnHints").textContent = cfg.showHints ? "Hints: ON" : "Hints: OFF";
+  document.getElementById("btnSound").textContent = cfg.sound ? "🔊 Sound: ON" : "🔇 Sound: OFF";
+
+  if (!V) {
+    document.getElementById("modeBadge").textContent = "2P Network · Waiting for Friend";
+    document.getElementById("scoreYou").textContent = `${NET.myName || "You"}: 0/${targetSetsCount()}`;
+    document.getElementById("scoreOpp").textContent = "Friend: 0/" + targetSetsCount();
+    document.getElementById("roundPill").textContent = "Round 1";
+    document.getElementById("phaseBanner").textContent = "WAITING FOR FRIEND";
+    document.getElementById("phaseBanner").className = "phase-banner phase-WAIT";
+    document.getElementById("winBanner").className = "win-banner";
+    document.getElementById("oppHeroName").textContent = "Friend";
+    document.getElementById("oppHandCount").textContent = "Hand: 0";
+    document.getElementById("oppHandBacks").innerHTML = "";
+    document.getElementById("oppStatusChip").textContent = "Not Connected";
+    document.getElementById("oppStatusChip").className = "hint-chip";
+    document.getElementById("oppLastMove").textContent = "Open the Network Lobby to invite a friend!";
+    document.getElementById("oppActive").innerHTML = "";
+    document.getElementById("oppLocked").innerHTML = "";
+    document.getElementById("youActive").innerHTML = "";
+    document.getElementById("youLocked").innerHTML = "";
+    document.getElementById("centerRow").innerHTML = "";
+    document.getElementById("youHand").innerHTML = "";
+    document.getElementById("youHandMeta").textContent = `Hand: 0 / ${cfg.handLimit}`;
+    document.getElementById("youNeedHint").textContent = "Fill ♠, ♣, ♥ within ±1";
+    document.getElementById("oppReserveWrap").style.display = "none";
+    document.getElementById("youReserveWrap").style.display = "none";
+    document.getElementById("actionPrompt").textContent = "Connect with a friend in the Network Lobby to start playing!";
+    document.getElementById("actionButtons").innerHTML = "";
+    document.getElementById("logList").innerHTML = "";
+    return;
+  }
+
+  const prevFocusKey = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.focusKey : null;
+  const me = V.viewerIdx;
+  const opp = 1 - me;
+  const isMyTurn = V.turn === me;
+  const myName = V.names[me] || "You";
+  const oppName = V.names[opp] || "Friend";
+  const tSets = targetSetsCount();
+
+  const modeStr = [
+    "2P Network",
+    is2DiscMode() ? "2-Card Discard" : "1-Card Discard",
+    "Wildlands ±1",
+    cfg.playMode === "per_suit" ? "1 per Suit/Turn" : "1 Play/Turn",
+    cfg.dRule === "any" ? "Any ♦ Discards" : "♦ ±1 Rank",
+    { symmetric: "1 True Wild Each", deck_true_wild: "2 True Wilds in Deck", none: "Pure 52" }[cfg.jokerMode],
+    { "1_instant": "1 Set Win", "2_lock": "First to 2", "1_survive": "1 Set (Survive)" }[cfg.winMode]
+  ].join(" · ");
+  document.getElementById("modeBadge").textContent = modeStr;
+  document.getElementById("scoreYou").textContent = `${myName}: ${V.locked[me].length}/${tSets}`;
+  document.getElementById("scoreOpp").textContent = `${oppName}: ${V.locked[opp].length}/${tSets}`;
+  document.getElementById("roundPill").textContent = `Round ${V.round}`;
+  document.getElementById("oppHeroName").textContent = oppName;
+  document.getElementById("oppLockedLabel").textContent = `${oppName} Sets`;
+
+  const showLocked = tSets > 1 || V.locked[0].length > 0 || V.locked[1].length > 0;
+  document.getElementById("oppLockedWrap").style.display = showLocked ? "flex" : "none";
+  document.getElementById("youLockedWrap").style.display = showLocked ? "flex" : "none";
+
+  const pb = document.getElementById("phaseBanner");
+  if (V.phase === "OVER") {
+    pb.textContent = V.winner === me ? "VICTORY!" : `${oppName.toUpperCase()} WINS`;
+    pb.className = "phase-banner phase-OVER";
+  } else if (!isMyTurn) {
+    pb.textContent = `${oppName.toUpperCase()}'S TURN (${V.phase})`;
+    pb.className = "phase-banner phase-OPP";
+  } else {
+    pb.textContent = {
+      DRAW: `YOUR TURN — DRAW (${V.drawsLeft} left)`,
+      PLAY: "YOUR TURN — PLAY",
+      DISCARD: `YOUR TURN — DISCARD (${Math.max(0, V.myHand.length - cfg.handLimit)})`
+    }[V.phase];
+    pb.className = `phase-banner phase-${V.phase}`;
+  }
+
+  const wb = document.getElementById("winBanner");
+  if (V.phase === "OVER") {
+    wb.className = "win-banner show" + (V.winner !== me ? " lost" : "");
+    document.getElementById("winTitle").textContent = V.winner === me
+      ? "🏆 You Won the Wildlands Match!"
+      : `💥 ${oppName} Completed Their Ecosystem First!`;
+    document.getElementById("winStats").textContent = `Finished on Round ${V.round} · ${V.breaks} Breaks · ${V.overwrites} Overwrites · ${V.discardPlays} Direct Discard Plays`;
+  } else {
+    wb.className = "win-banner";
+  }
+
+  // Opponent Zone
+  document.getElementById("oppHandCount").textContent = `Hand: ${V.oppHandCount}`;
+  const backsEl = document.getElementById("oppHandBacks");
+  if (backsEl) {
+    backsEl.innerHTML = "";
+    for (let i = 0; i < V.oppHandCount; i++) {
+      const b = document.createElement("span");
+      b.className = "hs-mini-back";
+      backsEl.appendChild(b);
+    }
+  }
+  const oppWaiting = usesSurviveRound() && isBoardComplete(V.active[opp], cfg.setRule);
+  document.getElementById("oppStatusChip").textContent = oppWaiting
+    ? "⚠ Complete — Break Now!"
+    : (V.turn === opp ? "Active Turn..." : "Standing By");
+  document.getElementById("oppStatusChip").className = "hint-chip" + (oppWaiting ? " danger" : "");
+
+  const lastMoveEl = document.getElementById("oppLastMove");
+  if (V.lastMove && lastMoveEl) {
+    lastMoveEl.textContent = V.lastMove.text;
+    if (V.lastMove.seq !== UI.lastOppMoveSeq) {
+      UI.lastOppMoveSeq = V.lastMove.seq;
+      if (V.lastMove.actor === opp) {
+        lastMoveEl.classList.remove("opp-flash");
+        void lastMoveEl.offsetWidth;
+        lastMoveEl.classList.add("opp-flash");
+      }
+    }
+  }
+
+  const selCard = getSelectedCard();
+  const oppActEl = document.getElementById("oppActive");
+  oppActEl.innerHTML = "";
+  for (let i = 0; i < 3; i++) {
+    const col = document.createElement("div");
+    col.className = "slot-col";
+    col.innerHTML = `<span class="slot-caption">${slotCaption(i)}</span>`;
+    const c = V.active[opp][i];
+    if (c) {
+      const targetable = V.phase === "PLAY" && isMyTurn && selCard && canDisruptTarget(selCard, c, cfg.dRule);
+      col.appendChild(createCardEl(c, {
+        size: "small",
+        extraClass: targetable ? "target-glow" : (oppWaiting ? "unstable-glow" : ""),
+        badge: targetable ? { text: "⚡ CLICK TO DISCARD", cls: "badge-hit" } : null,
+        onClick: targetable ? () => playerDisruptTarget(i) : () => inspectCard(c)
+      }));
+    } else {
+      const slot = document.createElement("div");
+      slot.className = "card-slot";
+      slot.innerHTML = `<span class="slot-icon">${["♠","♣","♥"][i]}</span><span>Open</span>`;
+      col.appendChild(slot);
+    }
+    oppActEl.appendChild(col);
+  }
+  renderLockedSets(document.getElementById("oppLocked"), V.locked[opp]);
+
+  // Reserves
+  const showRes = cfg.jokerMode === "symmetric";
+  document.getElementById("oppReserveWrap").style.display = showRes ? "flex" : "none";
+  document.getElementById("youReserveWrap").style.display = showRes ? "flex" : "none";
+  if (showRes) {
+    const nr = document.getElementById("oppReserve");
+    nr.innerHTML = "";
+    const nBox = document.createElement("div");
+    nBox.className = "reserve-box" + (V.reserve[opp] ? "" : " reserve-spent");
+    if (V.reserve[opp]) nBox.appendChild(createCardEl(V.reserve[opp], { size: "mini" }));
+    else nBox.innerHTML = `<div class="card-slot mini"><span>Spent</span></div>`;
+    nr.appendChild(nBox);
+
+    const yr = document.getElementById("youReserve");
+    yr.innerHTML = "";
+    const yBox = document.createElement("div");
+    yBox.className = "reserve-box" + (V.reserve[me] ? "" : " reserve-spent");
+    if (V.reserve[me]) {
+      const isSel = UI.selSource === "reserve";
+      yBox.appendChild(createCardEl(V.reserve[me], {
+        size: "small",
+        extraClass: isSel ? "selected" : "",
+        badge: (cfg.showHints && V.phase === "PLAY" && isMyTurn) ? { text: "★ ANY CARD", cls: "badge-wild" } : null,
+        onClick: () => playerClickCard(V.reserve[me], true)
+      }));
+    } else {
+      yBox.innerHTML = `<div class="card-slot"><span>Wildlands Wild<br>Spent</span></div>`;
+    }
+    yr.appendChild(yBox);
+  }
+
+  renderCenter();
+
+  // Player Active Board
+  document.getElementById("youHandMeta").textContent = `Hand: ${V.myHand.length} / ${cfg.handLimit}`;
+  document.getElementById("youNeedHint").textContent = describeBoardNeed(V.active[me], cfg.setRule);
+
+  const youActEl = document.getElementById("youActive");
+  youActEl.innerHTML = "";
+  const validSlotsForSel = (V.phase === "PLAY" && isMyTurn && selCard) ? validSlotsForCard(selCard) : [];
+  for (let i = 0; i < 3; i++) {
+    const col = document.createElement("div");
+    col.className = "slot-col";
+    col.innerHTML = `<span class="slot-caption">${slotCaption(i)}</span>`;
+    const c = V.active[me][i];
+    const canDropHere = validSlotsForSel.includes(i);
+    if (c) {
+      const willComplete = canDropHere && isBoardComplete(simulateSlotPlay(V.active[me], i, selCard), cfg.setRule);
+      let extra = "", badge = null;
+      if (canDropHere) {
+        extra = isJoker(selCard) ? "wild-glow" : "replace-glow";
+        badge = willComplete
+          ? { text: "★ REPLACE & WIN!", cls: "badge-win" }
+          : { text: isJoker(selCard) ? "★ WILD HERE" : "↻ PLAY ON TOP", cls: isJoker(selCard) ? "badge-wild" : "badge-replace" };
+      }
+      col.appendChild(createCardEl(c, {
+        size: "small",
+        extraClass: extra,
+        badge,
+        onClick: canDropHere ? () => playerPlaceInSlot(i) : () => inspectCard(c)
+      }));
+    } else {
+      const slot = document.createElement("div");
+      slot.className = "card-slot" + (canDropHere ? (isJoker(selCard) ? " slot-wild" : " slot-ready") : "");
+      const willComplete = canDropHere && isBoardComplete(simulateSlotPlay(V.active[me], i, selCard), cfg.setRule);
+      slot.innerHTML = `
+        <span class="slot-icon">${["♠","♣","♥"][i]}</span>
+        <span>${willComplete ? "★ COMPLETE!" : (canDropHere ? (isJoker(selCard) ? "Click: Wild" : "Click to Play") : "Open")}</span>
+      `;
+      if (canDropHere) {
+        slot.tabIndex = 0;
+        slot.setAttribute("role", "button");
+        slot.setAttribute("aria-label", `Play selected card in ${slotCaption(i)}`);
+        slot.dataset.focusKey = `you-slot-${i}`;
+        slot.addEventListener("click", () => playerPlaceInSlot(i));
+        slot.addEventListener("keydown", e => {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); playerPlaceInSlot(i); }
+        });
+      }
+      col.appendChild(slot);
+    }
+    youActEl.appendChild(col);
+  }
+  renderLockedSets(document.getElementById("youLocked"), V.locked[me]);
+
+  // Action Bar
+  const ab = document.getElementById("actionBar");
+  ab.className = "action-bar" + (UI.flashNotice ? " flash-warn" : "");
+  const prompt = document.getElementById("actionPrompt");
+  const btns = document.getElementById("actionButtons");
+  btns.innerHTML = "";
+
+  if (V.phase === "OVER") {
+    prompt.innerHTML = `<strong>Match Complete.</strong> Click Rematch to play again.`;
+  } else if (!isMyTurn) {
+    prompt.innerHTML = `<strong>${escapeHtml(oppName)}'s Turn:</strong> Waiting for ${escapeHtml(oppName)} to finish ${escapeHtml(V.phase)} phase...`;
+  } else if (V.phase === "DRAW") {
+    if (UI.flashNotice) prompt.innerHTML = `<strong>⚠ ${escapeHtml(UI.flashNotice)}</strong>`;
+    else {
+      const srcTxt = is2DiscMode() ? "the <em>Draw Deck</em> or <em>Discard Pile A / B</em>" : "the <em>Draw Deck</em> or <em>Discard Pile</em>";
+      prompt.innerHTML = `<strong>Draw Phase:</strong> Draw <strong>${Number(V.drawsLeft)}</strong> card${V.drawsLeft > 1 ? "s" : ""} from ${srcTxt}.`;
+    }
+  } else if (V.phase === "DISCARD") {
+    const needDrop = V.myHand.length - cfg.handLimit;
+    prompt.innerHTML = `<strong>Discard Phase:</strong> Click <strong>${needDrop}</strong> card${needDrop > 1 ? "s" : ""} in your hand to discard down to ${cfg.handLimit}.`;
+  } else if (V.phase === "PLAY") {
+    if (!selCard) {
+      const discTip = is2DiscMode() ? ", OR click Discard A / B to play directly" : ", OR click the Discard Pile to play directly";
+      const bonusTxt = isPerSuitMode()
+        ? ` <span class='hint-chip good'>1 per Suit (${Number(V.playsThisTurn)} played${V.suitsPlayedThisTurn.length ? ": " + V.suitsPlayedThisTurn.map(s => escapeHtml(SUIT_META[s].sym)).join(" ") : ""})</span>`
+        : (V.usedDisturbThisTurn ? " <span class='hint-chip good'>+1 Extra Play Ready!</span>" : "");
+      prompt.innerHTML = `<strong>Play Phase:</strong> Select a card in your hand${V.reserve[me] ? " or your Wildlands Wild" : ""}${discTip}.${bonusTxt}`;
+    } else if (isDisturbance(selCard)) {
+      const targets = [0, 1, 2].filter(i => V.active[opp][i] && canDisruptTarget(selCard, V.active[opp][i], cfg.dRule));
+      const rangeNote = cfg.dRule === "any" ? `any ${escapeHtml(oppName)} card` : `ranks ${RANK_LABELS[Math.max(2, selCard.rank-1)]}–${RANK_LABELS[Math.min(14, selCard.rank+1)]}`;
+      prompt.innerHTML = `Selected <strong>${escapeHtml(cardShort(selCard))}</strong> (discards ${rangeNote}):`;
+      targets.forEach(idx => {
+        const b = document.createElement("button");
+        b.className = "btn-danger";
+        b.textContent = `⚡ Discard ${oppName}'s ${cardShort(V.active[opp][idx])}`;
+        b.addEventListener("click", () => playerDisruptTarget(idx));
+        btns.appendChild(b);
+      });
+      const br = document.createElement("button");
+      br.className = "btn-blue";
+      br.textContent = "🍃 Refresh (Discard ♦ → Draw 2)";
+      br.addEventListener("click", playerRefreshSelected);
+      btns.appendChild(br);
+    } else if (isJoker(selCard)) {
+      prompt.innerHTML = `Selected True Wild <strong>${escapeHtml(selCard.name)}</strong> — play as <em>ANY</em> card!`;
+      [0, 1, 2].forEach(idx => {
+        const prev = V.active[me][idx];
+        const comp = isBoardComplete(simulateSlotPlay(V.active[me], idx, selCard), cfg.setRule);
+        const b = document.createElement("button");
+        b.className = comp ? "btn-primary" : "btn-purple";
+        b.textContent = comp
+          ? `★ Wild in ${slotCaption(idx)} (COMPLETE!)`
+          : (prev ? `★ Wild over ${cardShort(prev)}` : `★ Wild in ${slotCaption(idx)}`);
+        b.addEventListener("click", () => playerPlaceInSlot(idx));
+        btns.appendChild(b);
+      });
+      [0, 1, 2].filter(i => V.active[opp][i]).forEach(idx => {
+        const b = document.createElement("button");
+        b.className = "btn-danger";
+        b.textContent = `⚡ Wild: Discard ${oppName}'s ${cardShort(V.active[opp][idx])}`;
+        b.addEventListener("click", () => playerDisruptTarget(idx));
+        btns.appendChild(b);
+      });
+      const br = document.createElement("button");
+      br.className = "btn-blue";
+      br.textContent = "🍃 Wild: Draw 2";
+      br.addEventListener("click", playerRefreshSelected);
+      btns.appendChild(br);
+    } else {
+      const slots = validSlotsForCard(selCard);
+      prompt.innerHTML = `Selected <strong>${escapeHtml(cardShort(selCard))}</strong> — click a glowing slot or button:`;
+      slots.forEach(idx => {
+        const prev = V.active[me][idx];
+        const comp = isBoardComplete(simulateSlotPlay(V.active[me], idx, selCard), cfg.setRule);
+        const b = document.createElement("button");
+        b.className = comp ? "btn-primary" : (prev ? "btn-amber" : "btn-primary");
+        b.textContent = comp
+          ? (prev ? `★ Play on top of ${cardShort(prev)} (COMPLETE!)` : `★ Play to ${slotCaption(idx)} (COMPLETE!)`)
+          : (prev ? `↻ Play on top of ${cardShort(prev)}` : `Play to ${slotCaption(idx)}`);
+        b.addEventListener("click", () => playerPlaceInSlot(idx));
+        btns.appendChild(b);
+      });
+    }
+    const passBtn = document.createElement("button");
+    if (isPerSuitMode()) {
+      if (V.playsThisTurn > 0) {
+        passBtn.className = "btn-primary";
+        passBtn.textContent = "Done Playing →";
+      } else {
+        const mustPlay = hasAnyPlayerPlayV();
+        passBtn.textContent = mustPlay ? "Play ≥ 1 Card" : "Pass Play";
+        passBtn.disabled = mustPlay;
+      }
+    } else {
+      passBtn.textContent = "Pass Play";
+    }
+    passBtn.addEventListener("click", playerPassPlay);
+    btns.appendChild(passBtn);
+  }
+
+  // Player Hand
+  const handEl = document.getElementById("youHand");
+  handEl.innerHTML = "";
+  V.myHand.forEach((c, index) => {
+    const isSel = UI.selSource === "hand" && UI.selectedId === c.id;
+    let extra = isSel ? "selected" : "";
+    if (V.phase === "DISCARD" && isMyTurn) extra = "discard-glow";
+    let badge = null;
+    if (cfg.showHints && V.phase === "PLAY" && isMyTurn) {
+      if (isJoker(c)) badge = { text: "★ ANY CARD", cls: "badge-wild" };
+      else if (isDisturbance(c) && V.active[opp].some(tc => tc && canDisruptTarget(c, tc, cfg.dRule))) badge = { text: "⚡ DISCARDS OPP", cls: "badge-hit" };
+      else if (isEco(c)) {
+        const slots = validSlotsForCard(c);
+        const cur = boardScore(V.active[me], cfg.setRule);
+        if (slots.some(i => isBoardComplete(simulateSlotPlay(V.active[me], i, c), cfg.setRule))) badge = { text: "★ COMPLETES!", cls: "badge-win" };
+        else if (slots.some(i => boardScore(simulateSlotPlay(V.active[me], i, c), cfg.setRule) > cur)) {
+          badge = slots.every(i => V.active[me][i] !== null) ? { text: "↻ UPGRADE", cls: "badge-replace" } : { text: "+ FITS", cls: "badge-fit" };
+        }
+      }
+    }
+    const cardEl = createCardEl(c, {
+      extraClass: extra,
+      badge,
+      onClick: () => playerClickCard(c, false)
+    });
+    const position = V.myHand.length > 1 ? (index / (V.myHand.length - 1) - 0.5) * 2 : 0;
+    cardEl.style.setProperty("--fan-angle", `${position * 8}deg`);
+    cardEl.style.setProperty("--fan-drop", `${Math.abs(position) * 5}px`);
+    handEl.appendChild(cardEl);
+  });
+
+  // Activity Log
+  const logEl = document.getElementById("logList");
+  logEl.innerHTML = "";
+  V.logs.forEach(item => {
+    const d = document.createElement("div");
+    const cls = item.actor === me ? "you" : (item.actor === opp ? "opp" : "sys");
+    d.className = `log-item ${cls}`;
+    d.textContent = `[R${item.round}] ${item.msg}`;
+    logEl.appendChild(d);
+  });
+
+  if (prevFocusKey) {
+    const nextEl = document.querySelector(`[data-focus-key="${prevFocusKey.replace(/"/g, '\\"')}"]`);
+    if (nextEl) nextEl.focus({ preventScroll: true });
+  }
+}
+
+// === WEBRTC NETWORKING (PeerJS + Manual Fallback) ===
+function setLobbyStatus(msg, kind = "") {
+  const el = document.getElementById("lobbyStatus");
+  el.textContent = msg;
+  el.className = "lobby-status" + (kind ? ` ${kind}` : "");
+}
+
+function netSend(msg) {
+  const raw = JSON.stringify(msg);
+  if (NET.conn && NET.conn.open) {
+    NET.conn.send(raw);
+  } else if (NET.dc && NET.dc.readyState === "open") {
+    NET.dc.send(raw);
+  }
+}
+
+function handleNetMessage(raw) {
+  let msg;
+  try { msg = typeof raw === "string" ? JSON.parse(raw) : raw; } catch { return; }
+  if (!msg || !msg.type) return;
+
+  if (msg.type === "hello") {
+    if (NET.handshakeDone) return;
+    NET.handshakeDone = true;
+    NET.oppName = (msg.name || "Friend").slice(0, 20);
+    if (NET.role === "host") {
+      setLobbyStatus(`Connected with ${NET.oppName}! Dealing game...`, "good");
+      document.getElementById("btnDisconnect").style.display = "inline-block";
+      closeModal("lobbyModal");
+      hostStartNewGame();
+    } else {
+      setLobbyStatus(`Connected to ${NET.oppName}! Waiting for deal...`, "good");
+      document.getElementById("btnDisconnect").style.display = "inline-block";
+      closeModal("lobbyModal");
+    }
+    updateConnPill();
+  }
+  else if (msg.type === "state" && NET.role === "guest") {
+    const incoming = sanitizeIncomingState(msg.state);
+    if (!incoming) return;
+    Object.assign(cfg, incoming.cfg);
+    V = incoming;
+    NET.oppName = incoming.names[0] || "Host";
+    clearLocalSelection();
+    if (incoming.sfx) SFX.trigger(incoming.sfx);
+    if (V.phase === "OVER") {
+      SFX.trigger(V.winner === 1 ? "win" : "lose");
+    }
+    render();
+  }
+  else if (msg.type === "action" && NET.role === "host") {
+    if (!G || !msg.action || typeof msg.action !== "object") return;
+    if (msg.action.matchId !== G.matchId) return;
+    hostApplyAction(1, msg.action);
+  }
+}
+
+function onChannelOpen(role) {
+  NET.role = role;
+  NET.myIdx = role === "host" ? 0 : 1;
+  NET.status = "connected";
+  NET.handshakeDone = false;
+  NET.myName = document.getElementById("inpPlayerName").value.trim() || (role === "host" ? "Host" : "Guest");
+  saveName(NET.myName);
+  netSend({ type: "hello", name: NET.myName });
+  updateConnPill();
+}
+
+function onChannelClose() {
+  try { if (NET.pc) NET.pc.close(); } catch {}
+  NET.conn = null;
+  NET.dc = null;
+  NET.pc = null;
+  NET.handshakeDone = false;
+  NET.status = "disconnected";
+  setLobbyStatus("Connection closed. Reopen a room or reconnect.", "err");
+  document.getElementById("btnDisconnect").style.display = "none";
+  updateConnPill();
+}
+
+function disconnectAll() {
+  try { if (NET.conn) NET.conn.close(); } catch {}
+  try { if (NET.peer) NET.peer.destroy(); } catch {}
+  try { if (NET.dc) NET.dc.close(); } catch {}
+  try { if (NET.pc) NET.pc.close(); } catch {}
+  NET.conn = null; NET.peer = null; NET.dc = null; NET.pc = null;
+  NET.status = "disconnected";
+  NET.role = null;
+  NET.handshakeDone = false;
+  NET.oppName = "Friend";
+  G = null;
+  V = null;
+  clearLocalSelection();
+  document.getElementById("hostRoomInfo").style.display = "none";
+  document.getElementById("btnDisconnect").style.display = "none";
+  setLobbyStatus("Disconnected.", "");
+  render();
+}
+
+function genRoomCode() {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const bytes = new Uint8Array(8);
+  crypto.getRandomValues(bytes);
+  let code = "";
+  for (let i = 0; i < bytes.length; i++) {
+    code += alphabet[bytes[i] % alphabet.length];
+  }
+  return `WILD-${code}`;
+}
+
+function createPeerHost() {
+  if (typeof Peer === "undefined") {
+    setLobbyStatus("PeerJS signaling library did not load (offline or blocked). Use the 'Direct P2P (No Server)' tab!", "err");
+    return;
+  }
+  disconnectAll();
+  NET.status = "connecting";
+  updateConnPill();
+  const code = genRoomCode();
+  NET.roomCode = code;
+  setLobbyStatus("Registering room with PeerJS...", "warn");
+
+  const peer = new Peer(code);
+  NET.peer = peer;
+
+  peer.on("open", (id) => {
+    document.getElementById("hostRoomCode").textContent = id;
+    document.getElementById("hostRoomInfo").style.display = "block";
+    setLobbyStatus(`Room ${id} ready! Share the code or invite link with your friend.`, "good");
+  });
+
+  peer.on("connection", (conn) => {
+    if (NET.peer !== peer) { try { conn.close(); } catch {} return; }
+    if (NET.conn) { try { conn.close(); } catch {} return; }
+    NET.conn = conn;
+    const pendingTimer = setTimeout(() => {
+      if (NET.conn === conn && !conn.open) {
+        try { conn.close(); } catch {}
+        if (NET.conn === conn) {
+          NET.conn = null;
+          setLobbyStatus("Pending connection timed out. Ready for a friend to join.", "warn");
+        }
+      }
+    }, 15000);
+    conn.on("open", () => {
+      clearTimeout(pendingTimer);
+      if (NET.conn === conn) onChannelOpen("host");
+    });
+    conn.on("data", (d) => { if (NET.conn === conn) handleNetMessage(d); });
+    conn.on("close", () => {
+      clearTimeout(pendingTimer);
+      if (NET.conn === conn) onChannelClose();
+    });
+    conn.on("error", () => {
+      clearTimeout(pendingTimer);
+      if (NET.conn === conn) onChannelClose();
+    });
+  });
+
+  peer.on("error", (err) => {
+    if (NET.peer !== peer) return;
+    setLobbyStatus(`Signaling error: ${err.type || err.message}. Try again or use Direct P2P.`, "err");
+    NET.status = "disconnected";
+    updateConnPill();
+  });
+}
+
+function joinPeerRoom(codeInput) {
+  if (typeof Peer === "undefined") {
+    setLobbyStatus("PeerJS signaling library did not load (offline or blocked). Use the 'Direct P2P (No Server)' tab!", "err");
+    return;
+  }
+  const code = (codeInput || "").trim().toUpperCase();
+  if (!code) { setLobbyStatus("Enter a Room Code first.", "warn"); return; }
+  disconnectAll();
+  NET.status = "connecting";
+  updateConnPill();
+  setLobbyStatus(`Connecting to ${code}...`, "warn");
+
+  const peer = new Peer();
+  NET.peer = peer;
+
+  peer.on("open", () => {
+    if (NET.peer !== peer) return;
+    const conn = peer.connect(code, { reliable: true });
+    NET.conn = conn;
+    conn.on("open", () => { if (NET.conn === conn) onChannelOpen("guest"); });
+    conn.on("data", (d) => { if (NET.conn === conn) handleNetMessage(d); });
+    conn.on("close", () => { if (NET.conn === conn) onChannelClose(); });
+    conn.on("error", () => {
+      if (NET.conn === conn) setLobbyStatus("Could not reach host. Check the Room Code or use Direct P2P.", "err");
+    });
+  });
+
+  peer.on("error", (err) => {
+    if (NET.peer !== peer) return;
+    setLobbyStatus(`Connection error: ${err.type || err.message}`, "err");
+    NET.status = "disconnected";
+    updateConnPill();
+  });
+}
+
+// === MANUAL WEBRTC FALLBACK (Zero Signaling Server) ===
+const RTC_CFG = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }] };
+
+function gatherIceComplete(pc) {
+  return new Promise(resolve => {
+    if (pc.iceGatheringState === "complete") { resolve(true); return; }
+    const timer = setTimeout(() => resolve(pc.iceGatheringState === "complete"), 2500);
+    pc.onicegatheringstatechange = () => {
+      if (pc.iceGatheringState === "complete") { clearTimeout(timer); resolve(true); }
+    };
+  });
+}
+
+function encodeSdp(desc) { return btoa(unescape(encodeURIComponent(JSON.stringify(desc)))); }
+function decodeSdp(str) { return JSON.parse(decodeURIComponent(escape(atob(str.trim())))); }
+
+async function manualCreateOffer() {
+  disconnectAll();
+  document.getElementById("txtManualOut").value = "";
+  document.getElementById("btnCopyManualOut").disabled = true;
+  NET.status = "connecting";
+  updateConnPill();
+  setLobbyStatus("Gathering network candidates for Invite Code...", "warn");
+  const pc = new RTCPeerConnection(RTC_CFG);
+  NET.pc = pc;
+  NET.role = "host";
+  const dc = pc.createDataChannel("wildlands", { ordered: true });
+  NET.dc = dc;
+  dc.onopen = () => { if (NET.dc === dc) onChannelOpen("host"); };
+  dc.onmessage = e => { if (NET.dc === dc) handleNetMessage(e.data); };
+  dc.onclose = () => { if (NET.dc === dc) onChannelClose(); };
+
+  const offer = await pc.createOffer();
+  await pc.setLocalDescription(offer);
+  const complete = await gatherIceComplete(pc);
+  if (NET.pc !== pc) return;
+  document.getElementById("txtManualOut").value = encodeSdp(pc.localDescription);
+  document.getElementById("btnCopyManualOut").disabled = false;
+  if (complete) {
+    setLobbyStatus("Invite Code ready! Copy it to your friend, then paste their Reply Code below.", "good");
+  } else {
+    setLobbyStatus("ICE gathering timed out — Invite Code may be incomplete behind a strict firewall. You can still try copying it.", "warn");
+  }
+}
+
+async function manualCreateAnswer() {
+  const raw = document.getElementById("txtManualIn").value.trim();
+  if (!raw) { setLobbyStatus("Paste your friend's Invite Code into the bottom box first!", "warn"); return; }
+  try {
+    const offer = decodeSdp(raw);
+    disconnectAll();
+    document.getElementById("txtManualOut").value = "";
+    document.getElementById("btnCopyManualOut").disabled = true;
+    NET.status = "connecting";
+    updateConnPill();
+    const pc = new RTCPeerConnection(RTC_CFG);
+    NET.pc = pc;
+    NET.role = "guest";
+    pc.ondatachannel = (ev) => {
+      if (NET.pc !== pc) return;
+      const dc = ev.channel;
+      NET.dc = dc;
+      dc.onopen = () => { if (NET.dc === dc) onChannelOpen("guest"); };
+      dc.onmessage = e => { if (NET.dc === dc) handleNetMessage(e.data); };
+      dc.onclose = () => { if (NET.dc === dc) onChannelClose(); };
+    };
+    await pc.setRemoteDescription(offer);
+    const ans = await pc.createAnswer();
+    await pc.setLocalDescription(ans);
+    const complete = await gatherIceComplete(pc);
+    if (NET.pc !== pc) return;
+    document.getElementById("txtManualOut").value = encodeSdp(pc.localDescription);
+    document.getElementById("btnCopyManualOut").disabled = false;
+    if (complete) {
+      setLobbyStatus("Reply Code ready! Copy it back to the Host and wait a moment.", "good");
+    } else {
+      setLobbyStatus("ICE gathering timed out — Reply Code may be incomplete behind a strict firewall. You can still try copying it.", "warn");
+    }
+  } catch (err) {
+    setLobbyStatus("Invalid Invite Code: " + err.message, "err");
+  }
+}
+
+async function manualAcceptCode() {
+  const raw = document.getElementById("txtManualIn").value.trim();
+  if (!raw) { setLobbyStatus("Paste your friend's Reply Code first!", "warn"); return; }
+  if (!NET.pc) { setLobbyStatus("Click '1. Host: Create Invite Code' first, or '2. Friend: Create Reply' if joining.", "warn"); return; }
+  try {
+    const desc = decodeSdp(raw);
+    await NET.pc.setRemoteDescription(desc);
+    setLobbyStatus("Reply accepted — opening peer connection...", "warn");
+  } catch (err) {
+    setLobbyStatus("Invalid Reply Code: " + err.message, "err");
+  }
+}
+
+// === MODAL FOCUS MANAGEMENT ===
+const MODAL_IDS = ["lobbyModal", "settingsModal", "rulesModal", "logModal"];
+let lastModalOpener = null;
+
+function syncPageInert() {
+  const anyOpen = MODAL_IDS.some(id => document.getElementById(id).classList.contains("open"));
+  const hdr = document.querySelector("header");
+  const lay = document.getElementById("mainLayout");
+  if (hdr) hdr.inert = anyOpen;
+  if (lay) lay.inert = anyOpen;
+}
+
+function getModalFocusable(modalBackdrop) {
+  return [...modalBackdrop.querySelectorAll(
+    'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'
+  )].filter(el => el.offsetParent !== null);
+}
+
+function openModal(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (!MODAL_IDS.some(mid => document.getElementById(mid).classList.contains("open"))) {
+    lastModalOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  }
+  const dlg = el.querySelector(".modal");
+  if (dlg) { dlg.setAttribute("role", "dialog"); dlg.setAttribute("aria-modal", "true"); }
+  el.classList.add("open");
+  syncPageInert();
+  const focusables = getModalFocusable(el);
+  if (focusables.length) focusables[0].focus({ preventScroll: true });
+}
+
+function closeModal(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.remove("open");
+  syncPageInert();
+  const stillOpen = MODAL_IDS.map(mid => document.getElementById(mid)).find(m => m.classList.contains("open"));
+  if (stillOpen) {
+    const focusables = getModalFocusable(stillOpen);
+    if (focusables.length) focusables[0].focus({ preventScroll: true });
+  } else if (lastModalOpener && document.contains(lastModalOpener)) {
+    lastModalOpener.focus({ preventScroll: true });
+    lastModalOpener = null;
+  }
+}
+
+document.addEventListener("keydown", e => {
+  const openBackdrops = MODAL_IDS.map(id => document.getElementById(id)).filter(m => m.classList.contains("open"));
+  if (openBackdrops.length === 0) return;
+  const topModal = openBackdrops[openBackdrops.length - 1];
+  if (e.key === "Escape") {
+    e.preventDefault();
+    closeModal(topModal.id);
+    return;
+  }
+  if (e.key === "Tab") {
+    const focusables = getModalFocusable(topModal);
+    if (focusables.length === 0) { e.preventDefault(); return; }
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
+});
+
+// === UI WIRING ===
+document.getElementById("inpPlayerName").value = NET.myName;
+document.getElementById("inpPlayerName").addEventListener("input", e => {
+  NET.myName = e.target.value.trim() || "Player";
+  saveName(NET.myName);
+});
+
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById(btn.dataset.tab).classList.add("active");
+  });
+});
+
+document.getElementById("btnCreateRoom").addEventListener("click", createPeerHost);
+document.getElementById("btnJoinRoom").addEventListener("click", () => joinPeerRoom(document.getElementById("inpJoinCode").value));
+document.getElementById("btnCopyCode").addEventListener("click", () => {
+  navigator.clipboard.writeText(NET.roomCode).then(() => setLobbyStatus(`Copied Room Code: ${NET.roomCode}`, "good"));
+});
+document.getElementById("btnCopyLink").addEventListener("click", () => {
+  const url = `${location.origin}${location.pathname}?room=${encodeURIComponent(NET.roomCode)}`;
+  navigator.clipboard.writeText(url).then(() => setLobbyStatus("Copied Invite Link! Send it to your friend.", "good"));
+});
+document.getElementById("btnManualOffer").addEventListener("click", manualCreateOffer);
+document.getElementById("btnManualAnswer").addEventListener("click", manualCreateAnswer);
+document.getElementById("btnManualAccept").addEventListener("click", manualAcceptCode);
+document.getElementById("btnCopyManualOut").addEventListener("click", () => {
+  const v = document.getElementById("txtManualOut").value;
+  if (v) navigator.clipboard.writeText(v).then(() => setLobbyStatus("Copied P2P code to clipboard!", "good"));
+});
+document.getElementById("btnDisconnect").addEventListener("click", disconnectAll);
+
+const openLobby = () => openModal("lobbyModal");
+document.getElementById("btnLobby").addEventListener("click", openLobby);
+document.getElementById("btnMenuLobby").addEventListener("click", () => { closeMenu(); openLobby(); });
+document.getElementById("btnCloseLobby").addEventListener("click", () => closeModal("lobbyModal"));
+
+const mainLayout = document.getElementById("mainLayout");
+const btnDrawer = document.getElementById("btnDrawer");
+btnDrawer.addEventListener("click", () => {
+  const hidden = mainLayout.classList.toggle("guide-hidden");
+  btnDrawer.textContent = hidden ? "📖 Show Guide" : "📖 Hide Guide";
+  btnDrawer.classList.toggle("btn-blue", !hidden);
+});
+
+const tabletopArena = document.getElementById("tabletopArena");
+const btnFocus = document.getElementById("btnFocus");
+btnFocus.addEventListener("click", () => {
+  const focused = tabletopArena.classList.toggle("focus-you");
+  btnFocus.textContent = focused ? "🎯 Focus: You" : "🎯 Focus: All";
+  btnFocus.classList.toggle("btn-amber", focused);
+});
+
+const menuBtn = document.getElementById("btnMenu");
+const menuDropdown = document.getElementById("menuDropdown");
+function closeMenu() {
+  menuDropdown.classList.remove("open");
+  menuBtn.setAttribute("aria-expanded", "false");
+}
+menuBtn.addEventListener("click", (e) => {
+  e.stopPropagation();
+  const open = menuDropdown.classList.toggle("open");
+  menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+});
+document.addEventListener("click", (e) => {
+  if (!menuDropdown.contains(e.target) && e.target !== menuBtn) closeMenu();
+});
+
+document.getElementById("btnStyle").addEventListener("click", () => {
+  cfg.cardStyle = cfg.cardStyle === "art" ? "poker" : "art";
+  closeMenu(); render();
+});
+document.getElementById("btnHints").addEventListener("click", () => {
+  cfg.showHints = !cfg.showHints;
+  closeMenu(); render();
+});
+document.getElementById("btnSound").addEventListener("click", () => {
+  cfg.sound = !cfg.sound;
+  if (cfg.sound) SFX.select();
+  closeMenu(); render();
+});
+
+function openSettingsModal() {
+  closeMenu();
+  document.getElementById("optCenterMode").value = cfg.centerMode;
+  document.getElementById("optSetRule").value = cfg.setRule;
+  document.getElementById("optDRule").value = cfg.dRule;
+  document.getElementById("optJokerMode").value = cfg.jokerMode;
+  document.getElementById("optWinMode").value = cfg.winMode;
+  document.getElementById("optHandLimit").value = String(cfg.handLimit);
+  document.getElementById("optFirst").value = String(cfg.firstPlayer);
+  document.getElementById("optTurn1Nerf").value = String(cfg.turn1Draw);
+  document.getElementById("optPlayMode").value = cfg.playMode;
+  const isGuest = NET.role === "guest";
+  document.getElementById("btnStartNew").disabled = isGuest;
+  document.getElementById("settingsNote").textContent = isGuest
+    ? "Only the Host can change rules or deal a new game."
+    : "Host controls the match rules. Starting a new game deals immediately for both players.";
+  openModal("settingsModal");
+}
+document.getElementById("btnSettings").addEventListener("click", openSettingsModal);
+document.getElementById("btnHostRules").addEventListener("click", openSettingsModal);
+document.getElementById("btnChangeRules").addEventListener("click", openSettingsModal);
+document.getElementById("btnCloseSettings").addEventListener("click", () => closeModal("settingsModal"));
+document.getElementById("btnStartNew").addEventListener("click", () => {
+  if (NET.role === "guest") return;
+  cfg.centerMode = document.getElementById("optCenterMode").value;
+  cfg.setRule = "wildlands_pm1";
+  cfg.dRule = document.getElementById("optDRule").value;
+  cfg.jokerMode = document.getElementById("optJokerMode").value;
+  cfg.winMode = document.getElementById("optWinMode").value;
+  cfg.handLimit = parseInt(document.getElementById("optHandLimit").value, 10);
+  cfg.firstPlayer = parseInt(document.getElementById("optFirst").value, 10);
+  cfg.turn1Draw = parseInt(document.getElementById("optTurn1Nerf").value, 10);
+  cfg.playMode = document.getElementById("optPlayMode").value;
+  closeModal("settingsModal");
+  if (NET.status === "connected" && NET.role === "host") hostStartNewGame();
+});
+
+document.getElementById("btnRematch").addEventListener("click", () => {
+  dispatchAction({ type: "rematch" });
+});
+document.getElementById("btnLog").addEventListener("click", () => openModal("logModal"));
+document.getElementById("btnCloseLog").addEventListener("click", () => closeModal("logModal"));
+
+const btnFullscreen = document.getElementById("btnFullscreen");
+function syncFullscreenBtn() {
+  btnFullscreen.textContent = document.fullscreenElement ? "⛶ Exit" : "⛶ Full";
+}
+btnFullscreen.addEventListener("click", async () => {
+  try {
+    if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+    else await document.exitFullscreen();
+  } catch {}
+  syncFullscreenBtn();
+});
+document.addEventListener("fullscreenchange", syncFullscreenBtn);
+
+document.getElementById("btnRules").addEventListener("click", () => openModal("rulesModal"));
+document.getElementById("btnCloseRules").addEventListener("click", () => closeModal("rulesModal"));
+MODAL_IDS.forEach(id => {
+  document.getElementById(id).addEventListener("click", e => {
+    if (e.target.id === id) closeModal(id);
+  });
+});
+syncPageInert();
+
+// Auto-switch to Join tab if ?room=CODE is in URL
+const urlParams = new URLSearchParams(location.search);
+const roomParam = urlParams.get("room");
+if (roomParam) {
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+  document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+  document.querySelector('[data-tab="tabJoin"]').classList.add("active");
+  document.getElementById("tabJoin").classList.add("active");
+  document.getElementById("inpJoinCode").value = roomParam.toUpperCase();
+  setLobbyStatus(`Invite detected for room ${roomParam.toUpperCase()}. Enter your name and click Join Room!`, "good");
+}
+
+render();
+</script>
+</body>
+</html>
